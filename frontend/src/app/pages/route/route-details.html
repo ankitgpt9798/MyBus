@@ -12,7 +12,7 @@
         <h1 class="page-title">{{ d.route.from | city }} <app-icon name="chevron-right" [size]="22" /> {{ d.route.to | city }}</h1>
         <p class="muted">{{ 'HOME.ROUTE_META' | translate: { km: (d.route.distanceKm | num), duration: (d.route.durationMinutes | duration) } }}</p>
         @if (summary(); as s) {
-          <a class="head-rating" href="#reviews">
+          <a class="head-rating" [routerLink]="[]" fragment="reviews" queryParamsHandling="preserve">
             @if (s.count) {
               <app-stars [value]="s.avg" [size]="18" />
               <strong>{{ s.avg | num: 1 }}</strong>
@@ -118,10 +118,10 @@
         <div class="trusted-strip">
           <h3>{{ 'REVIEWS.TRUSTED_TITLE' | translate }}</h3>
           <ul>
-            @for (t of d.trustedReviewers; track t.name) {
+            @for (t of d.trustedReviewers; track t.id) {
               <li class="trusted-chip">
                 <app-icon name="shield" [size]="16" />
-                <strong>{{ t.name }}</strong>
+                <a [routerLink]="['/users', t.id]"><strong>{{ t.name }}</strong></a>
                 <span class="muted small">{{ 'REVIEWS.COUNT' | plural: t.reviews : { count: (t.reviews | num) } }} · {{ 'REVIEWS.TRUSTED_HELPFUL' | plural: t.helpful : { count: (t.helpful | num) } }}</span>
               </li>
             }

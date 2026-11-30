@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, TitleStrategy } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -108,7 +109,7 @@ export class RoutePlannerPage {
   // Live updates
   protected readonly lastUpdated = signal<string | null>(null);
   protected readonly refreshing = signal(false);
-  protected readonly updates = signal<'off' | 'live' | 'paused' | 'stopped'>('off');
+  protected readonly updates = signal<'off' | 'live' | 'paused' | 'offline' | 'stopped'>('off');
   /** The last traffic change of the selected route worth mentioning (seconds, + slower / − faster). */
   protected readonly change = signal<number | null>(null);
   private readonly dismissed = signal<{ routeId: string; savingS: number } | null>(null);
@@ -164,6 +165,7 @@ export class RoutePlannerPage {
   private lastBody: PlanBody | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lastActivity = Date.now();
+  private destroyed = false;
 
   constructor() {
     void this.api
@@ -199,12 +201,20 @@ export class RoutePlannerPage {
     window.addEventListener('focus', onOnline);
     for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(type, onActivity, { passive: true });
     inject(DestroyRef).onDestroy(() => {
-      clearTimeout(this.timer);
+      this.destroyed = true;
+      this.stopUpdates();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('focus', onOnline);
       for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.removeEventListener(type, onActivity);
+    });
+    // Seeded city picks are re-labelled when the language changes (search results keep the provider's text).
+    this.translate.onLangChange.pipe(takeUntilDestroyed()).subscribe(() => {
+      const relabel = (p: PlannerPlace | null) => (p?.id.startsWith('city:') ? { ...p, label: this.cityLabel(p.id.slice(5)) } : p);
+      this.start.update(relabel);
+      this.end.update(relabel);
+      this.waypoints.update((list) => list.map((w) => ({ ...w, place: relabel(w.place) })));
     });
   }
 
@@ -327,6 +337,7 @@ export class RoutePlannerPage {
       const departAt = this.departLater() && this.departAt() ? new Date(this.departAt()).toISOString() : undefined;
       const body: PlanBody = { start: point(s), end: point(e), waypoints: via.map(point), departAt };
       const res = await this.api.planRoutes(body);
+      if (this.destroyed) return;
       this.lastBody = body;
       this.result.set(res);
       this.selectedId.set(this.fastestId());
@@ -341,7 +352,11 @@ export class RoutePlannerPage {
           queryParams: { start: encodePlace(s), end: encodePlace(e), via: via.length ? via.map(encodePlace) : null, from: null, to: null, saved: null },
           replaceUrl: true,
         })
-        .then(() => this.titles.setDynamicTitle(() => this.translate.instant('PLANNER.TAB_TITLE', { from: s.label, to: e.label })));
+        .then(() => {
+          if (!this.destroyed) {
+            this.titles.setDynamicTitle(() => this.translate.instant('PLANNER.TAB_TITLE', { from: this.start()?.label ?? s.label, to: this.end()?.label ?? e.label }));
+          }
+        });
     } catch (err) {
       this.result.set(null);
       this.error.set(errorKey(err));
@@ -377,7 +392,7 @@ export class RoutePlannerPage {
   private pause(): void {
     if (this.updates() === 'off') return;
     clearTimeout(this.timer);
-    if (this.updates() === 'live') this.updates.set('paused');
+    if (this.updates() === 'live') this.updates.set(navigator.onLine ? 'paused' : 'offline');
   }
 
   /** Back on the page (visible, online, focused or active again): refresh now if the data is due, then keep going. */
@@ -404,10 +419,12 @@ export class RoutePlannerPage {
       }
     }
     this.refreshing.set(true);
+    // A "leave later" time that has passed would be refused (400): keep refreshing for "now" instead.
+    if (this.lastBody.departAt && Date.parse(this.lastBody.departAt) <= Date.now()) this.lastBody = { ...this.lastBody, departAt: undefined };
     const body = this.lastBody;
     try {
       const next = await this.api.planRoutes(body);
-      if (this.lastBody !== body || !this.result()) return; // the plan changed meanwhile
+      if (this.destroyed || this.lastBody !== body || !this.result()) return; // left or plan changed meanwhile
       const prev = res.routes.find((r) => r.id === this.selectedId());
       const same = prev ? matchRoute(prev, next.routes) : null;
       this.result.set(next);

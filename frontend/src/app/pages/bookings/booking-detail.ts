@@ -27,6 +27,7 @@ export class BookingDetailPage {
   private readonly toast = inject(ToastService);
 
   protected readonly booking = signal<Booking | null>(null);
+  protected readonly canReview = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly confirmCancel = signal(false);
   protected readonly cancelling = signal(false);
@@ -47,8 +48,16 @@ export class BookingDetailPage {
   }
 
   private async load(id: string): Promise<void> {
+    this.canReview.set(false);
     try {
-      this.booking.set((await this.api.booking(id)).booking);
+      const b = (await this.api.booking(id)).booking;
+      this.booking.set(b);
+      if (b.status === 'completed') {
+        void this.api
+          .eligibleReviews()
+          .then((r) => this.canReview.set(r.eligible.some((e) => e.bookingId === b.id)))
+          .catch(() => undefined);
+      }
     } catch (err) {
       this.error.set(errorKey(err));
     }

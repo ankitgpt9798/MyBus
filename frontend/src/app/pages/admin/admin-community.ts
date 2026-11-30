@@ -13,12 +13,13 @@ import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 
 type Filter = 'reported' | 'hidden' | 'removed' | 'all';
 type ContentType = 'post' | 'comment';
-type Action = 'hide' | 'remove' | 'restore';
+type Action = 'hide' | 'remove' | 'restore' | 'dismiss';
 const STATUS_BADGE = { visible: 'badge-success', hidden: 'badge-warning', removed: 'badge-danger' } as const;
 const ACTION_KEYS: Record<Action, { title: string; button: string; done: string; effect: string }> = {
   hide: { title: 'ADMIN.COMMUNITY.CONFIRM_HIDE', button: 'ADMIN.REVIEWS.HIDE', done: 'ADMIN.COMMUNITY.DONE_HIDE', effect: 'ADMIN.COMMUNITY.EFFECT_HIDE' },
   remove: { title: 'ADMIN.COMMUNITY.CONFIRM_REMOVE', button: 'ADMIN.REVIEWS.REMOVE', done: 'ADMIN.COMMUNITY.DONE_REMOVE', effect: 'ADMIN.COMMUNITY.EFFECT_REMOVE' },
   restore: { title: 'ADMIN.COMMUNITY.CONFIRM_RESTORE', button: 'ADMIN.REVIEWS.RESTORE', done: 'ADMIN.COMMUNITY.DONE_RESTORE', effect: 'ADMIN.COMMUNITY.EFFECT_RESTORE' },
+  dismiss: { title: 'ADMIN.COMMUNITY.CONFIRM_DISMISS', button: 'ADMIN.COMMUNITY.DISMISS', done: 'ADMIN.COMMUNITY.DONE_DISMISS', effect: 'ADMIN.COMMUNITY.EFFECT_DISMISS' },
 };
 
 /** Community moderation: reported / hidden / removed posts and comments, with hide, remove (reason) and restore. */
@@ -68,7 +69,19 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
               <a [routerLink]="['/community/posts', post.id]" fragment="comments">{{ post.title }}</a>
             </p>
           }
-          <p class="it-text">{{ it.text }}</p>
+          <p class="it-text" [class.clamped]="it.text.length > 400 && !expanded().has(it.id)">{{ it.text }}</p>
+          @if (it.text.length > 400) {
+            <button type="button" class="link small toggle-text" (click)="toggleExpand(it.id)">
+              {{ (expanded().has(it.id) ? 'ADMIN.COMMUNITY.SHOW_LESS' : 'ADMIN.COMMUNITY.SHOW_MORE') | translate }}
+            </button>
+          }
+          @if (it.photos?.length) {
+            <div class="adm-photos">
+              @for (ph of it.photos; track ph.url) {
+                <img [src]="ph.url" [alt]="ph.alt || ''" width="96" height="72" loading="lazy" />
+              }
+            </div>
+          }
           <p class="it-meta small muted">
             @if (it.author; as a) {
               <a [routerLink]="['/users', a.id]">{{ a.name }}</a><span class="email">&nbsp;({{ a.email }})</span> ·
@@ -111,6 +124,9 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
           }
           <div class="it-actions">
             @if (it.status === 'visible') {
+              @if (it.reportCount) {
+                <button type="button" class="btn btn-sm btn-outline dismiss-btn" (click)="open(it, 'dismiss')">{{ 'ADMIN.COMMUNITY.DISMISS' | translate }}</button>
+              }
               <button type="button" class="btn btn-sm btn-outline hide-btn" (click)="open(it, 'hide')">{{ 'ADMIN.REVIEWS.HIDE' | translate }}</button>
             } @else {
               <button type="button" class="btn btn-sm btn-primary restore-btn" (click)="open(it, 'restore')">{{ 'ADMIN.REVIEWS.RESTORE' | translate }}</button>
@@ -169,7 +185,7 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
               <p class="muted small">{{ 'ADMIN.REVIEWS.CLEAR_REPORTS_HINT' | translate }}</p>
             }
           }
-          @if (a.action !== 'restore') {
+          @if (a.action === 'hide' || a.action === 'remove') {
             <div class="form-field">
               <label for="act-note">{{ 'ADMIN.REVIEWS.NOTE' | translate }}</label>
               <textarea id="act-note" formControlName="note" rows="2" maxlength="300"></textarea>
@@ -196,6 +212,9 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
     .it-title { margin: 0.5rem 0 0; font-size: 1.02rem; overflow-wrap: anywhere; }
     .it-context { margin: 0.5rem 0 0; overflow-wrap: anywhere; }
     .it-text { margin: 0.4rem 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .it-text.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+    .toggle-text { margin-bottom: 0.4rem; padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; cursor: pointer; }
+    .adm-photos { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; img { object-fit: cover; border-radius: var(--radius-sm); } }
     .it-meta { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
     .reports { margin: 0 0 0.5rem; font-size: 0.9rem; summary { cursor: pointer; font-weight: 600; } ul { margin: 0.35rem 0 0; padding-left: 1.1rem; } li { overflow-wrap: anywhere; } }
     .moderation { margin: 0 0 0.5rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); background: var(--color-warning-soft); color: var(--color-warning); overflow-wrap: anywhere; }
@@ -224,6 +243,7 @@ export class AdminCommunityPage implements OnInit {
   protected readonly pages = computed(() => Math.max(1, Math.ceil(this.total() / this.limit)));
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly expanded = signal<Set<string>>(new Set());
 
   protected readonly acting = signal<{ item: AdminCommunityItem; action: Action } | null>(null);
   protected readonly actionError = signal<string | null>(null);
@@ -240,6 +260,15 @@ export class AdminCommunityPage implements OnInit {
 
   protected statusBadge(status: AdminCommunityItem['status']): string {
     return STATUS_BADGE[status];
+  }
+
+  protected toggleExpand(id: string): void {
+    this.expanded.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   }
 
   protected setFilter(f: Filter): void {
@@ -290,7 +319,7 @@ export class AdminCommunityPage implements OnInit {
       const { type, id } = a.item;
       if (a.action === 'hide') await this.api.adminHideContent(type, id, note.trim() || undefined);
       else if (a.action === 'remove') await this.api.adminRemoveContent(type, id, reason as ContentRemoveReason, note.trim() || undefined);
-      else await this.api.adminRestoreContent(type, id, clearReports);
+      else await this.api.adminRestoreContent(type, id, a.action === 'dismiss' ? true : clearReports);
       this.acting.set(null);
       this.toast.success(ACTION_KEYS[a.action].done);
       await this.load(this.page());

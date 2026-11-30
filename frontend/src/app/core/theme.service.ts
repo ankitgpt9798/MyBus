@@ -21,6 +21,9 @@ export class ThemeService {
 
   init(): void {
     this.apply(this.current(), false);
+    // Tickets are printed on white paper: print with the light colours, then put the chosen theme back.
+    window.addEventListener('beforeprint', () => (document.documentElement.dataset['theme'] = 'light'));
+    window.addEventListener('afterprint', () => (document.documentElement.dataset['theme'] = this.current()));
   }
 
   apply(theme: string, persist = true): void {

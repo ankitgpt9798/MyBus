@@ -117,6 +117,7 @@ export const env = {
     routeCacheMs: num('PLANNER_ROUTE_CACHE_MS', 30_000),
     routesPerMinute: num('PLANNER_ROUTES_PER_MIN', 20),
   },
+  rateLimits: process.env.RATE_LIMITS !== 'off',
   // Web push (VAPID). If the keys are not set, they are generated once and kept in backend/.vapid-keys.json.
   vapid: {
     publicKey: str('VAPID_PUBLIC_KEY'),

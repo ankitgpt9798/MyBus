@@ -35,12 +35,12 @@ export class PushService {
   }
 
   /** Reads the current state. When signed in, an existing browser subscription is (re)linked to this account. */
-  async refresh(signedIn: boolean): Promise<void> {
+  async refresh(signedIn: boolean, accountPush = true): Promise<void> {
     if (!this.supported) return this.state.set('unsupported');
     if (Notification.permission === 'denied') return this.state.set('denied');
     try {
       const sub = await this.currentSubscription();
-      if (sub && signedIn) {
+      if (sub && signedIn && accountPush) {
         await this.api.pushSubscribe(sub.toJSON());
         this.state.set('on');
       } else {
@@ -69,9 +69,15 @@ export class PushService {
       const reg = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
       await navigator.serviceWorker.ready;
       const { publicKey } = await this.api.pushPublicKey();
-      const sub =
-        (await reg.pushManager.getSubscription()) ??
-        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(publicKey) }));
+      const key = urlBase64ToUint8Array(publicKey);
+      let sub = await reg.pushManager.getSubscription();
+      const current = sub?.options.applicationServerKey;
+      const sameKey = !!current && current.byteLength === key.length && new Uint8Array(current).every((v, i) => v === key[i]);
+      if (sub && !sameKey) {
+        await sub.unsubscribe();
+        sub = null; // the server's VAPID key changed
+      }
+      sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       await this.api.pushSubscribe(sub.toJSON(), true);
       this.state.set('on');
       return true;

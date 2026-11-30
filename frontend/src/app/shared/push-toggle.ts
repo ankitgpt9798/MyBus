@@ -1,5 +1,6 @@
 import { Component, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
+import { AuthService } from '../core/auth.service';
 import { PushService } from '../core/push.service';
 import { ToastService } from '../core/toast.service';
 
@@ -44,16 +45,22 @@ import { ToastService } from '../core/toast.service';
   `,
 })
 export class PushToggle {
+  private readonly auth = inject(AuthService);
   protected readonly push = inject(PushService);
   private readonly toast = inject(ToastService);
   readonly compact = input(false);
 
   protected async enable(): Promise<void> {
-    if (await this.push.enable()) this.toast.success('NOTIFY.PUSH.ENABLED');
+    if (await this.push.enable()) {
+      this.auth.setLocalPreferences({ push: true });
+      this.toast.success('NOTIFY.PUSH.ENABLED');
+    }
   }
 
   protected async disable(): Promise<void> {
     await this.push.disable(true);
+    // Also turns the account preference off when this browser had no subscription of its own.
+    await this.auth.updateProfile({ notificationPreferences: { push: false } }).catch(() => undefined);
     this.toast.show('NOTIFY.PUSH.DISABLED');
   }
 }

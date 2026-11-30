@@ -10,7 +10,7 @@
               <span class="cm-avatar sm">{{ c.name.charAt(0) }}</span>
             }
           </span>
-          {{ 'COMMUNITY.ACTIVE_MEMBERS' | plural: contributors().length : { count: (contributors().length | num) } }}
+          {{ 'COMMUNITY.ACTIVE_MEMBERS' | plural: activeMembers() : { count: (activeMembers() | num) } }}
         </p>
       }
     </div>
@@ -163,7 +163,7 @@
     <aside class="cm-side">
       @if (trending().length) {
         <section class="card cm-side-card trending" aria-labelledby="trending-title">
-          <h2 class="cm-side-title" id="trending-title"><app-icon name="trending" [size]="18" /> {{ 'COMMUNITY.TRENDING_TITLE' | translate }}</h2>
+          <h2 class="cm-side-title" id="trending-title"><app-icon name="trending" [size]="18" /> {{ (trendingWindow() === 'week' ? 'COMMUNITY.TRENDING_TITLE' : 'COMMUNITY.POPULAR_TITLE') | translate }}</h2>
           <ol class="trend-list">
             @for (t of trending(); track t.id; let i = $index) {
               <li class="trend" [attr.data-post]="t.id">

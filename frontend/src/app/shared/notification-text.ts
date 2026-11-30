@@ -21,6 +21,7 @@ import { PluralPipe } from './plural.pipe';
           route: (n().params.from | city) + ' → ' + (n().params.to | city),
           date: (n().params.departureTime | appDate: 'datetime'),
           oldDate: (n().params.oldDepartureTime | appDate: 'datetime'),
+          arrival: (n().params.arrivalTime | appDate: 'datetime'),
           boarding: n().params.boardingPoint ?? '',
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
@@ -32,6 +33,7 @@ import { PluralPipe } from './plural.pipe';
           route: (n().params.from | city) + ' → ' + (n().params.to | city),
           date: (n().params.departureTime | appDate: 'datetime'),
           oldDate: (n().params.oldDepartureTime | appDate: 'datetime'),
+          arrival: (n().params.arrivalTime | appDate: 'datetime'),
           boarding: n().params.boardingPoint ?? '',
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
@@ -63,9 +65,10 @@ export class NotificationText {
   protected readonly bodyKey = computed(() => {
     const n = this.n();
     if (n.type === 'booking_cancelled') {
+      if (!n.pnr) return 'NOTIFY.BODY.booking_cancelled_hold'; // a seat hold: nothing was paid
       return n.params.paid && n.params.refundAmount ? 'NOTIFY.BODY.booking_cancelled' : 'NOTIFY.BODY.booking_cancelled_plain';
     }
-    if (n.type === 'schedule_changed' && !n.params.oldDepartureTime) return 'NOTIFY.BODY.schedule_changed_plain';
+    if (n.type === 'schedule_changed' && !n.params.oldDepartureTime) return 'NOTIFY.BODY.schedule_changed_arrival';
     return `NOTIFY.BODY.${n.type}`;
   });
 }

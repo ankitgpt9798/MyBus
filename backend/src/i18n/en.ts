@@ -58,10 +58,12 @@ export default {
       nothing_charged: 'Nothing was charged',
     },
     schedule_changed: {
-      subject: 'Departure time changed · PNR {{pnr}}',
-      title: 'Departure time changed',
+      subject: 'Schedule changed · PNR {{pnr}}',
+      title: 'Schedule changed',
       intro: 'The departure time of your bus from {{from}} to {{to}} has changed from {{oldDate}} to {{date}}.',
+      intro_arrival: 'The arrival time of your bus from {{from}} to {{to}} has changed from {{oldArrival}} to {{arrival}}.',
       body: '{{from}} → {{to}} now departs {{date}} (was {{oldDate}})',
+      body_arrival: '{{from}} → {{to}} now arrives {{arrival}}',
     },
     journey_reminder: {
       subject: 'Your bus leaves soon · PNR {{pnr}}',

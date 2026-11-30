@@ -11,17 +11,17 @@ export async function getMe(req: Request, res: Response) {
 }
 
 export async function updateMe(req: Request, res: Response) {
+  const { name, phone, language, theme, notificationPreferences } = req.body;
   validate(req.body, {
-    name: { type: 'string', min: 2, max: 80 },
+    name: { type: 'string', required: name !== undefined, min: 2, max: 80 }, // can't be cleared
     phone: { type: 'string', max: 15, pattern: /^[0-9+\-\s]{7,15}$/ },
-    language: { type: 'string', enum: SUPPORTED_LANGUAGES },
-    theme: { type: 'string', enum: THEMES },
+    language: { type: 'string', required: language !== undefined, enum: SUPPORTED_LANGUAGES },
+    theme: { type: 'string', required: theme !== undefined, enum: THEMES },
     notificationPreferences: { type: 'object' },
   });
   const user = req.user!;
-  const { name, phone, language, theme, notificationPreferences } = req.body;
   if (name !== undefined) user.name = name.trim();
-  if (phone !== undefined) user.phone = phone.trim();
+  if (phone !== undefined) user.phone = phone ? String(phone).trim() : ''; // null / "" clears the phone
   if (language !== undefined) user.language = language;
   if (theme !== undefined) user.theme = theme;
   if (notificationPreferences) {

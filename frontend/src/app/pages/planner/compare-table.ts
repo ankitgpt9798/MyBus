@@ -84,7 +84,7 @@ const trafficImpact = (r: PlannedRoute) => r.summary.trafficDelayS * 1000 + (r.s
                   <span [class]="'congestion ' + (r.summary.congestion ?? 'low')">{{ 'PLANNER.CONGESTION.' + (r.summary.congestion ?? 'low') | translate }}</span>
                 </td>
               }
-              <td data-col="arrival" [class.best]="best('arrival', r)">{{ r.summary.arrivalTime | appDate: 'time' }}</td>
+              <td data-col="arrival" [class.best]="best('arrival', r)">{{ r.summary.arrivalTime | appDate: (sameDay(r.summary.departureTime, r.summary.arrivalTime) ? 'time' : 'datetime') }}</td>
               @if (live()) {
                 <td data-col="incidents" [class.best]="best('incidents', r)">{{ r.summary.incidents ?? 0 | num }}</td>
               }
@@ -121,11 +121,16 @@ export class CompareTable {
   protected readonly sort = signal<CompareSort>('time');
   protected readonly rows = computed(() => {
     const list = [...this.routes()];
-    const by = this.sort();
+    const by = this.sort() === 'traffic' && !this.live() ? 'time' : this.sort();
     return list.sort((a, b) =>
       by === 'distance' ? a.summary.distanceM - b.summary.distanceM : by === 'traffic' ? trafficImpact(a) - trafficImpact(b) : a.summary.travelTimeS - b.summary.travelTimeS,
     );
   });
+
+  protected sameDay(a: string, b: string): boolean {
+    const day = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(0, 10);
+    return day(a) === day(b);
+  }
 
   /** True when this route has the best (lowest) value in the column and the routes differ in it. */
   protected best(column: Column, r: PlannedRoute): boolean {

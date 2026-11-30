@@ -53,6 +53,8 @@ export function renderNotification(type: NotificationType, lang: string, params:
     to: params.to ? cityName(lang, params.to) : '',
     date: params.departureTime ? formatDateTime(lang, params.departureTime) : '',
     oldDate: params.oldDepartureTime ? formatDateTime(lang, params.oldDepartureTime) : '',
+    arrival: params.arrivalTime ? formatDateTime(lang, params.arrivalTime) : '',
+    oldArrival: params.oldArrivalTime ? formatDateTime(lang, params.oldArrivalTime) : '',
     boarding: params.boardingPoint ?? '',
     boardingTime: params.boardingTime ? formatTime(lang, params.boardingTime) : '',
     seats: (params.seats ?? []).join(', '),
@@ -100,10 +102,15 @@ export function renderNotification(type: NotificationType, lang: string, params:
       break;
     }
     case 'schedule_changed':
+      if (!params.oldDepartureTime) intro = k('intro_arrival');
       add('pnr', params.pnr);
       add('route', route);
-      add('new_departure', String(vars.date));
-      add('old_departure', params.oldDepartureTime ? formatDateTime(lang, params.oldDepartureTime) : undefined);
+      if (params.oldDepartureTime) {
+        add('new_departure', String(vars.date));
+        add('old_departure', formatDateTime(lang, params.oldDepartureTime));
+      } else {
+        add('departure', String(vars.date));
+      }
       add('new_arrival', params.arrivalTime ? formatDateTime(lang, params.arrivalTime) : undefined);
       add('old_arrival', params.oldArrivalTime ? formatDateTime(lang, params.oldArrivalTime) : undefined);
       add('boarding', boarding);
@@ -127,6 +134,11 @@ export function renderNotification(type: NotificationType, lang: string, params:
     action: params.bookingId ? { label: label('view_booking'), url: `${env.frontendUrl}/bookings/${params.bookingId}` } : undefined,
     note: t(lang, 'notify.prefs_note'),
   });
-  const body = type === 'journey_reminder' ? tp(lang, `notify.${type}.body`, seatCount, vars) : k('body');
+  const body =
+    type === 'journey_reminder'
+      ? tp(lang, `notify.${type}.body`, seatCount, vars)
+      : type === 'schedule_changed' && !params.oldDepartureTime
+        ? k('body_arrival')
+        : k('body');
   return { title: k('title'), body, email: { subject: k('subject'), html, text } };
 }

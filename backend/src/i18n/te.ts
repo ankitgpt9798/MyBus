@@ -58,10 +58,12 @@ export default {
       nothing_charged: 'ఎలాంటి ఛార్జీ వసూలు చేయలేదు',
     },
     schedule_changed: {
-      subject: 'బయలుదేరే సమయం మారింది · PNR {{pnr}}',
-      title: 'బయలుదేరే సమయం మారింది',
+      subject: 'షెడ్యూల్ మారింది · PNR {{pnr}}',
+      title: 'షెడ్యూల్ మారింది',
       intro: '{{from}} నుండి {{to}} కి మీ బస్సు బయలుదేరే సమయం {{oldDate}} నుండి {{date}} కి మారింది.',
+      intro_arrival: '{{from}} నుండి {{to}} కి మీ బస్సు చేరే సమయం {{oldArrival}} నుండి {{arrival}} కి మారింది.',
       body: '{{from}} → {{to}} ఇప్పుడు {{date}} కి బయలుదేరుతుంది (ముందు {{oldDate}})',
+      body_arrival: '{{from}} → {{to}} ఇప్పుడు {{arrival}} కి చేరుతుంది',
     },
     journey_reminder: {
       subject: 'మీ బస్సు త్వరలో బయలుదేరుతుంది · PNR {{pnr}}',

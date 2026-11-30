@@ -15,7 +15,10 @@ export const REVIEW_SORTS = ['recent', 'helpful', 'highest', 'lowest'] as const;
 
 export type GuidelineRule = 'link' | 'email' | 'phone' | 'banned';
 
-const LINK_RE = /\b(?:https?:\/\/|www\.)\S+|\b[a-z0-9-]+\.(?:com|in|net|org|io|co|xyz|info|biz|me|app|ly|link|site|online|shop)\b/i;
+const URL_RE = /\b(?:https?:\/\/|www\.)\S+/i;
+const DOMAIN_RE = /\b[a-z0-9-]+\.(com|in|net|org|io|co|xyz|info|biz|me|app|ly|link|site|online|shop)\b/gi;
+// "late.In the morning" is a missing space, not a domain: a Title-case ending like "In"/"Me" is not counted.
+const hasLink = (text: string) => URL_RE.test(text) || [...text.matchAll(DOMAIN_RE)].some((m) => !/^[A-Z][a-z]/.test(m[1]));
 const EMAIL_RE = /[^\s@]+@[^\s@]+\.[a-z]{2,}/i;
 // Indian mobile numbers (with optional +91 / 0, allowing "98765 43210") or any run of 10+ digits.
 const PHONE_RE = /(?:\+91[\s-]?|\b0)?\b[6-9]\d{4}[\s-]?\d{5}\b|\b\d{10,}\b/;
@@ -26,7 +29,7 @@ const BANNED_RE = new RegExp(`\\b(?:${BANNED_WORDS.join('|')})\\b`, 'i');
 /** First content-guideline problem in a review text, or null when it is fine. */
 export function guidelineViolation(text: string): GuidelineRule | null {
   if (EMAIL_RE.test(text)) return 'email';
-  if (LINK_RE.test(text)) return 'link';
+  if (hasLink(text)) return 'link';
   if (PHONE_RE.test(text)) return 'phone';
   if (BANNED_RE.test(text)) return 'banned';
   return null;

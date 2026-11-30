@@ -155,7 +155,7 @@
                 <span [class]="'badge ' + (t.status === 'scheduled' ? 'badge-success' : 'badge-danger')">{{ 'ADMIN.TRIP_STATUS.' + t.status.toUpperCase() | translate }}</span>
               </td>
               <td class="row-actions">
-                @if (t.status === 'scheduled') {
+                @if (canChange(t)) {
                   <button type="button" class="btn btn-sm btn-outline edit-btn" (click)="startEdit(t)">{{ 'ADMIN.EDIT' | translate }}</button>
                   <button type="button" class="btn btn-sm btn-ghost" (click)="startCancel(t)">{{ 'ADMIN.CANCEL_TRIP' | translate }}</button>
                 }

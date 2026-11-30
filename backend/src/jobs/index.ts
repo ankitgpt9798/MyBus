@@ -3,13 +3,35 @@ import { completeArrivedBookings, expireStaleHolds } from '../services/booking.s
 import { processDueRetries, resumePending } from '../services/notification.service';
 import { resumePromotions } from '../services/promotion.service';
 import { processReminders } from '../services/reminder.service';
+import { TRIP_DAYS_AHEAD, ensureTripsAhead } from '../services/trip-schedule.service';
 
 const INTERVAL_MS = 60 * 1000;
+// Daily is enough; every 6 h (plus once at start) also covers restarts and Render's free-plan sleep.
+const TRIP_TOPUP_MS = 6 * 60 * 60 * 1000;
 let timer: NodeJS.Timeout | null = null;
 let retryTimer: NodeJS.Timeout | null = null;
 let retrying = false;
 let reminderTimer: NodeJS.Timeout | null = null;
 let reminding = false;
+let tripTimer: NodeJS.Timeout | null = null;
+let toppingUp = false;
+
+async function tripTick() {
+  if (toppingUp) return;
+  toppingUp = true;
+  try {
+    const { operatorsAdded, busesAdded, routesAdded, inserted } = await ensureTripsAhead();
+    if (operatorsAdded || busesAdded || routesAdded || inserted) {
+      console.log(
+        `[jobs] catalogue top-up: +${operatorsAdded} operators, +${busesAdded} buses, +${routesAdded} routes, +${inserted} trips (${TRIP_DAYS_AHEAD} days bookable)`,
+      );
+    }
+  } catch (err) {
+    console.error('[jobs] adding trips failed', err);
+  } finally {
+    toppingUp = false;
+  }
+}
 
 /** Journey reminder scheduler (~24 h and ~2 h before departure). */
 async function reminderTick() {
@@ -63,11 +85,14 @@ export function startJobs() {
   resumePromotions()
     .then((n) => n && console.log(`[jobs] resumed ${n} offer campaign(s)`))
     .catch((err) => console.error('[jobs] resuming offers failed', err));
+  void tripTick();
+  tripTimer = setInterval(tripTick, TRIP_TOPUP_MS);
 }
 
 export function stopJobs() {
   if (timer) clearInterval(timer);
   if (retryTimer) clearInterval(retryTimer);
   if (reminderTimer) clearInterval(reminderTimer);
-  timer = retryTimer = reminderTimer = null;
+  if (tripTimer) clearInterval(tripTimer);
+  timer = retryTimer = reminderTimer = tripTimer = null;
 }

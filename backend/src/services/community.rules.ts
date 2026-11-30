@@ -44,15 +44,19 @@ export function trendingScore(p: Engaged & { createdAt: Date | string }, now = n
   return engagement(p) * 0.5 ** (ageHours / TRENDING_HALF_LIFE_HOURS);
 }
 
-/** trendingScore() as a MongoDB expression, so the feed can be sorted by it in the database. */
-export function trendingScoreExpr(now: Date) {
-  const points = {
+/** engagement() as a MongoDB expression (likes + 2 × comments + 3 × shares). */
+export function engagementExpr() {
+  return {
     $add: [
       { $multiply: [ENGAGEMENT_WEIGHTS.like, { $ifNull: ['$likeCount', 0] }] },
       { $multiply: [ENGAGEMENT_WEIGHTS.comment, { $ifNull: ['$commentCount', 0] }] },
       { $multiply: [ENGAGEMENT_WEIGHTS.share, { $ifNull: ['$shareCount', 0] }] },
     ],
   };
+}
+
+/** trendingScore() as a MongoDB expression, so the feed can be sorted by it in the database. */
+export function trendingScoreExpr(now: Date) {
   const ageHours = { $divide: [{ $max: [0, { $subtract: [now, '$createdAt'] }] }, HOUR_MS] };
-  return { $multiply: [points, { $pow: [0.5, { $divide: [ageHours, TRENDING_HALF_LIFE_HOURS] }] }] };
+  return { $multiply: [engagementExpr(), { $pow: [0.5, { $divide: [ageHours, TRENDING_HALF_LIFE_HOURS] }] }] };
 }

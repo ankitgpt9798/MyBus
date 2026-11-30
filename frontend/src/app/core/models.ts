@@ -299,6 +299,7 @@ export interface RatingSummary {
 }
 
 export interface TrustedReviewer {
+  id: string;
   name: string;
   reviews: number;
   helpful: number;
@@ -485,7 +486,7 @@ export interface AdminCommunityItem {
   post: { id: string; title: string; status?: ContentStatus } | null;
   route?: { id: string; from: string; to: string } | null;
   city?: string | null;
-  photos?: number;
+  photos?: { url: string; alt?: string }[];
   reply?: boolean;
   author: { id: string; name: string; email: string | null } | null;
   likeCount: number;

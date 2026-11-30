@@ -131,7 +131,7 @@ export class NotificationSettings {
       }
     } else {
       await this.push.disable(true);
-      this.auth.setLocalPreferences({ push: false });
+      await this.auth.updateProfile({ notificationPreferences: { push: false } }).catch(() => undefined);
       this.toast.show('NOTIFY.PUSH.DISABLED');
     }
   }

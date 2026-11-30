@@ -16,7 +16,7 @@ import { Icon } from './icons';
       }
     </div>
     @if (current(); as p) {
-      <div class="lightbox" role="dialog" aria-modal="true" [attr.aria-label]="'COMMUNITY.PHOTO_OF' | translate: { n: index()! + 1, total: photos().length }"
+      <div class="lightbox" role="dialog" aria-modal="true" tabindex="-1" [attr.aria-label]="'COMMUNITY.PHOTO_OF' | translate: { n: index()! + 1, total: photos().length }"
         (keydown)="onKey($event)" (click)="close()">
         <figure (click)="$event.stopPropagation()">
           <img [src]="p.fullUrl || p.url" [alt]="p.alt" [attr.width]="p.width" [attr.height]="p.height" />
@@ -27,7 +27,7 @@ import { Icon } from './icons';
             }
           </figcaption>
         </figure>
-        <button #closeBtn type="button" class="lb-btn lb-close" (click)="close()" [attr.aria-label]="'COMMON.CLOSE' | translate"><app-icon name="close" /></button>
+        <button #closeBtn type="button" class="lb-btn lb-close" (click)="$event.stopPropagation(); close()" [attr.aria-label]="'COMMON.CLOSE' | translate"><app-icon name="close" /></button>
         @if (photos().length > 1) {
           <button type="button" class="lb-btn lb-prev" (click)="$event.stopPropagation(); step(-1)" [attr.aria-label]="'COMMUNITY.PREV_PHOTO' | translate"><app-icon name="chevron-left" /></button>
           <button type="button" class="lb-btn lb-next" (click)="$event.stopPropagation(); step(1)" [attr.aria-label]="'COMMUNITY.NEXT_PHOTO' | translate"><app-icon name="chevron-right" /></button>
@@ -71,8 +71,9 @@ export class PhotoGallery {
 
   protected close(): void {
     const i = this.index();
+    if (i === null) return;
     this.index.set(null);
-    setTimeout(() => this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.thumb')[i ?? 0]?.focus());
+    setTimeout(() => this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.thumb')[i]?.focus());
   }
 
   protected step(d: number): void {

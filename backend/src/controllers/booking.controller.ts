@@ -249,6 +249,7 @@ export async function payBooking(req: Request, res: Response) {
   const booking = await findActiveHold(req);
   if (booking.status === 'confirmed') return res.json({ booking: publicBooking(booking.toObject()) });
   if (booking.status !== 'pending') throw conflict('BOOKING_NOT_PAYABLE', 'This booking cannot be paid');
+  if (booking.journey.departureTime <= new Date()) throw conflict('TRIP_NOT_BOOKABLE', 'This trip is no longer available for booking');
   if (!hasDetails(booking)) throw badRequest('BOOKING_DETAILS_MISSING', 'Add passenger and contact details before paying');
 
   if (req.body.simulateFailure === true) {

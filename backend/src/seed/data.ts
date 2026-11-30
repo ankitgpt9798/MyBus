@@ -14,7 +14,9 @@ export const CITY_POINTS: Record<string, string[]> = {
 };
 
 // [cityA, cityB, distanceKm, durationMinutes, via stops from A to B]
+// All 45 undirected pairs among the 10 cities (= 90 directed routes), so every From -> To search has buses.
 export const ROUTE_PAIRS: [string, string, number, number, string[]][] = [
+  // Original 13 corridors
   ['Mumbai', 'Pune', 150, 210, ['Lonavala']],
   ['Mumbai', 'Goa', 590, 660, ['Chiplun', 'Kankavli']],
   ['Mumbai', 'Ahmedabad', 530, 540, ['Vapi', 'Surat', 'Vadodara']],
@@ -28,6 +30,45 @@ export const ROUTE_PAIRS: [string, string, number, number, string[]][] = [
   ['Delhi', 'Agra', 230, 240, ['Noida', 'Mathura']],
   ['Jaipur', 'Agra', 240, 270, ['Dausa', 'Bharatpur']],
   ['Jaipur', 'Ahmedabad', 670, 720, ['Ajmer', 'Udaipur']],
+  // Additional Mumbai corridors
+  ['Mumbai', 'Bengaluru', 980, 960, ['Kolhapur', 'Hubballi', 'Davangere']],
+  ['Mumbai', 'Hyderabad', 710, 780, ['Lonavala', 'Solapur', 'Zaheerabad']],
+  ['Mumbai', 'Chennai', 1330, 1320, ['Kolhapur', 'Hubballi', 'Hosur']],
+  ['Mumbai', 'Delhi', 1410, 1380, ['Surat', 'Vadodara', 'Udaipur', 'Ajmer']],
+  ['Mumbai', 'Jaipur', 1150, 1140, ['Surat', 'Vadodara', 'Udaipur', 'Ajmer']],
+  ['Mumbai', 'Agra', 1210, 1200, ['Nashik', 'Indore', 'Gwalior']],
+  // Additional Pune corridors
+  ['Pune', 'Bengaluru', 840, 840, ['Satara', 'Kolhapur', 'Hubballi', 'Davangere']],
+  ['Pune', 'Chennai', 1190, 1170, ['Solapur', 'Kurnool', 'Tirupati']],
+  ['Pune', 'Ahmedabad', 660, 690, ['Lonavala', 'Vapi', 'Surat', 'Vadodara']],
+  ['Pune', 'Delhi', 1450, 1440, ['Nashik', 'Indore', 'Gwalior']],
+  ['Pune', 'Jaipur', 1180, 1170, ['Nashik', 'Indore', 'Kota']],
+  ['Pune', 'Agra', 1220, 1200, ['Nashik', 'Indore', 'Gwalior']],
+  // Additional Delhi corridors
+  ['Delhi', 'Ahmedabad', 950, 960, ['Gurugram', 'Ajmer', 'Udaipur']],
+  ['Delhi', 'Goa', 1880, 1860, ['Udaipur', 'Vadodara', 'Surat', 'Kolhapur']],
+  ['Delhi', 'Hyderabad', 1560, 1560, ['Gwalior', 'Bhopal', 'Nagpur']],
+  ['Delhi', 'Bengaluru', 2150, 2100, ['Gwalior', 'Nagpur', 'Kurnool']],
+  ['Delhi', 'Chennai', 2180, 2160, ['Gwalior', 'Nagpur', 'Ongole']],
+  // Additional Jaipur corridors
+  ['Jaipur', 'Goa', 1620, 1620, ['Udaipur', 'Vadodara', 'Surat', 'Chiplun']],
+  ['Jaipur', 'Hyderabad', 1430, 1440, ['Kota', 'Bhopal', 'Nagpur']],
+  ['Jaipur', 'Bengaluru', 1980, 1980, ['Udaipur', 'Surat', 'Kolhapur', 'Hubballi']],
+  ['Jaipur', 'Chennai', 2060, 2040, ['Kota', 'Nagpur', 'Ongole']],
+  // Additional Agra corridors
+  ['Agra', 'Ahmedabad', 870, 870, ['Bharatpur', 'Ajmer', 'Udaipur']],
+  ['Agra', 'Goa', 1710, 1710, ['Gwalior', 'Indore', 'Nashik', 'Kolhapur']],
+  ['Agra', 'Hyderabad', 1350, 1350, ['Gwalior', 'Bhopal', 'Nagpur']],
+  ['Agra', 'Bengaluru', 1920, 1920, ['Gwalior', 'Nagpur', 'Kurnool']],
+  ['Agra', 'Chennai', 1960, 1950, ['Gwalior', 'Nagpur', 'Ongole']],
+  // Additional Ahmedabad corridors
+  ['Ahmedabad', 'Goa', 1100, 1110, ['Vadodara', 'Surat', 'Chiplun', 'Kankavli']],
+  ['Ahmedabad', 'Hyderabad', 1220, 1200, ['Vadodara', 'Surat', 'Nashik', 'Solapur']],
+  ['Ahmedabad', 'Bengaluru', 1490, 1470, ['Vadodara', 'Surat', 'Kolhapur', 'Hubballi']],
+  ['Ahmedabad', 'Chennai', 1830, 1800, ['Vadodara', 'Nashik', 'Solapur', 'Tirupati']],
+  // Additional Goa corridors
+  ['Goa', 'Hyderabad', 660, 720, ['Belagavi', 'Solapur', 'Zaheerabad']],
+  ['Goa', 'Chennai', 910, 930, ['Hubballi', 'Tumakuru', 'Vellore']],
 ];
 
 export const CITY_CODES: Record<string, string> = {
@@ -64,21 +105,40 @@ export const BUS_MODELS = [
 // Rate per km by bus category.
 export const FARE_PER_KM = { seater: { ac: 1.4, nonac: 1.0 }, sleeper: { ac: 2.0, nonac: 1.5 } } as const;
 
-// Daily departures (IST hour, minute), spread across all four departure-time filters
-// (night 0-6, morning 6-12, afternoon 12-18, evening 18-24). Long routes lean towards overnight buses.
-export const SHORT_DEPARTURES: [number, number][] = [
-  [5, 30],
-  [7, 0],
-  [10, 30],
-  [14, 0],
-  [18, 30],
-  [22, 45],
+export interface DailyDeparture {
+  time: [number, number];
+  type: 'seater' | 'sleeper';
+  ac: boolean;
+  /** Operator rotation slot (0..5) balanced so every operator covers both seater/sleeper and AC/non-AC each day. */
+  opSlot: number;
+}
+
+// 16 daily departures (IST hour, minute): 4 per departure-time filter slot
+// (night 0-6, morning 6-12, afternoon 12-18, evening 18-24), spaced 90 min apart so ±10 min jitter
+// never crosses a slot boundary or collides with an adjacent slot. Every slot covers all 4 bus categories
+// (AC sleeper, AC seater, Non-AC sleeper, Non-AC seater) so every filter combination returns buses.
+export const DAILY_DEPARTURES: readonly DailyDeparture[] = [
+  // Night (00:00–05:59)
+  { time: [0, 30], type: 'sleeper', ac: true, opSlot: 0 },
+  { time: [2, 0], type: 'seater', ac: true, opSlot: 1 },
+  { time: [3, 30], type: 'sleeper', ac: false, opSlot: 2 },
+  { time: [5, 0], type: 'seater', ac: false, opSlot: 3 },
+  // Morning (06:00–11:59)
+  { time: [6, 30], type: 'seater', ac: true, opSlot: 4 },
+  { time: [8, 0], type: 'sleeper', ac: true, opSlot: 5 },
+  { time: [9, 30], type: 'seater', ac: false, opSlot: 0 },
+  { time: [11, 0], type: 'sleeper', ac: false, opSlot: 1 },
+  // Afternoon (12:00–17:59)
+  { time: [12, 30], type: 'seater', ac: true, opSlot: 2 },
+  { time: [14, 0], type: 'sleeper', ac: false, opSlot: 4 },
+  { time: [15, 30], type: 'seater', ac: false, opSlot: 5 },
+  { time: [17, 0], type: 'sleeper', ac: true, opSlot: 3 },
+  // Evening (18:00–23:59)
+  { time: [18, 30], type: 'seater', ac: true, opSlot: 0 },
+  { time: [20, 0], type: 'sleeper', ac: true, opSlot: 1 },
+  { time: [21, 30], type: 'seater', ac: false, opSlot: 2 },
+  { time: [23, 0], type: 'sleeper', ac: false, opSlot: 3 },
 ];
-export const LONG_DEPARTURES: [number, number][] = [
-  [0, 30],
-  [6, 30],
-  [13, 0],
-  [19, 0],
-  [21, 0],
-  [22, 30],
-];
+
+export const SHORT_DEPARTURES: [number, number][] = DAILY_DEPARTURES.map((d) => d.time);
+export const LONG_DEPARTURES: [number, number][] = DAILY_DEPARTURES.map((d) => d.time);

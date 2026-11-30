@@ -128,10 +128,10 @@ export class ApiService {
     return this.post<{ liked: boolean; likeCount: number }>(`/community/comments/${id}/like`);
   }
   trendingPosts(limit = 4) {
-    return this.get<{ posts: CommunityPost[] }>('/community/trending', { limit });
+    return this.get<{ posts: CommunityPost[]; window: 'week' | 'all' }>('/community/trending', { limit });
   }
   topContributors() {
-    return this.get<{ contributors: Contributor[]; days: number }>('/community/contributors');
+    return this.get<{ contributors: Contributor[]; days: number; active: number }>('/community/contributors');
   }
   reportPost(id: string, report: { reason: ContentReportReason; note?: string }) {
     return this.post<{ reported: boolean; hidden: boolean }>(`/community/posts/${id}/report`, report);

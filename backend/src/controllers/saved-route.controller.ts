@@ -104,7 +104,12 @@ export async function remove(req: Request, res: Response) {
 
 /** POST /planner/saved/:id/use: the route was opened (most-used ordering and quick access). */
 export async function use(req: Request, res: Response) {
-  const saved = await loadOwn(req);
-  const updated = await SavedRoute.findByIdAndUpdate(saved._id, { $inc: { useCount: 1 }, $set: { lastUsedAt: new Date() } }, { new: true }).lean();
+  if (!isObjectId(req.params.id)) throw notFound('PLANNER_SAVED_NOT_FOUND', 'Saved route not found');
+  const updated = await SavedRoute.findOneAndUpdate(
+    { _id: req.params.id, user: req.user!._id },
+    { $inc: { useCount: 1 }, $set: { lastUsedAt: new Date() } },
+    { new: true },
+  ).lean();
+  if (!updated) throw notFound('PLANNER_SAVED_NOT_FOUND', 'Saved route not found');
   res.json({ saved: view(updated as unknown as SavedLean) });
 }

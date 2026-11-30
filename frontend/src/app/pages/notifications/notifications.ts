@@ -162,6 +162,8 @@ export class NotificationsPage implements OnInit {
         if ((this.type() && n.type !== this.type()) || this.items().some((x) => x.id === n.id)) return;
         this.items.update((list) => [n, ...list]);
         this.total.update((t) => t + 1);
+      } else if (e.kind === 'delivery') {
+        this.items.update((list) => list.map((x) => (x.id === e.id ? { ...x, deliveries: e.deliveries } : x)));
       } else if (e.unread === 0) {
         this.items.update((list) => (this.unreadOnly() ? [] : list.map((x) => ({ ...x, read: true }))));
         if (this.unreadOnly()) this.total.set(0);
@@ -214,7 +216,8 @@ export class NotificationsPage implements OnInit {
     if (n.read) return;
     try {
       await this.notifications.markRead(n);
-      this.items.update((list) => list.map((x) => (x.id === n.id ? { ...x, read: true } : x)));
+      this.items.update((list) => (this.unreadOnly() ? list.filter((x) => x.id !== n.id) : list.map((x) => (x.id === n.id ? { ...x, read: true } : x))));
+      if (this.unreadOnly()) this.total.update((t) => t - 1);
     } catch (err) {
       this.error.set(errorKey(err));
     }

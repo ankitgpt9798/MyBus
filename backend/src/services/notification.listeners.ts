@@ -33,14 +33,20 @@ export function registerNotificationListeners(): void {
 
   // An admin moved the departure/arrival (a fare-only edit emits nothing): alert every confirmed passenger
   // with old → new times, and move their pending journey reminders to the new departure.
-  appEvents.on('trip.rescheduled', async ({ tripId, oldDepartureTime, oldArrivalTime, newDepartureTime }) => {
+  appEvents.on('trip.rescheduled', async ({ tripId, oldDepartureTime, oldArrivalTime, newDepartureTime, newArrivalTime }) => {
     await retimeTripReminders(tripId, newDepartureTime);
     const bookings = await Booking.find({ trip: tripId, status: 'confirmed' }).lean<(BookingAttrs & { _id: unknown })[]>();
+    const depMoved = new Date(oldDepartureTime).getTime() !== new Date(newDepartureTime).getTime();
     for (const b of bookings) {
       await notify(
         b.user,
         'schedule_changed',
-        { ...bookingParams(b), oldDepartureTime: new Date(oldDepartureTime).toISOString(), oldArrivalTime: new Date(oldArrivalTime).toISOString() },
+        {
+          ...bookingParams(b),
+          arrivalTime: new Date(newArrivalTime).toISOString(),
+          ...(depMoved && { oldDepartureTime: new Date(oldDepartureTime).toISOString() }),
+          oldArrivalTime: new Date(oldArrivalTime).toISOString(),
+        },
         { bookingId: String(b._id), pnr: b.pnr, emailTo: b.contact?.email },
       );
     }

@@ -570,7 +570,13 @@
       "EFFECT_RESTORE": "It is shown in the community again and counts towards comments and popularity.",
       "DONE_HIDE": "Hidden from the community",
       "DONE_REMOVE": "Removed from the community",
-      "DONE_RESTORE": "Restored to the community"
+      "DONE_RESTORE": "Restored to the community",
+      "DISMISS": "Dismiss reports",
+      "CONFIRM_DISMISS": "Dismiss the reports on this item?",
+      "EFFECT_DISMISS": "It stays visible, its reports are cleared and it leaves the Reported list.",
+      "DONE_DISMISS": "Reports dismissed",
+      "SHOW_MORE": "Show more",
+      "SHOW_LESS": "Show less"
     }
   },
   "AUTH": {
@@ -689,6 +695,7 @@
     "TRIP_DEPARTURE_PAST": "The departure time must be in the future.",
     "TRIP_ARRIVAL_BEFORE_DEPARTURE": "The arrival time must be after the departure time.",
     "TRIP_ALREADY_CANCELLED": "This trip has already been cancelled.",
+    "TRIP_DEPARTED": "This trip has already departed.",
     "PAYMENT_FAILED": "Your payment was declined. No money was taken. Please try again.",
     "BOOKING_DETAILS_MISSING": "Please add passenger and contact details before paying.",
     "SEAT_LADIES_ONLY": "Seats reserved for women can only be booked for female passengers.",
@@ -719,6 +726,7 @@
     "COMMUNITY_REPORT_OWN": "You cannot report your own post or comment.",
     "COMMUNITY_ALREADY_REPORTED": "You have already reported this.",
     "RATE_LIMITED": "Too many requests. Please try again in a minute.",
+    "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait a few minutes and try again.",
     "USER_NOT_FOUND": "This member could not be found.",
     "PLANNER_UNAVAILABLE": "Route planning is not available right now. Please try again later.",
     "PLANNER_NO_ROUTE": "No road route was found between these places.",
@@ -772,7 +780,7 @@
     "TYPES": {
       "booking_confirmed": "Booking confirmed",
       "booking_cancelled": "Booking cancelled",
-      "schedule_changed": "Departure time changed",
+      "schedule_changed": "Schedule changed",
       "journey_reminder": "Journey reminder",
       "promotion": "Offer"
     },
@@ -780,12 +788,14 @@
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
       "booking_cancelled": "{{route}} · PNR {{pnr}} · refund {{refund}}",
       "booking_cancelled_plain": "{{route}} · PNR {{pnr}}",
+      "booking_cancelled_hold": "{{route}} · seat hold released, nothing was charged",
       "schedule_changed": "{{route}} now departs {{date}} (was {{oldDate}})",
       "journey_reminder": {
         "one": "{{route}} departs {{date}} · PNR {{pnr}} · Seat {{seats}} · Board at {{boarding}}, {{boardingTime}}",
         "other": "{{route}} departs {{date}} · PNR {{pnr}} · Seats {{seats}} · Board at {{boarding}}, {{boardingTime}}"
       },
-      "schedule_changed_plain": "{{route}} now departs {{date}}"
+      "schedule_changed_plain": "{{route}} now departs {{date}}",
+      "schedule_changed_arrival": "{{route}} now arrives {{arrival}}"
     },
     "CHANNEL": {
       "in_app": "In-app",
@@ -1147,6 +1157,9 @@
     },
     "POPULAR": "Popular",
     "TRENDING_TITLE": "Trending this week",
+    "POPULAR_TITLE": "Popular in the community",
+    "ROUTE_REQUIRED": "Pick the route this post is about.",
+    "CITY_REQUIRED": "Pick the city this post is about.",
     "TOP_CONTRIBUTORS": "Top contributors",
     "TOP_CONTRIBUTORS_HINT": "Most active members in the last 30 days",
     "SHARE_JOURNEY": "Share your journey",
@@ -1292,6 +1305,8 @@
     "EMPTY_TITLE": "Where are you going?",
     "EMPTY_TEXT": "Pick a start and a destination to see suggested routes with travel times.",
     "MAP_LABEL": "Route map",
+    "ZOOM_IN": "Zoom in",
+    "ZOOM_OUT": "Zoom out",
     "TRAFFIC_LAYER": "Traffic layer",
     "LEGEND": "Traffic legend",
     "LEVELS": {
@@ -1332,6 +1347,7 @@
     "UPDATES": {
       "live": "live updates on",
       "paused": "updates paused while the page is hidden",
+      "offline": "updates paused while you're offline",
       "stopped": "updates paused after inactivity",
       "off": "live updates off"
     },

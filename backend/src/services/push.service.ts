@@ -57,6 +57,7 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
         TTL: 24 * 60 * 60,
         urgency: 'normal',
         topic: payload.tag.slice(0, 32),
+        timeout: 10_000,
       });
       delivered++;
       await PushSubscription.updateOne({ _id: sub._id }, { $set: { lastUsedAt: new Date() } });

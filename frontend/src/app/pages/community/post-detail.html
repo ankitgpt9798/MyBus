@@ -72,7 +72,7 @@
                 <span class="like-count cm-count">{{ p.likeCount | num }}</span>
               </button>
             }
-            <a class="btn btn-sm btn-ghost comments-link" href="#comments"><app-icon name="comment" [size]="16" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}</a>
+            <a class="btn btn-sm btn-ghost comments-link" [routerLink]="[]" fragment="comments" queryParamsHandling="preserve"><app-icon name="comment" [size]="16" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}</a>
             <span class="small muted cm-stat share-count"><app-icon name="share" [size]="15" /> {{ 'COMMUNITY.SHARES' | plural: p.shareCount : { count: (p.shareCount | num) } }}</span>
             <span class="spacer"></span>
             @if (!p.mine && visible()) {
@@ -89,6 +89,12 @@
               <button type="button" class="btn btn-sm btn-danger-outline delete-post" (click)="confirmDelete.set({ kind: 'post' })">{{ 'COMMUNITY.DELETE' | translate }}</button>
             }
           </div>
+          @if (verifyPrompt() === 'post') {
+            <div class="alert alert-warning verify-prompt" role="alert">
+              {{ 'COMMUNITY.VERIFY_TO_ACT' | translate }}
+              <a [routerLink]="['/profile']" [queryParams]="{ verify: 1 }">{{ 'REVIEWS.VERIFY_NOW' | translate }}</a>
+            </div>
+          }
         </article>
       </div>
 
@@ -132,7 +138,7 @@
 
       <section class="card comments" id="comments" aria-labelledby="comments-title">
         <h2 class="sub-title" id="comments-title">{{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}</h2>
-        @if (verifyPrompt()) {
+        @if (verifyPrompt() === 'comments') {
           <div class="alert alert-warning verify-prompt" role="alert">
             {{ 'COMMUNITY.VERIFY_TO_ACT' | translate }}
             <a [routerLink]="['/profile']" [queryParams]="{ verify: 1 }">{{ 'REVIEWS.VERIFY_NOW' | translate }}</a>
@@ -158,7 +164,7 @@
             <app-icon name="comment" [size]="20" />
             <a class="btn btn-sm btn-outline sign-in" routerLink="/login" [queryParams]="{ returnUrl: '/community/posts/' + p.id }">{{ 'COMMUNITY.SIGN_IN_TO_COMMENT' | translate }}</a>
           </div>
-        } @else if (!verifyPrompt()) {
+        } @else if (verifyPrompt() !== 'comments') {
           <div class="alert alert-warning" role="status">
             {{ 'COMMUNITY.VERIFY_TO_ACT' | translate }}
             <a [routerLink]="['/profile']" [queryParams]="{ verify: 1 }">{{ 'REVIEWS.VERIFY_NOW' | translate }}</a>

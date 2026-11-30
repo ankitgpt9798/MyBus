@@ -1,4 +1,4 @@
-import { Component, effect, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ApiService } from '../../core/api.service';
 import { PlaceType, PlannerPlace } from '../../core/models';
@@ -21,6 +21,7 @@ const DEBOUNCE_MS = 250;
           #box
           [id]="inputId()"
           type="text"
+          maxlength="100"
           role="combobox"
           autocomplete="off"
           spellcheck="false"
@@ -107,15 +108,27 @@ export class PlaceInput {
   protected readonly loading = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
+  private clearedByTyping = false;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
     // The field shows the chosen place (also when it is set from outside: swap, quick picks, map clicks).
-    effect(() => this.text.set(this.value()?.label ?? ''));
+    effect(() => {
+      const place = this.value();
+      untracked(() => {
+        if (place) this.text.set(place.label);
+        else if (this.clearedByTyping) this.clearedByTyping = false; // keep what the user is typing
+        else this.text.set('');
+      });
+    });
   }
 
   protected onInput(v: string): void {
     this.text.set(v);
-    if (this.value()) this.picked.emit(null); // typing replaces the chosen place
+    if (this.value()) {
+      this.clearedByTyping = true;
+      this.picked.emit(null); // typing replaces the chosen place
+    }
     clearTimeout(this.timer);
     const q = v.trim();
     if (q.length < 2) {
@@ -186,6 +199,9 @@ export class PlaceInput {
   }
 
   protected clear(box: HTMLInputElement): void {
+    clearTimeout(this.timer);
+    this.seq++;
+    this.loading.set(false);
     this.text.set('');
     this.suggestions.set([]);
     this.open.set(false);

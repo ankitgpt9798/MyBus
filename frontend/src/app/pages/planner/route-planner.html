@@ -209,7 +209,7 @@
   <app-dialog [title]="'PLANNER.SAVE_TITLE' | translate" (closed)="saveOpen.set(false)">
     <form (submit)="save($event)" class="save-form" novalidate>
       @if (saveError(); as e) {
-        <div class="alert alert-error save-error" role="alert">{{ e.key | translate: e.params }}</div>
+        <div class="alert alert-error save-error" role="alert">{{ e.params ? (e.key | translate: e.params) : (e.key | translateOr: 'ERRORS.GENERIC') }}</div>
       }
       <div class="form-field">
         <label for="save-name">{{ 'PLANNER.ROUTE_NAME' | translate }}</label>

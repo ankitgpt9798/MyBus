@@ -103,6 +103,6 @@ export async function trustedReviewersOfRoute(routeId: Id) {
   if (!trustedIds.length) return [];
   const users = await User.find({ _id: { $in: trustedIds } }).select('name').lean();
   return users
-    .map((u) => ({ name: displayName(u.name), reviews: stats.get(String(u._id))!.reviews, helpful: stats.get(String(u._id))!.helpful }))
+    .map((u) => ({ id: String(u._id), name: displayName(u.name), reviews: stats.get(String(u._id))!.reviews, helpful: stats.get(String(u._id))!.helpful }))
     .sort((a, b) => b.helpful - a.helpful);
 }

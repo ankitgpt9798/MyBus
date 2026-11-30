@@ -23,8 +23,8 @@ export const REVIEW_MAX = 1000;
 const trimmedLength =
   (min: number) =>
   (c: AbstractControl): ValidationErrors | null => {
-    const len = String(c.value ?? '').trim().length;
-    return len && len < min ? { minlength: { requiredLength: min } } : null;
+    const len = String(c.value ?? '').trim().replace(/\s+\n/g, '\n').length;
+    return len < min ? { minlength: { requiredLength: min } } : null;
   };
 
 /** Write (/reviews/new?booking=…) or edit (/reviews/:id/edit, within 24 h) a route review. */
@@ -54,7 +54,7 @@ export class ReviewFormPage {
   });
   private readonly textValue = toSignal(this.form.controls.text.valueChanges, { initialValue: '' });
   private readonly ratingValue = toSignal(this.form.controls.rating.valueChanges, { initialValue: null });
-  protected readonly length = computed(() => String(this.textValue() ?? '').trim().length);
+  protected readonly length = computed(() => String(this.textValue() ?? '').trim().replace(/\s+\n/g, '\n').length);
   protected readonly hover = signal<number | null>(null);
   protected readonly shownRating = computed(() => this.hover() ?? this.ratingValue() ?? 0);
 

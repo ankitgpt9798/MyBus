@@ -144,7 +144,9 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
   for (const d of n.deliveries) {
     const dueRetry = mode.retry && d.status === 'failed' && !d.gaveUp && (!d.nextAttemptAt || d.nextAttemptAt <= now);
     const forced = mode.force && d.status === 'failed';
-    if (d.status !== 'pending' && !dueRetry && !forced) continue;
+    // 'pending' means "being sent" once a dispatch has started; retry/force runs only pick up failed deliveries.
+    const fresh = !mode.retry && !mode.force && d.status === 'pending';
+    if (!fresh && !dueRetry && !forced) continue;
 
     if (d.status === 'failed') {
       // Claim the delivery so overlapping workers never send it twice.
@@ -156,6 +158,14 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
     }
 
     const where = { _id: n._id, 'deliveries.channel': d.channel };
+    const prefs = (user.notificationPreferences ?? {}) as Record<string, boolean | undefined>;
+    if (d.status === 'failed' && d.channel !== 'in_app' && (prefs[d.channel] === false || (n.type === 'promotion' && prefs.promotional === false))) {
+      await Notification.updateOne(where, {
+        $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': 'preference_off' },
+        $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
+      });
+      continue;
+    }
     try {
       const result = await SENDERS[d.channel](n, user);
       if (result.status === 'sent') {
@@ -167,7 +177,7 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
       } else {
         await Notification.updateOne(where, {
           $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': result.skipReason },
-          $unset: { 'deliveries.$.nextAttemptAt': 1 },
+          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
         });
       }
     } catch (err) {
@@ -185,6 +195,8 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
       console.error(`[notify] ${d.channel} attempt ${attempts}/${MAX_ATTEMPTS} failed for ${n._id}: ${err instanceof Error ? err.message : err}${gaveUp ? ' (giving up)' : ''}`);
     }
   }
+  const fresh = await Notification.findById(n._id).lean();
+  if (fresh?.inbox) publish(String(n.user), 'delivery', { id: String(n._id), deliveries: publicNotification(fresh as NotificationLean).deliveries });
 }
 
 /** Retry worker: re-dispatches failed email/push deliveries whose next attempt is due. */

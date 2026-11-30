@@ -32,7 +32,11 @@ export class NotificationService {
   /** True while the live stream is connected. */
   readonly live = signal(false);
   /** Live stream events for pages that keep their own list (the history page). */
-  readonly events = new Subject<{ kind: 'notification'; notification: AppNotification } | { kind: 'unread'; unread: number }>();
+  readonly events = new Subject<
+    | { kind: 'notification'; notification: AppNotification }
+    | { kind: 'delivery'; id: string; deliveries: AppNotification['deliveries'] }
+    | { kind: 'unread'; unread: number }
+  >();
 
   private source: EventSource | null = null;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -53,7 +57,7 @@ export class NotificationService {
           this.unread.set(0);
           this.latest.set([]);
         }
-        void this.push.refresh(signedIn);
+        void this.push.refresh(signedIn, this.auth.user()?.notificationPreferences?.push !== false);
       });
     });
     inject(Router)
@@ -164,6 +168,11 @@ export class NotificationService {
         this.unread.set(unread);
         if (unread === 0) this.markAllLocal();
         this.events.next({ kind: 'unread', unread });
+      });
+      es.addEventListener('delivery', (e) => {
+        alive();
+        const { id, deliveries } = JSON.parse((e as MessageEvent<string>).data) as { id: string; deliveries: AppNotification['deliveries'] };
+        this.events.next({ kind: 'delivery', id, deliveries });
       });
       es.onerror = drop;
     } catch {

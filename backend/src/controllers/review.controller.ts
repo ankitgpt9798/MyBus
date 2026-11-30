@@ -25,9 +25,12 @@ const paging = (req: Request, max = 50) => {
 
 /** Rating must be a whole number 1-5; text is trimmed, 30-1000 characters and within the content guidelines. */
 function checkContent(body: Record<string, unknown>, partial: boolean): { rating?: number; text?: string } {
-  validate(body, {
-    rating: { type: 'number', required: !partial, min: 1, max: 5 },
-    text: { type: 'string', required: !partial, min: REVIEW_MIN_LENGTH, max: REVIEW_MAX_LENGTH },
+  // A field sent in a PATCH must have a value (null / "" would bypass the limits); text is normalised before it is measured.
+  const has = (k: string) => !partial || body[k] !== undefined;
+  const text = typeof body.text === 'string' ? body.text.trim().replace(/\s+\n/g, '\n') : body.text;
+  validate({ ...body, text }, {
+    rating: { type: 'number', required: has('rating'), min: 1, max: 5 },
+    text: { type: 'string', required: has('text'), min: REVIEW_MIN_LENGTH, max: REVIEW_MAX_LENGTH },
   });
   const out: { rating?: number; text?: string } = {};
   if (body.rating !== undefined) {
@@ -35,8 +38,7 @@ function checkContent(body: Record<string, unknown>, partial: boolean): { rating
     if (!Number.isInteger(rating)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'rating', rule: 'integer' }]);
     out.rating = rating;
   }
-  if (body.text !== undefined) {
-    const text = String(body.text).trim().replace(/\s+\n/g, '\n');
+  if (typeof text === 'string') {
     const rule = guidelineViolation(text);
     if (rule) throw badRequest('REVIEW_GUIDELINES', 'The review breaks the content guidelines', [{ field: 'text', rule }]);
     out.text = text;
@@ -73,7 +75,9 @@ export async function create(req: Request, res: Response) {
   // Someone else's booking looks the same as a missing one.
   if (!booking) throw notFound('REVIEW_BOOKING_NOT_FOUND', 'Booking not found');
   if (booking.status !== 'completed') throw conflict('REVIEW_NOT_COMPLETED', 'You can review a route only after completing the journey');
-  if (await Review.exists({ booking: booking._id })) throw conflict('REVIEW_ALREADY_EXISTS', 'You already reviewed this journey');
+  if (await Review.exists({ $or: [{ booking: booking._id }, { user: userId, trip: booking.trip }] })) {
+    throw conflict('REVIEW_ALREADY_EXISTS', 'You already reviewed this journey');
+  }
 
   const now = new Date();
   let review;
@@ -161,11 +165,12 @@ export async function eligible(req: Request, res: Response) {
     Booking.find({ user: userId, status: 'completed' }).sort({ 'journey.departureTime': -1 }).limit(100).lean(),
     Review.find({ user: userId }).sort({ createdAt: -1 }).populate('route', 'from to').lean(),
   ]);
-  const reviewed = new Set(mine.map((r) => String(r.booking)));
+  const reviewedBookings = new Set(mine.map((r) => String(r.booking)));
+  const reviewedTrips = new Set(mine.map((r) => String(r.trip)));
   const now = Date.now();
   res.json({
     eligible: completed
-      .filter((b) => !reviewed.has(String(b._id)))
+      .filter((b) => !reviewedBookings.has(String(b._id)) && !reviewedTrips.has(String(b.trip)))
       .map((b) => ({
         bookingId: String(b._id),
         pnr: b.pnr,

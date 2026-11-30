@@ -111,7 +111,8 @@ body {
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 app-root { display: flex; flex-direction: column; flex: 1; }
-.site-main { flex: 1; }
+app-header { position: sticky; top: 0; z-index: 50; }
+.site-main { flex: 1; &:focus { outline: none; } }
 a { color: var(--color-primary); }
 h1, h2, h3 { line-height: 1.25; }
 img { max-width: 100%; }

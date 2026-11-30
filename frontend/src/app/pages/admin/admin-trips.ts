@@ -94,6 +94,10 @@ export class AdminTripsPage implements OnInit {
     this.load(1);
   }
 
+  protected canChange(trip: AdminTrip): boolean {
+    return trip.status === 'scheduled' && Date.parse(trip.departureTime) > Date.now();
+  }
+
   protected startEdit(trip: AdminTrip): void {
     this.cancelling.set(null);
     this.editError.set(null);

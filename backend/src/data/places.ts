@@ -92,6 +92,14 @@ export const STOP_COORDS: Record<string, LatLon> = {
   Bharatpur: [27.2152, 77.493],
   Ajmer: [26.4499, 74.6399],
   Udaipur: [24.5854, 73.7125],
+  Davangere: [14.4644, 75.9218],
+  Nashik: [19.9975, 73.7898],
+  Indore: [22.7196, 75.8577],
+  Gwalior: [26.2183, 78.1828],
+  Tirupati: [13.6288, 79.4192],
+  Kota: [25.2138, 75.8648],
+  Bhopal: [23.2599, 77.4126],
+  Nagpur: [21.1458, 79.0882],
 };
 
 /** Coordinates of a stop as stored on a route ("Dadar East, Mumbai" or "Lonavala"). */

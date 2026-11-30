@@ -17,7 +17,7 @@ import { isObjectId } from '../utils/validate';
 
 type Id = Types.ObjectId;
 type RouteRef = { _id: Id; from: string; to: string } | null;
-type PostRef = { _id: Id; title: string; status?: string } | null;
+type PostRef = { _id: Id; title: string; status?: string; author?: unknown } | null;
 
 const paging = (req: Request) => {
   const page = Math.max(1, Number(req.query.page) || 1);
@@ -26,6 +26,7 @@ const paging = (req: Request) => {
 };
 const routeView = (r: RouteRef) => (r ? { id: String(r._id), from: r.from, to: r.to } : null);
 const postRef = (p: PostRef) => (p ? { id: String(p._id), title: p.title } : null);
+const visiblePostRef = (p: PostRef, uid: Id) => (p && (p.status === 'visible' || String(p.author) === String(uid)) ? postRef(p) : null);
 
 async function loadProfile(req: Request) {
   if (!isObjectId(req.params.id)) throw notFound('USER_NOT_FOUND', 'User not found');
@@ -85,7 +86,7 @@ export async function comments(req: Request, res: Response) {
   const { page, limit, skip } = paging(req);
   const filter = own ? { author: user._id } : { author: user._id, ...visibleCommentFilter(await hiddenIds()) };
   const [rows, total] = await Promise.all([
-    Comment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate('post', 'title status').lean(),
+    Comment.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).populate('post', 'title status author').lean(),
     Comment.countDocuments(filter),
   ]);
   res.json({
@@ -95,7 +96,7 @@ export async function comments(req: Request, res: Response) {
       reply: !!c.parent,
       likeCount: c.likeCount,
       status: c.status,
-      post: postRef(c.post as unknown as PostRef),
+      post: visiblePostRef(c.post as unknown as PostRef, user._id),
       createdAt: c.createdAt,
     })),
     total,
@@ -147,7 +148,7 @@ export async function activity(req: Request, res: Response) {
 
   const [myPosts, myComments, myReviews, reactions] = await Promise.all([
     Post.find({ author: uid, ...(own ? {} : { status: 'visible' }), ...at }).sort({ createdAt: -1 }).limit(limit).select('title status createdAt').lean(),
-    Comment.find({ author: uid, ...(own ? {} : visibleComments), ...at }).sort({ createdAt: -1 }).limit(limit).select('body post parent status createdAt').populate('post', 'title').lean(),
+    Comment.find({ author: uid, ...(own ? {} : visibleComments), ...at }).sort({ createdAt: -1 }).limit(limit).select('body post parent status createdAt').populate('post', 'title status author').lean(),
     Review.find({ user: uid, ...(own ? {} : { status: 'visible' }), ...at }).sort({ createdAt: -1 }).limit(limit).select('rating route status createdAt').populate('route', 'from to').lean(),
     Reaction.find({ user: uid, ...at }).sort({ createdAt: -1 }).limit(limit).lean(),
   ]);
@@ -164,8 +165,8 @@ export async function activity(req: Request, res: Response) {
   const items: Item[] = [
     ...myPosts.map((p) => ({ key: `post:${p._id}`, type: 'post', at: p.createdAt, status: p.status, post: postRef(p as unknown as PostRef) })),
     ...myComments
-      .filter((c) => c.post)
-      .map((c) => ({ key: `comment:${c._id}`, type: 'comment', at: c.createdAt, status: c.status, text: excerpt(c.body, 160), reply: !!c.parent, post: postRef(c.post as unknown as PostRef) })),
+      .filter((c) => visiblePostRef(c.post as unknown as PostRef, uid))
+      .map((c) => ({ key: `comment:${c._id}`, type: 'comment', at: c.createdAt, status: c.status, text: excerpt(c.body, 160), reply: !!c.parent, post: visiblePostRef(c.post as unknown as PostRef, uid) })),
     ...myReviews.map((r) => ({ key: `review:${r._id}`, type: 'review', at: r.createdAt, status: r.status, rating: r.rating, route: routeView(r.route as unknown as RouteRef) })),
   ];
   for (const r of reactions) {

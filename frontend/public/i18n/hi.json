@@ -570,7 +570,13 @@
       "EFFECT_RESTORE": "यह फिर से समुदाय में दिखेगी और टिप्पणियों व लोकप्रियता में गिनी जाएगी।",
       "DONE_HIDE": "समुदाय से छिपा दिया गया",
       "DONE_REMOVE": "समुदाय से हटा दिया गया",
-      "DONE_RESTORE": "समुदाय में फिर से दिखाया गया"
+      "DONE_RESTORE": "समुदाय में फिर से दिखाया गया",
+      "DISMISS": "रिपोर्ट खारिज करें",
+      "CONFIRM_DISMISS": "इस आइटम की रिपोर्ट खारिज करें?",
+      "EFFECT_DISMISS": "यह दिखता रहेगा, इसकी रिपोर्ट हट जाएँगी और यह रिपोर्ट सूची से बाहर हो जाएगा।",
+      "DONE_DISMISS": "रिपोर्ट खारिज की गईं",
+      "SHOW_MORE": "और दिखाएँ",
+      "SHOW_LESS": "कम दिखाएँ"
     }
   },
   "AUTH": {
@@ -689,6 +695,7 @@
     "TRIP_DEPARTURE_PAST": "प्रस्थान का समय भविष्य में होना चाहिए।",
     "TRIP_ARRIVAL_BEFORE_DEPARTURE": "आगमन का समय प्रस्थान के बाद होना चाहिए।",
     "TRIP_ALREADY_CANCELLED": "यह यात्रा पहले ही रद्द हो चुकी है।",
+    "TRIP_DEPARTED": "यह बस पहले ही रवाना हो चुकी है।",
     "PAYMENT_FAILED": "आपका भुगतान अस्वीकार हो गया। कोई पैसा नहीं कटा। कृपया फिर से कोशिश करें।",
     "BOOKING_DETAILS_MISSING": "भुगतान से पहले कृपया यात्री और संपर्क विवरण जोड़ें।",
     "SEAT_LADIES_ONLY": "महिलाओं के लिए आरक्षित सीटें केवल महिला यात्रियों के लिए बुक की जा सकती हैं।",
@@ -719,6 +726,7 @@
     "COMMUNITY_REPORT_OWN": "आप अपनी ही पोस्ट या टिप्पणी की रिपोर्ट नहीं कर सकते।",
     "COMMUNITY_ALREADY_REPORTED": "आप इसकी रिपोर्ट पहले ही कर चुके हैं।",
     "RATE_LIMITED": "बहुत ज़्यादा अनुरोध। कृपया एक मिनट बाद फिर कोशिश करें।",
+    "TOO_MANY_ATTEMPTS": "बहुत ज़्यादा प्रयास। कृपया कुछ मिनट रुककर फिर कोशिश करें।",
     "USER_NOT_FOUND": "यह सदस्य नहीं मिला।",
     "PLANNER_UNAVAILABLE": "रूट प्लानिंग अभी उपलब्ध नहीं है। कृपया बाद में फिर कोशिश करें।",
     "PLANNER_NO_ROUTE": "इन जगहों के बीच कोई सड़क रूट नहीं मिला।",
@@ -772,7 +780,7 @@
     "TYPES": {
       "booking_confirmed": "बुकिंग पक्की",
       "booking_cancelled": "बुकिंग रद्द",
-      "schedule_changed": "प्रस्थान का समय बदला",
+      "schedule_changed": "समय-सारिणी बदली",
       "journey_reminder": "यात्रा की याद",
       "promotion": "ऑफ़र"
     },
@@ -780,12 +788,14 @@
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
       "booking_cancelled": "{{route}} · PNR {{pnr}} · रिफ़ंड {{refund}}",
       "booking_cancelled_plain": "{{route}} · PNR {{pnr}}",
+      "booking_cancelled_hold": "{{route}} · सीट होल्ड छोड़ा गया, कोई शुल्क नहीं लिया गया",
       "schedule_changed": "{{route}} अब {{date}} को रवाना होगी (पहले {{oldDate}})",
       "journey_reminder": {
         "one": "{{route}} {{date}} को रवाना होगी · PNR {{pnr}} · सीट {{seats}} · बोर्डिंग {{boarding}}, {{boardingTime}}",
         "other": "{{route}} {{date}} को रवाना होगी · PNR {{pnr}} · सीटें {{seats}} · बोर्डिंग {{boarding}}, {{boardingTime}}"
       },
-      "schedule_changed_plain": "{{route}} अब {{date}} को रवाना होगी"
+      "schedule_changed_plain": "{{route}} अब {{date}} को रवाना होगी",
+      "schedule_changed_arrival": "{{route}} अब {{arrival}} पर पहुँचेगी"
     },
     "CHANNEL": {
       "in_app": "ऐप में",
@@ -1147,6 +1157,9 @@
     },
     "POPULAR": "लोकप्रिय",
     "TRENDING_TITLE": "इस हफ़्ते ट्रेंडिंग",
+    "POPULAR_TITLE": "समुदाय में लोकप्रिय",
+    "ROUTE_REQUIRED": "वह रूट चुनें जिसके बारे में यह पोस्ट है।",
+    "CITY_REQUIRED": "वह शहर चुनें जिसके बारे में यह पोस्ट है।",
     "TOP_CONTRIBUTORS": "शीर्ष योगदानकर्ता",
     "TOP_CONTRIBUTORS_HINT": "पिछले 30 दिनों में सबसे सक्रिय सदस्य",
     "SHARE_JOURNEY": "अपनी यात्रा साझा करें",
@@ -1292,6 +1305,8 @@
     "EMPTY_TITLE": "आप कहाँ जा रहे हैं?",
     "EMPTY_TEXT": "सुझाए गए रूट और यात्रा समय देखने के लिए शुरुआत और मंज़िल चुनें।",
     "MAP_LABEL": "रूट का मानचित्र",
+    "ZOOM_IN": "ज़ूम इन",
+    "ZOOM_OUT": "ज़ूम आउट",
     "TRAFFIC_LAYER": "ट्रैफ़िक परत",
     "LEGEND": "ट्रैफ़िक संकेत",
     "LEVELS": {
@@ -1332,6 +1347,7 @@
     "UPDATES": {
       "live": "लाइव अपडेट चालू",
       "paused": "पेज छिपा होने तक अपडेट रुके हैं",
+      "offline": "ऑफ़लाइन होने तक अपडेट रुके हैं",
       "stopped": "निष्क्रियता के कारण अपडेट रुके हैं",
       "off": "लाइव अपडेट बंद"
     },

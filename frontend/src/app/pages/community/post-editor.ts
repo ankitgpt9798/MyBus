@@ -1,5 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -95,6 +95,14 @@ export class PostEditorPage {
   private nextKey = 1;
 
   constructor() {
+    // Route posts need a route and destination posts a city (the server checks this too).
+    this.form.controls.board.valueChanges.pipe(takeUntilDestroyed()).subscribe((b) => {
+      const { routeId, city } = this.form.controls;
+      routeId.setValidators(b === 'routes' ? Validators.required : null);
+      city.setValidators(b === 'destinations' ? Validators.required : null);
+      routeId.updateValueAndValidity({ emitEvent: false });
+      city.updateValueAndValidity({ emitEvent: false });
+    });
     void this.api.allRoutes().then((r) => this.routes.set(r.routes)).catch(() => undefined);
     void this.api.cities().then((r) => this.cities.set(r.cities)).catch(() => undefined);
     effect(() => {

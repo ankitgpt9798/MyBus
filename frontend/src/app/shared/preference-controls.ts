@@ -22,7 +22,7 @@ import { Icon } from './icons';
     </label>
     <button type="button" class="icon-btn theme-toggle" [attr.data-place]="place()" (click)="prefs.toggleTheme()"
       [attr.aria-pressed]="theme.current() === 'dark'"
-      [attr.aria-label]="(theme.current() === 'dark' ? 'HEADER.SWITCH_TO_LIGHT' : 'HEADER.SWITCH_TO_DARK') | translate"
+      [attr.aria-label]="'HEADER.DARK_MODE' | translate"
       [title]="(theme.current() === 'dark' ? 'HEADER.SWITCH_TO_LIGHT' : 'HEADER.SWITCH_TO_DARK') | translate">
       <app-icon [name]="theme.current() === 'dark' ? 'sun' : 'moon'" />
       @if (place() === 'menu') {

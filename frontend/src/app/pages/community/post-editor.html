@@ -64,7 +64,11 @@
                   <option [value]="r.id">{{ r.from | city }} → {{ r.to | city }}</option>
                 }
               </select>
-              <app-field-error [control]="form.controls.routeId" [submitted]="submitted()" />
+              @if (submitted() && form.controls.routeId.hasError('required')) {
+                <p class="field-error" role="alert">{{ 'COMMUNITY.ROUTE_REQUIRED' | translate }}</p>
+              } @else {
+                <app-field-error [control]="form.controls.routeId" [submitted]="submitted()" />
+              }
             </div>
             <div class="form-field">
               <label for="p-city">{{ 'COMMUNITY.TAG_CITY' | translate }} @if (boardValue() !== 'destinations') { <span class="muted">({{ 'COMMUNITY.OPTIONAL' | translate }})</span> }</label>
@@ -74,7 +78,11 @@
                   <option [value]="c">{{ c | city }}</option>
                 }
               </select>
-              <app-field-error [control]="form.controls.city" [submitted]="submitted()" />
+              @if (submitted() && form.controls.city.hasError('required')) {
+                <p class="field-error" role="alert">{{ 'COMMUNITY.CITY_REQUIRED' | translate }}</p>
+              } @else {
+                <app-field-error [control]="form.controls.city" [submitted]="submitted()" />
+              }
             </div>
           </div>
         </fieldset>

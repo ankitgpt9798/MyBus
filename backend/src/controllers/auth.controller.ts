@@ -11,7 +11,7 @@ import { AppError, badRequest, conflict, unauthorized } from '../utils/AppError'
 import { validate } from '../utils/validate';
 
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
-export const PASSWORD_RULE = { type: 'string', required: true, min: 8, max: 72 } as const;
+export const PASSWORD_RULE = { type: 'string', required: true, min: 8, max: 72, pattern: /^(?=.*[A-Za-z])(?=.*\d)/ } as const;
 
 const authResponse = (user: UserDoc) => ({ token: signAccessToken(String(user._id), user.role), user: toPublicUser(user) });
 

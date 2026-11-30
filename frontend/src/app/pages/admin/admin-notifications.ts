@@ -91,6 +91,9 @@ const STATUS_BADGE: Record<DeliveryStatus, string> = {
                         @if (d.attempts) {
                           <div class="muted small">{{ 'NOTIFY.ATTEMPTS' | plural: d.attempts : { n: d.attempts } }}</div>
                         }
+                        @if (d.sentAt) {
+                          <div class="muted small sent-at">{{ d.sentAt | appDate: 'datetime' }}@if (d.transport) { · {{ d.transport }} }</div>
+                        }
                         @if (d.skipReason) {
                           <div class="muted small">{{ 'NOTIFY.SKIP.' + d.skipReason | translate }}</div>
                         }

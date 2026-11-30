@@ -58,10 +58,12 @@ export default {
       nothing_charged: 'কোনো টাকা নেওয়া হয়নি',
     },
     schedule_changed: {
-      subject: 'ছাড়ার সময় বদলেছে · PNR {{pnr}}',
-      title: 'ছাড়ার সময় বদলেছে',
+      subject: 'সময়সূচি বদলেছে · PNR {{pnr}}',
+      title: 'সময়সূচি বদলেছে',
       intro: '{{from}} থেকে {{to}} পর্যন্ত আপনার বাসের ছাড়ার সময় {{oldDate}} থেকে বদলে {{date}} হয়েছে।',
+      intro_arrival: '{{from}} থেকে {{to}} পর্যন্ত আপনার বাসের পৌঁছানোর সময় {{oldArrival}} থেকে বদলে {{arrival}} হয়েছে।',
       body: '{{from}} → {{to}} এখন {{date}}-এ ছাড়বে (আগে {{oldDate}})',
+      body_arrival: '{{from}} → {{to}} এখন {{arrival}}-এ পৌঁছাবে',
     },
     journey_reminder: {
       subject: 'আপনার বাস শিগগিরই ছাড়বে · PNR {{pnr}}',

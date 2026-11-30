@@ -58,10 +58,12 @@ export default {
       nothing_charged: 'कोई शुल्क नहीं लिया गया',
     },
     schedule_changed: {
-      subject: 'प्रस्थान का समय बदला · PNR {{pnr}}',
-      title: 'प्रस्थान का समय बदला',
+      subject: 'समय-सारिणी बदली · PNR {{pnr}}',
+      title: 'समय-सारिणी बदली',
       intro: '{{from}} से {{to}} तक आपकी बस के प्रस्थान का समय {{oldDate}} से बदलकर {{date}} हो गया है।',
+      intro_arrival: '{{from}} से {{to}} तक आपकी बस के आगमन का समय {{oldArrival}} से बदलकर {{arrival}} हो गया है।',
       body: '{{from}} → {{to}} अब {{date}} को रवाना होगी (पहले {{oldDate}})',
+      body_arrival: '{{from}} → {{to}} अब {{arrival}} पर पहुँचेगी',
     },
     journey_reminder: {
       subject: 'आपकी बस जल्द रवाना होगी · PNR {{pnr}}',

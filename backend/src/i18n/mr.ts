@@ -58,10 +58,12 @@ export default {
       nothing_charged: 'कोणतेही शुल्क आकारले नाही',
     },
     schedule_changed: {
-      subject: 'सुटण्याची वेळ बदलली · PNR {{pnr}}',
-      title: 'सुटण्याची वेळ बदलली',
+      subject: 'वेळापत्रक बदलले · PNR {{pnr}}',
+      title: 'वेळापत्रक बदलले',
       intro: '{{from}} ते {{to}} तुमच्या बसची सुटण्याची वेळ {{oldDate}} वरून {{date}} अशी बदलली आहे.',
+      intro_arrival: '{{from}} ते {{to}} तुमच्या बसची पोहोचण्याची वेळ {{oldArrival}} वरून {{arrival}} अशी बदलली आहे.',
       body: '{{from}} → {{to}} आता {{date}} ला सुटेल (आधी {{oldDate}})',
+      body_arrival: '{{from}} → {{to}} आता {{arrival}} ला पोहोचेल',
     },
     journey_reminder: {
       subject: 'तुमची बस लवकरच सुटणार · PNR {{pnr}}',

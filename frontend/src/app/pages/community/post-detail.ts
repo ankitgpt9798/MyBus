@@ -58,7 +58,7 @@ export class PostDetailPage {
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal<string | null>(null);
-  protected readonly verifyPrompt = signal(false);
+  protected readonly verifyPrompt = signal<'post' | 'comments' | null>(null);
   protected readonly replyingTo = signal<string | null>(null);
   protected readonly confirmDelete = signal<{ kind: 'post' } | { kind: 'comment'; id: string } | null>(null);
   protected readonly commentForm = new FormGroup({ body: commentControl() });
@@ -117,7 +117,7 @@ export class PostDetailPage {
   }
 
   protected openReport(target: { kind: 'post' } | { kind: 'comment'; comment: CommunityComment }): void {
-    if (!this.canAct()) return;
+    if (!this.canAct(target.kind === 'post' ? 'post' : 'comments')) return;
     this.reportError.set(null);
     this.reporting.set(target);
   }
@@ -163,13 +163,13 @@ export class PostDetailPage {
   }
 
   /** Liking and commenting need a signed-in, verified account. */
-  private canAct(): boolean {
+  private canAct(where: 'post' | 'comments' = 'comments'): boolean {
     if (!this.auth.isLoggedIn()) {
       void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return false;
     }
     if (!this.auth.isVerified()) {
-      this.verifyPrompt.set(true);
+      this.verifyPrompt.set(where);
       return false;
     }
     return true;
@@ -177,7 +177,7 @@ export class PostDetailPage {
 
   protected async likePost(): Promise<void> {
     const p = this.post();
-    if (!p || !this.canAct()) return;
+    if (!p || !this.canAct('post')) return;
     this.busy.set('post');
     try {
       const res = await this.api.likePost(p.id);

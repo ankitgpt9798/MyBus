@@ -16,27 +16,35 @@ import { Trip } from '../models/Trip';
 import { User } from '../models/User';
 import { generatePnr } from '../services/booking.service';
 import { REVIEW_EDIT_WINDOW_MS, REVIEW_HIDE_THRESHOLD } from '../services/review.rules';
-import { stopCoords } from '../data/places';
 import { seedCommunity, seedReactions } from './community';
 import { Comment } from '../models/Comment';
 import { Post } from '../models/Post';
 import { Reaction } from '../models/Reaction';
 import { SavedRoute } from '../models/SavedRoute';
 import { recomputeRouteRating } from '../services/review.service';
-import { HOUR_MS, MINUTE_MS, istDateString, istDateTime } from '../utils/time';
 import {
-  BUS_MODELS,
+  BUS_CATEGORIES,
+  BusLike,
+  TRIP_DAYS_AHEAD,
+  buildSeats,
+  buildStops,
+  buildTrip,
+  busCategoryKey,
+  busModelForCategory,
+  indexFleet,
+  pickFleetBus,
+} from '../services/trip-schedule.service';
+import { HOUR_MS, istDateString } from '../utils/time';
+import {
   CITY_CODES,
-  CITY_POINTS,
-  FARE_PER_KM,
-  LONG_DEPARTURES,
+  DAILY_DEPARTURES,
   OPERATORS,
   ROUTE_PAIRS,
-  SHORT_DEPARTURES,
 } from './data';
 
 const DAYS_BACK = 6;
-const DAYS_AHEAD = 14;
+const DAYS_AHEAD = TRIP_DAYS_AHEAD;
+const TRIP_INSERT_CHUNK = 2000;
 
 export const DEMO_USERS = {
   traveler: { name: 'Riya Sharma', email: 'traveler@mybus.local', password: 'Traveler@123', emailVerified: true },
@@ -83,59 +91,6 @@ function mulberry32(seed: number) {
   };
 }
 const rand = mulberry32(20261120);
-const pick = <T>(arr: readonly T[]) => arr[Math.floor(rand() * arr.length)];
-
-type SeatDef = { number: string; deck: 'lower' | 'upper'; row: number; col: number; kind: 'seater' | 'sleeper'; ladiesOnly?: boolean };
-
-// Women-reserved seats: a window pair in the second row on seaters, a lower-deck pair on sleepers.
-const LADIES_SEATS = { seater: ['5', '6'], sleeper: ['L5', 'L6'] } as const;
-
-function buildSeats(type: 'seater' | 'sleeper'): SeatDef[] {
-  const seats: SeatDef[] = [];
-  if (type === 'seater') {
-    // 2+2 layout, 10 rows, aisle at column 2.
-    let n = 1;
-    for (let row = 0; row < 10; row++) {
-      for (const col of [0, 1, 3, 4]) seats.push({ number: String(n++), deck: 'lower', row, col, kind: 'seater' });
-    }
-  } else {
-    // 2+1 sleeper on two decks, 6 rows each: single berth at column 0, aisle at 1, double at 2-3.
-    for (const deck of ['lower', 'upper'] as const) {
-      let n = 1;
-      const prefix = deck === 'lower' ? 'L' : 'U';
-      for (let row = 0; row < 6; row++) {
-        for (const col of [0, 2, 3]) seats.push({ number: `${prefix}${n++}`, deck, row, col, kind: 'sleeper' });
-      }
-    }
-  }
-  const ladies: readonly string[] = LADIES_SEATS[type];
-  return seats.map((s) => (ladies.includes(s.number) ? { ...s, ladiesOnly: true } : s));
-}
-
-function buildStops(from: string, to: string, durationMinutes: number, via: string[]) {
-  const boarding = CITY_POINTS[from].slice(0, 3).map((name, i) => ({ name: `${name}, ${from}`, type: 'boarding', offsetMinutes: i * 15 }));
-  const viaStops = via.map((name, i) => ({
-    name,
-    type: 'via',
-    offsetMinutes: Math.round(((i + 1) * durationMinutes) / (via.length + 1) / 5) * 5,
-  }));
-  const drops = CITY_POINTS[to].slice(0, 3);
-  const dropping = drops.map((name, i) => ({
-    name: `${name}, ${to}`,
-    type: 'dropping',
-    offsetMinutes: durationMinutes - (drops.length - 1 - i) * 15,
-  }));
-  // Each stop gets its map position (route planner search and quick picks).
-  return [...boarding, ...viaStops, ...dropping].map((s) => {
-    const at = stopCoords(s.name);
-    return at ? { ...s, lat: at[0], lon: at[1] } : s;
-  });
-}
-
-function fareFor(distanceKm: number, type: 'seater' | 'sleeper', ac: boolean) {
-  const base = distanceKm * FARE_PER_KM[type][ac ? 'ac' : 'nonac'] * (0.9 + rand() * 0.25);
-  return Math.max(199, Math.round(base / 10) * 10 - 1);
-}
 
 async function upsertUser(data: { name: string; email: string; password: string; emailVerified: boolean; role?: 'user' | 'admin'; language?: string }) {
   const passwordHash = await bcrypt.hash(data.password, 10);
@@ -182,11 +137,11 @@ async function main() {
     await User.collection.updateOne({ _id: u._id, createdAt: { $gt: joined } }, { $set: { createdAt: joined } });
   }
 
-  // Operators & buses (3 buses per operator)
+  // Operators & buses (4 buses per operator: AC/Non-AC × Seater/Sleeper so every filter works for every operator)
   const operators = await Operator.insertMany(OPERATORS);
   const busDocs = operators.flatMap((op, i) =>
-    [0, 1, 2].map((k) => {
-      const model = BUS_MODELS[(i + k * 2) % BUS_MODELS.length];
+    BUS_CATEGORIES.map((cat, k) => {
+      const model = busModelForCategory(cat.type, cat.ac, i);
       const seats = buildSeats(model.type);
       return {
         operator: op._id,
@@ -202,7 +157,7 @@ async function main() {
   );
   const buses = await Bus.insertMany(busDocs);
 
-  // Routes in both directions
+  // Routes in both directions (all 45 city pairs = 90 directed routes)
   const routeDocs = ROUTE_PAIRS.flatMap(([a, b, km, mins, via]) =>
     [
       [a, b, via],
@@ -218,37 +173,23 @@ async function main() {
   );
   const routes = await Route.insertMany(routeDocs);
 
-  // Trips for every route over the date window
+  // Trips for every route over the date window (16 balanced departures/day covering every time slot and bus category)
   const now = Date.now();
-  const tripDocs = [];
-  for (const route of routes) {
-    const departures = route.durationMinutes > 360 ? LONG_DEPARTURES : SHORT_DEPARTURES;
+  const fleet = indexFleet(buses as unknown as BusLike[]);
+  const tripDocs: ReturnType<typeof buildTrip>[] = [];
+  for (const [routeIdx, route] of routes.entries()) {
     for (let d = -DAYS_BACK; d <= DAYS_AHEAD; d++) {
       const day = istDateString(new Date(now + d * 24 * HOUR_MS));
-      for (const [h, m] of departures) {
-        const bus = pick(buses);
-        // Small per-trip jitter so operators don't all leave at the same minute.
-        const departureTime = new Date(istDateTime(day, h, m).getTime() + Math.round(rand() * 4 - 2) * 5 * MINUTE_MS);
-        const durationMinutes = route.durationMinutes + Math.round((rand() * 40 - 20) / 5) * 5;
-        const future = departureTime.getTime() > now;
-        // Some seats are already sold on future trips so the seat map looks realistic.
-        const occupancy = future ? rand() * 0.55 : 0;
-        // Women-reserved seats are left free (there is no passenger record to say who holds them).
-        const bookedSeats = bus.seats.filter((s) => !s.ladiesOnly && rand() < occupancy).map((s) => s.number);
-        tripDocs.push({
-          _id: new Types.ObjectId(),
-          route: route._id,
-          bus: bus._id,
-          operator: bus.operator,
-          departureTime,
-          arrivalTime: new Date(departureTime.getTime() + durationMinutes * MINUTE_MS),
-          fare: fareFor(route.distanceKm, bus.type as 'seater' | 'sleeper', bus.ac),
-          bookedSeats,
-        });
+      const dayIdx = d + DAYS_BACK;
+      for (const dep of DAILY_DEPARTURES) {
+        const bus = pickFleetBus(fleet, busCategoryKey(dep.type, dep.ac), routeIdx + dayIdx + dep.opSlot, routeIdx + dayIdx);
+        tripDocs.push(buildTrip(route, bus, day, dep.time, rand, now));
       }
     }
   }
-  await Trip.insertMany(tripDocs);
+  for (let i = 0; i < tripDocs.length; i += TRIP_INSERT_CHUNK) {
+    await Trip.insertMany(tripDocs.slice(i, i + TRIP_INSERT_CHUNK), { ordered: false, lean: true });
+  }
 
   // Demo bookings for the traveler: three completed journeys (for reviews later) and one upcoming trip.
   const busById = new Map(buses.map((b) => [String(b._id), b]));

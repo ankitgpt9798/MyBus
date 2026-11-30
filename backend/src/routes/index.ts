@@ -13,6 +13,7 @@ import * as reviews from '../controllers/review.controller';
 import * as trips from '../controllers/trip.controller';
 import * as users from '../controllers/user.controller';
 import { optionalAuth, requireAdmin, requireAuth, requireVerified } from '../middleware/auth';
+import { limits } from '../middleware/rate-limit';
 import { photoUpload } from '../services/upload.service';
 
 export const api = Router();
@@ -23,16 +24,16 @@ api.get('/health', (_req, res) => {
 });
 
 // Auth
-api.post('/auth/register', auth.register);
-api.post('/auth/login', auth.login);
+api.post('/auth/register', limits.register, auth.register);
+api.post('/auth/login', ...limits.login, auth.login);
 api.post('/auth/logout', requireAuth, auth.logout);
-api.post('/auth/verify-email', auth.verifyEmail);
-api.post('/auth/resend-verification', requireAuth, auth.resendVerification);
+api.post('/auth/verify-email', limits.verifyEmail, auth.verifyEmail);
+api.post('/auth/resend-verification', requireAuth, limits.resend, auth.resendVerification);
 
 // Profile & preferences
 api.get('/users/me', requireAuth, users.getMe);
 api.patch('/users/me', requireAuth, users.updateMe);
-api.post('/users/me/password', requireAuth, users.changePassword);
+api.post('/users/me/password', requireAuth, limits.password, users.changePassword);
 
 // Public profiles (R1): visible activity only; never an email
 api.get('/users/:id/profile', optionalAuth, profiles.profile);
@@ -67,23 +68,23 @@ api.get('/community/trending', optionalAuth, community.trending);
 api.get('/community/contributors', community.contributors);
 api.get('/community/posts', optionalAuth, community.listPosts);
 api.get('/community/posts/:id', optionalAuth, community.getPost);
-api.post('/community/posts', requireAuth, requireVerified, photoUpload, community.createPost);
-api.patch('/community/posts/:id', requireAuth, requireVerified, photoUpload, community.updatePost);
+api.post('/community/posts', requireAuth, requireVerified, limits.post, photoUpload, community.createPost);
+api.patch('/community/posts/:id', requireAuth, requireVerified, limits.editPost, photoUpload, community.updatePost);
 api.delete('/community/posts/:id', requireAuth, community.deletePost);
-api.post('/community/posts/:id/like', requireAuth, requireVerified, community.likePost);
-api.post('/community/posts/:id/report', requireAuth, requireVerified, community.reportPost);
+api.post('/community/posts/:id/like', requireAuth, requireVerified, limits.like, community.likePost);
+api.post('/community/posts/:id/report', requireAuth, requireVerified, limits.report, community.reportPost);
 api.post('/community/posts/:id/share', community.sharePost);
 api.post('/community/posts/:id/visit', community.visitPost);
-api.post('/community/posts/:id/comments', requireAuth, requireVerified, community.addComment);
+api.post('/community/posts/:id/comments', requireAuth, requireVerified, limits.comment, community.addComment);
 api.delete('/community/comments/:id', requireAuth, community.deleteComment);
-api.post('/community/comments/:id/like', requireAuth, requireVerified, community.likeComment);
-api.post('/community/comments/:id/report', requireAuth, requireVerified, community.reportComment);
+api.post('/community/comments/:id/like', requireAuth, requireVerified, limits.like, community.likeComment);
+api.post('/community/comments/:id/report', requireAuth, requireVerified, limits.report, community.reportComment);
 
 // Reviews (R6): only verified users who completed the journey can post; edits within 24 h
 api.get('/reviews/eligible', requireAuth, reviews.eligible);
-api.post('/reviews', requireAuth, requireVerified, reviews.create);
+api.post('/reviews', requireAuth, requireVerified, limits.review, reviews.create);
 api.patch('/reviews/:id', requireAuth, requireVerified, reviews.update);
-api.post('/reviews/:id/report', requireAuth, requireVerified, reviews.report);
+api.post('/reviews/:id/report', requireAuth, requireVerified, limits.report, reviews.report);
 api.post('/reviews/:id/helpful', requireAuth, requireVerified, reviews.toggleHelpful);
 api.get('/trips/search', trips.searchTrips);
 api.get('/trips/:id', trips.getTrip);

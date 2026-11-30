@@ -152,6 +152,7 @@ export async function updateTrip(req: Request, res: Response) {
   const trip = await Trip.findById(req.params.id);
   if (!trip) throw notFound('TRIP_NOT_FOUND', 'Trip not found');
   if (trip.status === 'cancelled') throw conflict('TRIP_ALREADY_CANCELLED', 'This trip has been cancelled');
+  if (trip.departureTime <= new Date()) throw conflict('TRIP_DEPARTED', 'This trip has already departed');
 
   if (req.body.status === 'cancelled') {
     trip.status = 'cancelled';

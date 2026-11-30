@@ -15,13 +15,13 @@ import {
   SHARE_DEDUPE_MS,
   SHARE_NETWORKS,
   TRENDING_WINDOW_DAYS,
+  engagementExpr,
   trendingScoreExpr,
 } from '../services/community.rules';
 import {
   AuthorRef,
   PostLean,
   authorView,
-  excerpt,
   forgetReactions,
   hiddenIds,
   recordReaction,
@@ -31,7 +31,7 @@ import {
 } from '../services/community.service';
 import { guidelineViolation } from '../services/review.rules';
 import { displayName } from '../services/review.service';
-import { StoredPhoto, photoKey, removePhotos, storeImages } from '../services/photo-storage.service';
+import { StoredPhoto, photoKey, photoView, removePhotos, storeImages } from '../services/photo-storage.service';
 import { MAX_PHOTOS, checkPhotos } from '../services/upload.service';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/AppError';
 import { allow } from '../utils/rate-limit';
@@ -115,6 +115,7 @@ function readAlts(raw: unknown, count: number): string[] {
   }
   const alts = Array.isArray(list) ? list.map((a) => String(a ?? '').trim()) : [];
   if (alts.some((a) => a.length > ALT_MAX)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'alts', rule: 'maxlength', params: { max: ALT_MAX } }]);
+  alts.forEach((a, i) => checkGuidelines({ [`alts.${i}`]: a }));
   return Array.from({ length: count }, (_, i) => alts[i] ?? '');
 }
 
@@ -129,7 +130,12 @@ async function loadVisiblePost(id: unknown) {
 async function loadVisibleComment(id: unknown) {
   if (!isObjectId(id)) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
   const comment = await Comment.findById(id);
-  if (!comment || comment.status !== 'visible' || !(await Post.exists({ _id: comment.post, status: 'visible' }))) {
+  if (
+    !comment ||
+    comment.status !== 'visible' ||
+    !(await Post.exists({ _id: comment.post, status: 'visible' })) ||
+    (comment.parent && !(await Comment.exists({ _id: comment.parent, status: 'visible' })))
+  ) {
     throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
   }
   return comment;
@@ -177,43 +183,64 @@ export async function listPosts(req: Request, res: Response) {
   res.json({ posts: items.map((p) => viewPost(p as unknown as PostLean, viewer, false)), total, page, limit, sort: sortKey });
 }
 
-/** GET /community/trending?limit=4: posts from the last 7 days with the highest trending score. */
+/** GET /community/trending?limit=4: this week's trending posts, topped up with the most engaging older posts when the week is quiet. */
 export async function trending(req: Request, res: Response) {
   const limit = Math.min(10, Math.max(1, Number(req.query.limit) || 4));
   const now = new Date();
-  const rows = await Post.aggregate([
+  const recent = await Post.aggregate([
     { $match: { status: 'visible', createdAt: { $gte: new Date(now.getTime() - TRENDING_WINDOW_DAYS * DAY_MS) } } },
     { $addFields: { score: trendingScoreExpr(now) } },
     { $match: { score: { $gt: 0 } } },
     { $sort: { score: -1, createdAt: -1, _id: -1 } },
     { $limit: limit },
   ]);
-  const posts = await Post.populate(rows, withRefs);
+  const older =
+    recent.length < limit
+      ? await Post.aggregate([
+          { $match: { status: 'visible', _id: { $nin: recent.map((p) => p._id) } } },
+          { $addFields: { score: engagementExpr() } },
+          { $match: { score: { $gt: 0 } } },
+          { $sort: { score: -1, createdAt: -1, _id: -1 } },
+          { $limit: limit - recent.length },
+        ])
+      : [];
+  const posts = await Post.populate([...recent, ...older], withRefs);
   const viewer = viewerOf(req);
-  res.json({ posts: posts.map((p) => viewPost(p as unknown as PostLean, viewer, false)) });
+  res.json({ posts: posts.map((p) => viewPost(p as unknown as PostLean, viewer, false)), window: older.length ? 'all' : 'week' });
 }
 
-/** GET /community/contributors: most engaged members of the last 30 days (posts, comments, likes received). */
+/** GET /community/contributors: most engaged members of the last 30 days, falling back to all-time when the month is quiet. */
 export async function contributors(_req: Request, res: Response) {
   const since = new Date(Date.now() - CONTRIBUTOR_WINDOW_DAYS * DAY_MS);
   const hidden = await hiddenIds();
   type Row = { _id: Id; n: number; likes: number };
-  const [posts, comments]: [Row[], Row[]] = await Promise.all([
-    Post.aggregate([{ $match: { status: 'visible', createdAt: { $gte: since } } }, { $group: { _id: '$author', n: { $sum: 1 }, likes: { $sum: '$likeCount' } } }]),
-    Comment.aggregate([{ $match: { ...visibleCommentFilter(hidden), createdAt: { $gte: since } } }, { $group: { _id: '$author', n: { $sum: 1 }, likes: { $sum: '$likeCount' } } }]),
-  ]);
-  const totals = new Map<string, { posts: number; comments: number; likesReceived: number }>();
-  const entry = (id: Id) => {
-    if (!totals.has(String(id))) totals.set(String(id), { posts: 0, comments: 0, likesReceived: 0 });
-    return totals.get(String(id))!;
+  const tally = async (after?: Date) => {
+    const postMatch = after ? { status: 'visible', createdAt: { $gte: after } } : { status: 'visible' };
+    const commentMatch = after ? { ...visibleCommentFilter(hidden), createdAt: { $gte: after } } : visibleCommentFilter(hidden);
+    const [posts, comments]: [Row[], Row[]] = await Promise.all([
+      Post.aggregate([{ $match: postMatch }, { $group: { _id: '$author', n: { $sum: 1 }, likes: { $sum: '$likeCount' } } }]),
+      Comment.aggregate([{ $match: commentMatch }, { $group: { _id: '$author', n: { $sum: 1 }, likes: { $sum: '$likeCount' } } }]),
+    ]);
+    const map = new Map<string, { posts: number; comments: number; likesReceived: number }>();
+    const entry = (id: Id) => {
+      if (!map.has(String(id))) map.set(String(id), { posts: 0, comments: 0, likesReceived: 0 });
+      return map.get(String(id))!;
+    };
+    for (const r of posts) {
+      entry(r._id).posts = r.n;
+      entry(r._id).likesReceived += r.likes;
+    }
+    for (const r of comments) {
+      entry(r._id).comments = r.n;
+      entry(r._id).likesReceived += r.likes;
+    }
+    return map;
   };
-  for (const r of posts) {
-    entry(r._id).posts = r.n;
-    entry(r._id).likesReceived += r.likes;
-  }
-  for (const r of comments) {
-    entry(r._id).comments = r.n;
-    entry(r._id).likesReceived += r.likes;
+  let totals = await tally(since);
+  let window: 'month' | 'all' = 'month';
+  if (!totals.size) {
+    totals = await tally();
+    window = 'all';
   }
   const ranked = [...totals.entries()]
     .map(([id, t]) => ({ id, ...t, points: CONTRIBUTOR_WEIGHTS.post * t.posts + CONTRIBUTOR_WEIGHTS.comment * t.comments + CONTRIBUTOR_WEIGHTS.likeReceived * t.likesReceived }))
@@ -225,6 +252,8 @@ export async function contributors(_req: Request, res: Response) {
       .map((r) => ({ ...r, name: displayName(users.find((u) => String(u._id) === r.id)?.name) }))
       .filter((r) => users.some((u) => String(u._id) === r.id)),
     days: CONTRIBUTOR_WINDOW_DAYS,
+    window,
+    active: totals.size,
   });
 }
 
@@ -322,6 +351,7 @@ export async function updatePost(req: Request, res: Response) {
     kept = kept
       .filter((p) => wanted.some((w) => w.file === photoKey(p)))
       .map((p) => ({ ...p, alt: String(wanted.find((w) => w.file === photoKey(p))?.alt ?? p.alt).trim().slice(0, ALT_MAX) }));
+    kept.forEach((p, i) => checkGuidelines({ [`keep.${i}.alt`]: p.alt }));
   }
   if (kept.length + files.length > MAX_PHOTOS) {
     throw new AppError(400, 'COMMUNITY_TOO_MANY_PHOTOS', 'At most 4 photos per post', [{ field: 'photos', rule: 'maxItems', params: { max: MAX_PHOTOS } }]);
@@ -525,7 +555,10 @@ export async function adminList(req: Request, res: Response) {
   const kind = ADMIN_FILTERS.find((f) => f === req.query.filter) ?? 'reported';
   const type = CONTENT_TYPES.find((t) => t === req.query.type) ?? 'post';
   const filter: Record<string, unknown> = {};
-  if (kind === 'reported') filter.reportCount = { $gt: 0 };
+  if (kind === 'reported') {
+    filter.reportCount = { $gt: 0 };
+    filter.status = { $ne: 'removed' }; // removed items live under "Removed"
+  }
   if (kind === 'hidden' || kind === 'removed') filter.status = kind;
   const sort: Record<string, 1 | -1> = kind === 'reported' ? { reportCount: -1, createdAt: -1 } : { createdAt: -1 };
   const people = [
@@ -549,12 +582,12 @@ export async function adminList(req: Request, res: Response) {
         status: p.status,
         createdAt: p.createdAt,
         title: p.title,
-        text: excerpt(p.body, 400),
+        text: p.body,
         board: p.board,
         post: { id: String(p._id), title: p.title },
         route: route ? { id: String(route._id), from: route.from, to: route.to } : null,
         city: p.city ?? null,
-        photos: p.photos.length,
+        photos: (p.photos as StoredPhoto[]).map(photoView),
         author: adminAuthor(p.author as unknown as Named),
         likeCount: p.likeCount,
         commentCount: p.commentCount,

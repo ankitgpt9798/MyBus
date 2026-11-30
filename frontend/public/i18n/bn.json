@@ -570,7 +570,13 @@
       "EFFECT_RESTORE": "এটি আবার কমিউনিটিতে দেখা যাবে এবং মন্তব্য ও জনপ্রিয়তায় গোনা হবে।",
       "DONE_HIDE": "কমিউনিটি থেকে লুকানো হয়েছে",
       "DONE_REMOVE": "কমিউনিটি থেকে সরানো হয়েছে",
-      "DONE_RESTORE": "কমিউনিটিতে ফিরিয়ে আনা হয়েছে"
+      "DONE_RESTORE": "কমিউনিটিতে ফিরিয়ে আনা হয়েছে",
+      "DISMISS": "রিপোর্ট বাতিল করুন",
+      "CONFIRM_DISMISS": "এই আইটেমের রিপোর্টগুলো বাতিল করবেন?",
+      "EFFECT_DISMISS": "এটি দৃশ্যমান থাকবে, এর রিপোর্টগুলো মুছে যাবে এবং এটি রিপোর্ট তালিকা থেকে সরে যাবে।",
+      "DONE_DISMISS": "রিপোর্ট বাতিল করা হয়েছে",
+      "SHOW_MORE": "আরও দেখুন",
+      "SHOW_LESS": "কম দেখুন"
     }
   },
   "AUTH": {
@@ -689,6 +695,7 @@
     "TRIP_DEPARTURE_PAST": "ছাড়ার সময় ভবিষ্যতে হতে হবে।",
     "TRIP_ARRIVAL_BEFORE_DEPARTURE": "পৌঁছানোর সময় ছাড়ার সময়ের পরে হতে হবে।",
     "TRIP_ALREADY_CANCELLED": "এই যাত্রা আগেই বাতিল হয়েছে।",
+    "TRIP_DEPARTED": "এই বাস আগেই ছেড়ে গেছে।",
     "PAYMENT_FAILED": "আপনার পেমেন্ট প্রত্যাখ্যাত হয়েছে। কোনো টাকা কাটা হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
     "BOOKING_DETAILS_MISSING": "পেমেন্টের আগে অনুগ্রহ করে যাত্রী ও যোগাযোগের বিবরণ দিন।",
     "SEAT_LADIES_ONLY": "মহিলাদের জন্য সংরক্ষিত সিট শুধু মহিলা যাত্রীদের জন্য বুক করা যায়।",
@@ -719,6 +726,7 @@
     "COMMUNITY_REPORT_OWN": "নিজের পোস্ট বা মন্তব্য রিপোর্ট করা যায় না।",
     "COMMUNITY_ALREADY_REPORTED": "আপনি এটি আগেই রিপোর্ট করেছেন।",
     "RATE_LIMITED": "অনেক বেশি অনুরোধ। এক মিনিট পরে আবার চেষ্টা করুন।",
+    "TOO_MANY_ATTEMPTS": "অনেক বেশি চেষ্টা। অনুগ্রহ করে কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
     "USER_NOT_FOUND": "এই সদস্যকে পাওয়া যায়নি।",
     "PLANNER_UNAVAILABLE": "রুট পরিকল্পনা এখন পাওয়া যাচ্ছে না। পরে আবার চেষ্টা করুন।",
     "PLANNER_NO_ROUTE": "এই জায়গাগুলোর মধ্যে কোনো সড়ক রুট পাওয়া যায়নি।",
@@ -772,7 +780,7 @@
     "TYPES": {
       "booking_confirmed": "বুকিং নিশ্চিত",
       "booking_cancelled": "বুকিং বাতিল",
-      "schedule_changed": "ছাড়ার সময় বদলেছে",
+      "schedule_changed": "সময়সূচি বদলেছে",
       "journey_reminder": "যাত্রার রিমাইন্ডার",
       "promotion": "অফার"
     },
@@ -780,12 +788,14 @@
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
       "booking_cancelled": "{{route}} · PNR {{pnr}} · ফেরত {{refund}}",
       "booking_cancelled_plain": "{{route}} · PNR {{pnr}}",
+      "booking_cancelled_hold": "{{route}} · সিট হোল্ড ছাড়া হয়েছে, কোনো টাকা নেওয়া হয়নি",
       "schedule_changed": "{{route}} এখন {{date}}-এ ছাড়বে (আগে {{oldDate}})",
       "journey_reminder": {
         "one": "{{route}} {{date}}-এ ছাড়বে · PNR {{pnr}} · সিট {{seats}} · ওঠার জায়গা {{boarding}}, {{boardingTime}}",
         "other": "{{route}} {{date}}-এ ছাড়বে · PNR {{pnr}} · সিট {{seats}} · ওঠার জায়গা {{boarding}}, {{boardingTime}}"
       },
-      "schedule_changed_plain": "{{route}} এখন {{date}}-এ ছাড়বে"
+      "schedule_changed_plain": "{{route}} এখন {{date}}-এ ছাড়বে",
+      "schedule_changed_arrival": "{{route}} এখন {{arrival}}-এ পৌঁছাবে"
     },
     "CHANNEL": {
       "in_app": "অ্যাপে",
@@ -1147,6 +1157,9 @@
     },
     "POPULAR": "জনপ্রিয়",
     "TRENDING_TITLE": "এই সপ্তাহে ট্রেন্ডিং",
+    "POPULAR_TITLE": "কমিউনিটিতে জনপ্রিয়",
+    "ROUTE_REQUIRED": "এই পোস্টটি যে রুট নিয়ে সেটি বেছে নিন।",
+    "CITY_REQUIRED": "এই পোস্টটি যে শহর নিয়ে সেটি বেছে নিন।",
     "TOP_CONTRIBUTORS": "শীর্ষ অবদানকারী",
     "TOP_CONTRIBUTORS_HINT": "গত 30 দিনে সবচেয়ে সক্রিয় সদস্য",
     "SHARE_JOURNEY": "আপনার যাত্রার গল্প শেয়ার করুন",
@@ -1292,6 +1305,8 @@
     "EMPTY_TITLE": "আপনি কোথায় যাচ্ছেন?",
     "EMPTY_TEXT": "প্রস্তাবিত রুট ও যাত্রার সময় দেখতে শুরু ও গন্তব্য বেছে নিন।",
     "MAP_LABEL": "রুটের মানচিত্র",
+    "ZOOM_IN": "জুম ইন",
+    "ZOOM_OUT": "জুম আউট",
     "TRAFFIC_LAYER": "ট্রাফিক স্তর",
     "LEGEND": "ট্রাফিক নির্দেশিকা",
     "LEVELS": {
@@ -1332,6 +1347,7 @@
     "UPDATES": {
       "live": "লাইভ আপডেট চালু",
       "paused": "পেজ লুকানো থাকা পর্যন্ত আপডেট বন্ধ",
+      "offline": "অফলাইন থাকা পর্যন্ত আপডেট বন্ধ",
       "stopped": "নিষ্ক্রিয়তার কারণে আপডেট বন্ধ",
       "off": "লাইভ আপডেট বন্ধ"
     },

@@ -1,3 +1,4 @@
+import { ViewportScroller } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -13,7 +14,7 @@ import { Toasts } from './shared/toasts';
   selector: 'app-root',
   imports: [RouterOutlet, RouterLink, TranslatePipe, Header, Footer, Toasts, Icon],
   template: `
-    <a class="skip-link" href="#main">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
+    <a class="skip-link" href="#main" (click)="skipToMain($event)">{{ 'COMMON.SKIP_TO_CONTENT' | translate }}</a>
     <app-header />
     @if (auth.user(); as user) {
       @if (!user.emailVerified) {
@@ -29,7 +30,7 @@ import { Toasts } from './shared/toasts';
         </div>
       }
     }
-    <main id="main" class="site-main">
+    <main id="main" class="site-main" tabindex="-1">
       <router-outlet />
     </main>
     <app-footer />
@@ -41,6 +42,18 @@ export class App {
   private readonly toast = inject(ToastService);
   protected readonly resending = signal(false);
   protected readonly resent = signal(false);
+
+  constructor() {
+    inject(ViewportScroller).setOffset([0, 72]);
+  }
+
+  /** A plain "#main" resolves against <base href="/"> and opens Home; move focus instead. */
+  protected skipToMain(e: Event): void {
+    e.preventDefault();
+    const main = document.getElementById('main');
+    main?.focus();
+    main?.scrollIntoView();
+  }
 
   protected async resend(): Promise<void> {
     this.resending.set(true);

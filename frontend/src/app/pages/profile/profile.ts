@@ -21,7 +21,7 @@ import { matchPasswords, notBlank, passwordStrength, phoneValidator } from '../.
   styleUrl: './profile.scss',
 })
 export class ProfilePage {
-  /** ?verify=1 is set by verifiedGuard when a feature needs a verified account. */
+  /** ?verify=1 is set when navigating here from a feature that needs a verified account. */
   readonly verify = input<string | undefined>(undefined);
 
   protected readonly auth = inject(AuthService);

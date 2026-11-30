@@ -39,7 +39,9 @@ export class CommunityPage {
   protected readonly routes = signal<{ id: string; from: string; to: string }[]>([]);
   protected readonly cities = signal<string[]>([]);
   protected readonly trending = signal<CommunityPost[]>([]);
+  protected readonly trendingWindow = signal<'week' | 'all'>('week');
   protected readonly contributors = signal<Contributor[]>([]);
+  protected readonly activeMembers = signal(0);
   protected readonly posts = signal<CommunityPost[]>([]);
   protected readonly total = signal(0);
   protected readonly page = signal(1);
@@ -60,8 +62,20 @@ export class CommunityPage {
     void this.api.communityBoards().then((r) => this.boardInfo.set(r.boards)).catch(() => undefined);
     void this.api.allRoutes().then((r) => this.routes.set(r.routes)).catch(() => undefined);
     void this.api.cities().then((r) => this.cities.set(r.cities)).catch(() => undefined);
-    void this.api.trendingPosts(4).then((r) => this.trending.set(r.posts)).catch(() => undefined);
-    void this.api.topContributors().then((r) => this.contributors.set(r.contributors)).catch(() => undefined);
+    void this.api
+      .trendingPosts(4)
+      .then((r) => {
+        this.trending.set(r.posts);
+        this.trendingWindow.set(r.window);
+      })
+      .catch(() => undefined);
+    void this.api
+      .topContributors()
+      .then((r) => {
+        this.contributors.set(r.contributors);
+        this.activeMembers.set(r.active);
+      })
+      .catch(() => undefined);
     effect(() => {
       const query = { board: this.activeBoard() ?? undefined, routeId: this.routeId() || undefined, city: this.city() || undefined, sort: this.activeSort() };
       untracked(() => void this.load(query, 1));

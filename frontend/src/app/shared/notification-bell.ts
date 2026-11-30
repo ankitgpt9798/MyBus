@@ -49,7 +49,7 @@ import { PluralPipe } from './plural.pipe';
             }
           </div>
           <app-push-toggle [compact]="true" />
-          <a routerLink="/notifications" class="bell-all">{{ 'NOTIFY.SEE_ALL' | translate }}</a>
+          <a routerLink="/notifications" class="bell-all" (click)="open.set(false)">{{ 'NOTIFY.SEE_ALL' | translate }}</a>
         </div>
       }
     } @else {

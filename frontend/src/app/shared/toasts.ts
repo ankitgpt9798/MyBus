@@ -5,10 +5,11 @@ import { ToastService } from '../core/toast.service';
 import { Icon } from './icons';
 import { NotificationText } from './notification-text';
 import { PluralPipe } from './plural.pipe';
+import { TranslateOrPipe } from './translate-or.pipe';
 
 @Component({
   selector: 'app-toasts',
-  imports: [TranslatePipe, Icon, RouterLink, NotificationText, PluralPipe],
+  imports: [TranslatePipe, Icon, RouterLink, NotificationText, PluralPipe, TranslateOrPipe],
   template: `
     <div class="toasts" aria-live="polite">
       @for (t of toast.toasts(); track t.id) {
@@ -24,7 +25,7 @@ import { PluralPipe } from './plural.pipe';
           } @else if (t.count !== undefined) {
             <span>{{ t.key | plural: t.count : t.params ?? {} }}</span>
           } @else {
-            <span>{{ t.key | translate: t.params }}</span>
+            <span>{{ t.kind === 'error' && !t.params ? (t.key | translateOr: 'ERRORS.GENERIC') : (t.key | translate: t.params) }}</span>
           }
           <button type="button" (click)="toast.dismiss(t.id)" [attr.aria-label]="'COMMON.CLOSE' | translate">
             <app-icon name="close" [size]="16" />

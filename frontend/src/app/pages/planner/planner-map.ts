@@ -29,7 +29,7 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
   template: `
     <div class="map-shell">
       <div #map class="planner-map" [class.osm-dark]="dark() && activeTiles() === 'osm'" role="region" [attr.aria-label]="'PLANNER.MAP_LABEL' | translate"></div>
-      @if (liveTraffic()) {
+      @if (liveTraffic() && activeTiles() === 'tomtom') {
         <label class="map-control traffic-toggle">
           <input type="checkbox" [checked]="showTraffic()" (change)="toggleTraffic($any($event.target).checked)" />
           {{ 'PLANNER.TRAFFIC_LAYER' | translate }}
@@ -46,26 +46,28 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
   `,
   styles: `
     app-planner-map { display: block; }
-    .map-shell { position: relative; width: 100%; height: 100%; }
+    .map-shell { position: relative; isolation: isolate; width: 100%; height: 100%; }
     .planner-map { width: 100%; height: 100%; min-height: 320px; border-radius: var(--radius-sm); background: var(--color-surface-2); z-index: 0; }
     .planner-map.osm-dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9); }
-    .planner-map .leaflet-control-attribution { font-size: 11px; background: rgb(255 255 255 / 0.85); color: #333; }
-    .planner-map .leaflet-control-attribution a { color: #0b57d0; }
-    .planner-map .leaflet-bar a { color: #1f2329; }
-    .map-control { position: absolute; z-index: 500; padding: 0.35rem 0.6rem; border-radius: 8px; background: rgb(255 255 255 / 0.94); color: #1f2329;
+    .planner-map .leaflet-control-attribution { font-size: 11px; background: color-mix(in srgb, var(--color-surface) 85%, transparent); color: var(--color-text-muted); }
+    .planner-map .leaflet-control-attribution a { color: var(--color-primary); }
+    .planner-map .leaflet-bar a { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
+    .planner-map .leaflet-bar a:hover { background: var(--color-surface-2); }
+    .planner-map .leaflet-popup-content-wrapper, .planner-map .leaflet-popup-tip { background: var(--color-surface); color: var(--color-text); }
+    .map-control { position: absolute; z-index: 500; padding: 0.35rem 0.6rem; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); color: var(--color-text);
       box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); font-size: 0.8rem; }
     .traffic-toggle { top: 10px; right: 10px; display: flex; align-items: center; gap: 0.35rem; font-weight: 600; cursor: pointer; }
     .map-legend { left: 10px; bottom: 26px; display: flex; flex-wrap: wrap; gap: 0.25rem 0.7rem; max-width: calc(100% - 20px); }
     .legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
     .swatch { display: inline-block; width: 18px; height: 5px; border-radius: 3px; }
-    .swatch.closed { background: repeating-linear-gradient(90deg, #343a40 0 5px, transparent 5px 8px) !important; }
+    .swatch.closed { background: repeating-linear-gradient(90deg, #868e96 0 5px, transparent 5px 8px) !important; }
     .map-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
       color: #fff; font: 800 12px/1 system-ui, sans-serif; }
     .map-pin.start { background: #1e7a46; }
     .map-pin.end { background: #b5363e; }
     .map-pin.via { background: #3b5bdb; }
     .leaflet-div-icon.pin-icon { background: none; border: 0; }
-    .delay-popup { display: grid; gap: 0.15rem; font: 13px/1.4 system-ui, sans-serif; color: #1f2329; strong { font-size: 14px; } }
+    .delay-popup { display: grid; gap: 0.15rem; font: 13px/1.4 system-ui, sans-serif; color: var(--color-text); strong { font-size: 14px; } }
   `,
 })
 export class PlannerMap implements OnDestroy {
@@ -94,6 +96,7 @@ export class PlannerMap implements OnDestroy {
   protected readonly legend = signal(false);
   private readonly ready = signal(false);
   private map?: L.Map;
+  private zoomControl?: L.Control.Zoom;
   private tileLayer?: L.TileLayer;
   private trafficLayer?: L.TileLayer;
   private readonly routeLayer = L.layerGroup();
@@ -105,7 +108,7 @@ export class PlannerMap implements OnDestroy {
   constructor() {
     afterNextRender(() => {
       const el = this.host().nativeElement;
-      this.map = L.map(el, { center: INDIA, zoom: 5, minZoom: 4, maxZoom: 19, worldCopyJump: false, zoomControl: true });
+      this.map = L.map(el, { center: INDIA, zoom: 5, minZoom: 4, maxZoom: 19, worldCopyJump: false, zoomControl: false });
       this.map.attributionControl.setPrefix('<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>');
       this.routeLayer.addTo(this.map);
       this.markerLayer.addTo(this.map);
@@ -114,6 +117,16 @@ export class PlannerMap implements OnDestroy {
       this.resize.observe(el);
       this.themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
       this.ready.set(true);
+    });
+    effect(() => {
+      this.translate.currentLang();
+      if (!this.ready() || !this.map) return;
+      untracked(() => {
+        this.zoomControl?.remove();
+        this.zoomControl = L.control
+          .zoom({ zoomInTitle: this.translate.instant('PLANNER.ZOOM_IN'), zoomOutTitle: this.translate.instant('PLANNER.ZOOM_OUT') })
+          .addTo(this.map!);
+      });
     });
     // Tile layer: provider choice from the status, the theme (TomTom night style) and a fallback after errors.
     effect(() => {
@@ -167,6 +180,7 @@ export class PlannerMap implements OnDestroy {
           this.tilesFellBack.emit();
         }
       });
+      this.tileLayer.on('tileload', () => (this.tileErrors = 0)); // only consecutive errors count
     } else {
       this.tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_ATTRIBUTION });
     }

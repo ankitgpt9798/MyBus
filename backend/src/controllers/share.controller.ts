@@ -95,7 +95,9 @@ export async function sharePage(req: Request, res: Response) {
   ];
   const redirect = isBot ? '' : `<script nonce="${nonce}">location.replace(${JSON.stringify(target).replace(/</g, '\\u003c')});</script>`;
 
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  // Crawlers get cacheable meta tags; people get a redirect page that must not be cached or shared with crawlers.
+  res.setHeader('Vary', 'User-Agent');
+  res.setHeader('Cache-Control', isBot ? 'public, max-age=300' : 'no-store');
   res.send(
     `<!doctype html><html lang="${esc(lang)}"><head>${head.join('')}</head>` +
       `<body><main><p>${esc(t(lang, 'share.community'))}</p><h1>${esc(post.title)}</h1><p>${esc(description)}</p>` +

@@ -60,7 +60,7 @@
                 <span [class]="'act-icon t-' + a.type" aria-hidden="true"><app-icon [name]="icons[a.type]" [size]="15" /></span>
                 <div class="act-main">
                   <p class="act-line">
-                    <span class="muted">{{ 'USER.ACTIVITY.' + a.type | translate }}</span>
+                    <span class="muted">{{ (a.type === 'comment' && a.reply ? 'USER.REPLIED_ON' : 'USER.ACTIVITY.' + a.type) | translate }}</span>
                     @if (a.post; as post) {
                       <a class="cm-link" [routerLink]="['/community/posts', post.id]">{{ post.title }}</a>
                     }

@@ -570,7 +570,13 @@
       "EFFECT_RESTORE": "तो पुन्हा समुदायात दिसेल आणि टिप्पण्या व लोकप्रियतेत मोजला जाईल.",
       "DONE_HIDE": "समुदायापासून लपवले",
       "DONE_REMOVE": "समुदायातून काढून टाकले",
-      "DONE_RESTORE": "समुदायात पुन्हा दाखवले"
+      "DONE_RESTORE": "समुदायात पुन्हा दाखवले",
+      "DISMISS": "तक्रारी फेटाळा",
+      "CONFIRM_DISMISS": "या आयटमवरील तक्रारी फेटाळायच्या?",
+      "EFFECT_DISMISS": "तो दिसत राहील, त्याच्या तक्रारी काढून टाकल्या जातील आणि तो तक्रारी यादीतून बाहेर पडेल.",
+      "DONE_DISMISS": "तक्रारी फेटाळल्या",
+      "SHOW_MORE": "अधिक पहा",
+      "SHOW_LESS": "कमी पहा"
     }
   },
   "AUTH": {
@@ -689,6 +695,7 @@
     "TRIP_DEPARTURE_PAST": "सुटण्याची वेळ भविष्यातील असावी.",
     "TRIP_ARRIVAL_BEFORE_DEPARTURE": "पोहोचण्याची वेळ सुटण्याच्या वेळेनंतरची असावी.",
     "TRIP_ALREADY_CANCELLED": "हा प्रवास आधीच रद्द झाला आहे.",
+    "TRIP_DEPARTED": "ही बस आधीच सुटली आहे.",
     "PAYMENT_FAILED": "तुमचे पेमेंट नाकारले गेले. कोणतेही पैसे कापले गेले नाहीत. कृपया पुन्हा प्रयत्न करा.",
     "BOOKING_DETAILS_MISSING": "पेमेंट करण्यापूर्वी कृपया प्रवासी आणि संपर्क तपशील जोडा.",
     "SEAT_LADIES_ONLY": "महिलांसाठी राखीव सीट फक्त महिला प्रवाशांसाठी बुक करता येतात.",
@@ -719,6 +726,7 @@
     "COMMUNITY_REPORT_OWN": "तुम्ही तुमच्याच पोस्टची किंवा टिप्पणीची तक्रार करू शकत नाही.",
     "COMMUNITY_ALREADY_REPORTED": "तुम्ही याची आधीच तक्रार केली आहे.",
     "RATE_LIMITED": "खूप जास्त विनंत्या. कृपया एका मिनिटानंतर पुन्हा प्रयत्न करा.",
+    "TOO_MANY_ATTEMPTS": "खूप जास्त प्रयत्न. कृपया काही मिनिटे थांबून पुन्हा प्रयत्न करा.",
     "USER_NOT_FOUND": "हा सदस्य सापडला नाही.",
     "PLANNER_UNAVAILABLE": "मार्ग नियोजन सध्या उपलब्ध नाही. कृपया नंतर पुन्हा प्रयत्न करा.",
     "PLANNER_NO_ROUTE": "या ठिकाणांदरम्यान रस्त्याचा मार्ग सापडला नाही.",
@@ -772,7 +780,7 @@
     "TYPES": {
       "booking_confirmed": "बुकिंग निश्चित",
       "booking_cancelled": "बुकिंग रद्द",
-      "schedule_changed": "सुटण्याची वेळ बदलली",
+      "schedule_changed": "वेळापत्रक बदलले",
       "journey_reminder": "प्रवासाची आठवण",
       "promotion": "ऑफर"
     },
@@ -780,12 +788,14 @@
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
       "booking_cancelled": "{{route}} · PNR {{pnr}} · परतावा {{refund}}",
       "booking_cancelled_plain": "{{route}} · PNR {{pnr}}",
+      "booking_cancelled_hold": "{{route}} · सीट होल्ड सोडला, कोणतेही शुल्क आकारले नाही",
       "schedule_changed": "{{route}} आता {{date}} ला सुटेल (आधी {{oldDate}})",
       "journey_reminder": {
         "one": "{{route}} {{date}} ला सुटेल · PNR {{pnr}} · सीट {{seats}} · चढण्याचे ठिकाण {{boarding}}, {{boardingTime}}",
         "other": "{{route}} {{date}} ला सुटेल · PNR {{pnr}} · सीट {{seats}} · चढण्याचे ठिकाण {{boarding}}, {{boardingTime}}"
       },
-      "schedule_changed_plain": "{{route}} आता {{date}} ला सुटेल"
+      "schedule_changed_plain": "{{route}} आता {{date}} ला सुटेल",
+      "schedule_changed_arrival": "{{route}} आता {{arrival}} ला पोहोचेल"
     },
     "CHANNEL": {
       "in_app": "अ‍ॅपमध्ये",
@@ -1147,6 +1157,9 @@
     },
     "POPULAR": "लोकप्रिय",
     "TRENDING_TITLE": "या आठवड्यात ट्रेंडिंग",
+    "POPULAR_TITLE": "समुदायात लोकप्रिय",
+    "ROUTE_REQUIRED": "ही पोस्ट ज्या मार्गाबद्दल आहे तो निवडा.",
+    "CITY_REQUIRED": "ही पोस्ट ज्या शहराबद्दल आहे ते निवडा.",
     "TOP_CONTRIBUTORS": "प्रमुख योगदानकर्ते",
     "TOP_CONTRIBUTORS_HINT": "मागील 30 दिवसांतील सर्वाधिक सक्रिय सदस्य",
     "SHARE_JOURNEY": "तुमचा प्रवास शेअर करा",
@@ -1292,6 +1305,8 @@
     "EMPTY_TITLE": "तुम्ही कुठे जात आहात?",
     "EMPTY_TEXT": "सुचवलेले मार्ग आणि प्रवासाच्या वेळा पाहण्यासाठी सुरुवात आणि गंतव्य निवडा.",
     "MAP_LABEL": "मार्गाचा नकाशा",
+    "ZOOM_IN": "झूम इन",
+    "ZOOM_OUT": "झूम आउट",
     "TRAFFIC_LAYER": "वाहतूक स्तर",
     "LEGEND": "वाहतूक संकेत",
     "LEVELS": {
@@ -1332,6 +1347,7 @@
     "UPDATES": {
       "live": "थेट अपडेट सुरू",
       "paused": "पान लपलेले असेपर्यंत अपडेट थांबले आहेत",
+      "offline": "ऑफलाइन असेपर्यंत अपडेट थांबले आहेत",
       "stopped": "निष्क्रियतेमुळे अपडेट थांबले आहेत",
       "off": "थेट अपडेट बंद"
     },

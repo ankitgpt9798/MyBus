@@ -115,6 +115,8 @@ export async function stream(req: Request, res: Response) {
   }
   if (!(await User.exists({ _id: userId }))) throw unauthorized('STREAM_TOKEN_INVALID', 'Account no longer exists');
 
+  const unread = await countUnread(userId);
+  if (req.destroyed) return; // the client left while we were reading the count
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache, no-transform',
@@ -122,7 +124,7 @@ export async function stream(req: Request, res: Response) {
     'X-Accel-Buffering': 'no',
   });
   res.write('retry: 5000\n\n');
-  res.write(`event: ready\ndata: ${JSON.stringify({ unread: await countUnread(userId), heartbeatMs: HEARTBEAT_MS })}\n\n`);
+  res.write(`event: ready\ndata: ${JSON.stringify({ unread, heartbeatMs: HEARTBEAT_MS })}\n\n`);
   addStream(userId, res);
 }
 

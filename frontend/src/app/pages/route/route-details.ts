@@ -99,6 +99,7 @@ export class RouteDetailsPage {
       const res = await this.api.routeReviews(this.id(), this.sort(), page, PAGE_SIZE);
       this.reviews.update((list) => (page === 1 ? res.reviews : [...list, ...res.reviews.filter((r) => !list.some((x) => x.id === r.id))]));
       this.summary.set(res.summary);
+      this.details.update((d) => (d ? { ...d, trustedReviewers: res.trustedReviewers } : d));
       this.total.set(res.total);
       this.page.set(page);
     } finally {
@@ -178,11 +179,9 @@ export class RouteDetailsPage {
       const res = await this.api.reportReview(r.id, { reason: reason as ReportReason, note: note.trim() || undefined });
       this.reporting.set(null);
       if (res.hidden) {
-        // Enough reports: hidden pending moderation, and no longer in the average.
+        // Enough reports: hidden pending moderation. Re-reading the page fills the gap so "Load more" doesn't skip one.
         this.reviews.update((list) => list.filter((x) => x.id !== r.id));
-        this.total.update((t) => t - 1);
-        const fresh = await this.api.routeReviews(this.id(), this.sort(), 1, 1);
-        this.summary.set(fresh.summary);
+        await this.loadReviews(this.page());
         this.toast.success('REVIEWS.REPORT_HIDDEN');
       } else {
         this.reviews.update((list) => list.map((x) => (x.id === r.id ? { ...x, reportedByMe: true } : x)));
