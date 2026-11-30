@@ -188,7 +188,7 @@ async function main() {
     }
   }
   for (let i = 0; i < tripDocs.length; i += TRIP_INSERT_CHUNK) {
-    await Trip.insertMany(tripDocs.slice(i, i + TRIP_INSERT_CHUNK), { ordered: false, lean: true });
+    await Trip.insertMany(tripDocs.slice(i, i + TRIP_INSERT_CHUNK), { ordered: false, rawResult: true });
   }
 
   // Demo bookings for the traveler: three completed journeys (for reviews later) and one upcoming trip.

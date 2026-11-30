@@ -113,31 +113,48 @@ export interface DailyDeparture {
   opSlot: number;
 }
 
-// 16 daily departures (IST hour, minute): 4 per departure-time filter slot
-// (night 0-6, morning 6-12, afternoon 12-18, evening 18-24), spaced 90 min apart so ±10 min jitter
-// never crosses a slot boundary or collides with an adjacent slot. Every slot covers all 4 bus categories
-// (AC sleeper, AC seater, Non-AC sleeper, Non-AC seater) so every filter combination returns buses.
+// 32 daily departures (IST hour, minute): 8 per departure-time filter slot
+// (night 0-6, morning 6-12, afternoon 12-18, evening 18-24), spaced 45 min apart so ±10 min jitter
+// never crosses a slot/day boundary or collides with an adjacent slot. Every slot has 2 buses of
+// each category (AC sleeper, AC seater, Non-AC sleeper, Non-AC seater) and every operator covers all
+// 4 categories and all 4 time slots daily (5-6 trips per operator).
 export const DAILY_DEPARTURES: readonly DailyDeparture[] = [
   // Night (00:00–05:59)
   { time: [0, 30], type: 'sleeper', ac: true, opSlot: 0 },
+  { time: [1, 15], type: 'sleeper', ac: true, opSlot: 4 },
   { time: [2, 0], type: 'seater', ac: true, opSlot: 1 },
+  { time: [2, 45], type: 'seater', ac: true, opSlot: 5 },
   { time: [3, 30], type: 'sleeper', ac: false, opSlot: 2 },
+  { time: [4, 15], type: 'sleeper', ac: false, opSlot: 5 },
   { time: [5, 0], type: 'seater', ac: false, opSlot: 3 },
+  { time: [5, 45], type: 'seater', ac: false, opSlot: 4 },
   // Morning (06:00–11:59)
   { time: [6, 30], type: 'seater', ac: true, opSlot: 4 },
+  { time: [7, 15], type: 'sleeper', ac: true, opSlot: 2 },
   { time: [8, 0], type: 'sleeper', ac: true, opSlot: 5 },
+  { time: [8, 45], type: 'seater', ac: true, opSlot: 3 },
   { time: [9, 30], type: 'seater', ac: false, opSlot: 0 },
+  { time: [10, 15], type: 'sleeper', ac: false, opSlot: 0 },
   { time: [11, 0], type: 'sleeper', ac: false, opSlot: 1 },
+  { time: [11, 45], type: 'seater', ac: false, opSlot: 1 },
   // Afternoon (12:00–17:59)
   { time: [12, 30], type: 'seater', ac: true, opSlot: 2 },
+  { time: [13, 15], type: 'sleeper', ac: true, opSlot: 1 },
   { time: [14, 0], type: 'sleeper', ac: false, opSlot: 4 },
+  { time: [14, 45], type: 'seater', ac: true, opSlot: 4 },
   { time: [15, 30], type: 'seater', ac: false, opSlot: 5 },
+  { time: [16, 15], type: 'sleeper', ac: false, opSlot: 0 },
   { time: [17, 0], type: 'sleeper', ac: true, opSlot: 3 },
+  { time: [17, 45], type: 'seater', ac: false, opSlot: 5 },
   // Evening (18:00–23:59)
   { time: [18, 30], type: 'seater', ac: true, opSlot: 0 },
+  { time: [19, 15], type: 'sleeper', ac: true, opSlot: 3 },
   { time: [20, 0], type: 'sleeper', ac: true, opSlot: 1 },
+  { time: [20, 45], type: 'seater', ac: true, opSlot: 2 },
   { time: [21, 30], type: 'seater', ac: false, opSlot: 2 },
+  { time: [22, 15], type: 'sleeper', ac: false, opSlot: 5 },
   { time: [23, 0], type: 'sleeper', ac: false, opSlot: 3 },
+  { time: [23, 45], type: 'seater', ac: false, opSlot: 4 },
 ];
 
 export const SHORT_DEPARTURES: [number, number][] = DAILY_DEPARTURES.map((d) => d.time);

@@ -20,10 +20,10 @@ import { DepartureSlot, HOUR_MS, MINUTE_MS, departureSlot, istDateString, istDat
 
 /** Every route stays bookable this many IST days ahead (65 days keeps schedules live past January and rolls forward automatically). */
 export const TRIP_DAYS_AHEAD = 65;
-/** A slot is taken when the route already has a trip leaving within this much of it (the seed jitters ±10 min). */
-const SLOT_TOLERANCE_MS = 30 * MINUTE_MS;
+/** A slot is taken when the route already has a trip leaving within this much of it (seed jitters ±10 min; slots are 45 min apart). */
+const SLOT_TOLERANCE_MS = 20 * MINUTE_MS;
 const ROUTE_BATCH_SIZE = 10;
-const INSERT_CHUNK_SIZE = 1500;
+const INSERT_CHUNK_SIZE = 1000;
 
 type Rand = () => number;
 type RouteLike = { _id: Types.ObjectId; distanceKm: number; durationMinutes: number };
@@ -118,6 +118,7 @@ export function buildTrip(route: RouteLike, bus: BusLike, day: string, [h, m]: [
     departureTime,
     arrivalTime: new Date(departureTime.getTime() + durationMinutes * MINUTE_MS),
     fare: fareFor(route.distanceKm, bus.type as 'seater' | 'sleeper', bus.ac, rand),
+    status: 'scheduled' as const,
     bookedSeats,
   };
 }
@@ -272,6 +273,19 @@ export async function ensureCatalogue(opts: { dryRun?: boolean } = {}) {
  */
 export async function ensureTripsAhead(opts: { daysAhead?: number; dryRun?: boolean; now?: number } = {}) {
   const { daysAhead = TRIP_DAYS_AHEAD, dryRun = false, now = Date.now() } = opts;
+
+  // Repair any trips previously bulk-inserted without schema defaults (e.g. missing status/timestamps).
+  if (!dryRun) {
+    const ts = new Date(now);
+    const repaired = await Trip.updateMany(
+      { status: { $exists: false } },
+      { $set: { status: 'scheduled', createdAt: ts, updatedAt: ts } },
+    );
+    if (repaired.modifiedCount) {
+      console.log(`[trips] repaired ${repaired.modifiedCount} trip(s) missing status`);
+    }
+  }
+
   const catalogue = await ensureCatalogue({ dryRun });
 
   const [routes, buses] = await Promise.all([
@@ -340,9 +354,18 @@ export async function ensureTripsAhead(opts: { daysAhead?: number; dryRun?: bool
             });
             if (!openDeps.length) continue;
 
-            // Prefer bus categories not yet represented in this time slot on this route/day.
-            const coveredCats = new Set(dayTrips.filter((t) => t.slot === slot && t.cat).map((t) => t.cat));
-            const remainingMissing = slotDeps.map((dep) => busCategoryKey(dep.type, dep.ac)).filter((cat) => !coveredCats.has(cat));
+            // Prefer bus categories that have not yet reached their target count in this time slot on this route/day.
+            const coveredCounts = new Map<string, number>();
+            for (const t of dayTrips) {
+              if (t.slot === slot && t.cat) coveredCounts.set(t.cat, (coveredCounts.get(t.cat) ?? 0) + 1);
+            }
+            const remainingMissing: string[] = [];
+            for (const dep of slotDeps) {
+              const cat = busCategoryKey(dep.type, dep.ac);
+              const covered = coveredCounts.get(cat) ?? 0;
+              if (covered > 0) coveredCounts.set(cat, covered - 1);
+              else remainingMissing.push(cat);
+            }
             const chosenCats = new Array<string>(openDeps.length);
             for (let k = 0; k < openDeps.length; k++) {
               const defCat = busCategoryKey(openDeps[k].type, openDeps[k].ac);
@@ -366,7 +389,7 @@ export async function ensureTripsAhead(opts: { daysAhead?: number; dryRun?: bool
       if (!dryRun && batchDocs.length) {
         for (let offset = 0; offset < batchDocs.length; offset += INSERT_CHUNK_SIZE) {
           const chunk = batchDocs.slice(offset, offset + INSERT_CHUNK_SIZE);
-          await Trip.insertMany(chunk, { ordered: false, lean: true });
+          await Trip.insertMany(chunk, { ordered: false, rawResult: true });
           totalInserted += chunk.length;
           if (offset + INSERT_CHUNK_SIZE < batchDocs.length) await new Promise<void>((resolve) => setImmediate(resolve));
         }
