@@ -40,7 +40,8 @@ const notificationSchema = new Schema(
     pnr: String,
     read: { type: Boolean, default: false },
     readAt: Date,
-    // Shown in the bell and history. False when the in-app channel was skipped (an offer with in-app turned off).
+    // Alerted in the app (bell, toast, live event). False when the in-app channel was skipped (an offer with
+    // in-app turned off). The notification history lists every notification either way.
     inbox: { type: Boolean, default: true },
     // Makes a send idempotent (journey reminders, offer campaigns): a second create with the same key fails.
     dedupeKey: { type: String, unique: true, sparse: true },

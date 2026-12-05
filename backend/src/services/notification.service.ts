@@ -83,6 +83,8 @@ export async function notify(
     if (missing) return { channel, status: 'skipped', skipReason: missing };
     return { channel, status: 'pending' };
   };
+  // Every notification is kept in the user's history; `inbox` only decides whether the app alerts them about it
+  // (bell, toast and the live event), which the In-app switch turns off for offers.
   const inbox = inAppOn && !promoOptOut;
 
   let notification: NotificationDoc;
@@ -99,6 +101,8 @@ export async function notify(
       booking: opts.bookingId,
       pnr: opts.pnr ?? params.pnr,
       inbox,
+      // Not alerted about in the app, so it starts as read: the bell and the history then count unread the same way.
+      read: !inbox,
       dedupeKey: opts.dedupeKey,
       deliveries: [
         delivery('in_app', inAppOn),
@@ -125,7 +129,7 @@ export async function notify(
   return notification;
 }
 
-/** Unread notifications shown in the user's bell / history. */
+/** Unread notifications counted on the bell (those the user is alerted about in the app). */
 export const countUnread = (user: Types.ObjectId | string) => Notification.countDocuments({ user, read: false, inbox: { $ne: false } });
 
 /**

@@ -234,12 +234,14 @@ export class ApiService {
   }
 
   // Notifications
-  notifications(page = 1, limit = 20, filter: { type?: NotificationType | ''; unread?: boolean } = {}) {
+  /** The history (every notification); `inbox` limits it to those the bell alerts about (In-app switch). */
+  notifications(page = 1, limit = 20, filter: { type?: NotificationType | ''; unread?: boolean; inbox?: boolean } = {}) {
     return this.get<{ notifications: AppNotification[]; total: number; unread: number; page: number; limit: number }>('/notifications', {
       page,
       limit,
       type: filter.type || undefined,
       unread: filter.unread ? 'true' : undefined,
+      inbox: filter.inbox ? 'true' : undefined,
     });
   }
   unreadCount() {

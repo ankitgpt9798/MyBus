@@ -19,13 +19,15 @@ const paging = (req: Request, max = 50) => {
 };
 
 /**
- * GET /notifications: the signed-in user's notifications (bell + history), newest first, plus the unread count.
- * Optional filters: ?type=<notification type> and ?unread=true.
+ * GET /notifications: the signed-in user's notifications, newest first, plus the bell's unread count.
+ * The history lists every notification; ?inbox=true (the bell) leaves out those the user chose not to be alerted about
+ * in the app (offers while the In-app switch is off). Optional filters: ?type=<notification type> and ?unread=true.
  */
 export async function listMine(req: Request, res: Response) {
   const { page, limit, skip } = paging(req);
   const user = req.user!._id;
-  const filter: Record<string, unknown> = { user, inbox: { $ne: false } };
+  const filter: Record<string, unknown> = { user };
+  if (req.query.inbox === 'true') filter.inbox = { $ne: false };
   const type = NOTIFICATION_TYPES.find((t) => t === req.query.type);
   if (type) filter.type = type;
   if (req.query.unread === 'true') filter.read = false;

@@ -841,7 +841,7 @@
       "CHANNELS": "Channels",
       "EMAIL_HINT": "Booking confirmations, cancellations, schedule changes and journey reminders by email.",
       "PUSH_HINT": "Alerts on this device, even when MyBus is closed. Turning push off stops it on all your devices.",
-      "IN_APP_HINT": "Booking and safety messages are always shown in-app. This switch only hides offers from your notifications.",
+      "IN_APP_HINT": "Booking and safety messages always alert you in the app. With this off, offers don't appear in the bell or as pop-ups, but every notification is still listed on your Notifications page.",
       "OFFERS": "Offers",
       "PROMO": "Offers and promotions",
       "PROMO_HINT": "Occasional deals from MyBus. Off unless you turn it on.",

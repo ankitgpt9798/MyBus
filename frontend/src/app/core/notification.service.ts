@@ -99,7 +99,7 @@ export class NotificationService {
     if (!this.auth.isLoggedIn()) return;
     this.loading.set(true);
     try {
-      const res = await this.api.notifications(1, limit);
+      const res = await this.api.notifications(1, limit, { inbox: true });
       this.latest.set(res.notifications);
       this.unread.set(res.unread);
     } catch {
