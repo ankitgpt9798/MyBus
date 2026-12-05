@@ -2,13 +2,13 @@ import { Component, computed, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LanguageService } from '../core/language.service';
 import { AppNotification } from '../core/models';
-import { AppDatePipe, CityPipe, InrPipe } from './pipes';
+import { AppDatePipe, CityPipe, InrPipe, StopPipe } from './pipes';
 import { PluralPipe } from './plural.pipe';
 
 /** Title + one-line summary of a notification, rendered from its stored params in the current UI language. */
 @Component({
   selector: 'app-notification-text',
-  imports: [TranslatePipe, AppDatePipe, CityPipe, InrPipe, PluralPipe],
+  imports: [TranslatePipe, AppDatePipe, CityPipe, StopPipe, InrPipe, PluralPipe],
   template: `
     @if (offer(); as o) {
       <strong>{{ o.title }}</strong>
@@ -22,7 +22,7 @@ import { PluralPipe } from './plural.pipe';
           date: (n().params.departureTime | appDate: 'datetime'),
           oldDate: (n().params.oldDepartureTime | appDate: 'datetime'),
           arrival: (n().params.arrivalTime | appDate: 'datetime'),
-          boarding: n().params.boardingPoint ?? '',
+          boarding: (n().params.boardingPoint | stop),
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
           pnr: n().pnr,
@@ -34,7 +34,7 @@ import { PluralPipe } from './plural.pipe';
           date: (n().params.departureTime | appDate: 'datetime'),
           oldDate: (n().params.oldDepartureTime | appDate: 'datetime'),
           arrival: (n().params.arrivalTime | appDate: 'datetime'),
-          boarding: n().params.boardingPoint ?? '',
+          boarding: (n().params.boardingPoint | stop),
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
           pnr: n().pnr,

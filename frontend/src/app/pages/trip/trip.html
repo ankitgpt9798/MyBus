@@ -60,7 +60,7 @@
               <label for="boarding">{{ 'TRIP.BOARDING_POINT' | translate }}</label>
               <select id="boarding" formControlName="boardingPoint">
                 @for (p of boardingPoints(); track p.name) {
-                  <option [value]="p.name">{{ pointTime(p.offsetMinutes) | appDate: 'time' }} — {{ p.name }}</option>
+                  <option [value]="p.name">{{ pointTime(p.offsetMinutes) | appDate: 'time' }} — {{ p.name | stop }}</option>
                 }
               </select>
               <app-field-error [control]="points.controls.boardingPoint" [submitted]="submitted()" />
@@ -69,7 +69,7 @@
               <label for="dropping">{{ 'TRIP.DROPPING_POINT' | translate }}</label>
               <select id="dropping" formControlName="droppingPoint">
                 @for (p of droppingPoints(); track p.name) {
-                  <option [value]="p.name">{{ pointTime(p.offsetMinutes) | appDate: 'time' }} — {{ p.name }}</option>
+                  <option [value]="p.name">{{ pointTime(p.offsetMinutes) | appDate: 'time' }} — {{ p.name | stop }}</option>
                 }
               </select>
               <app-field-error [control]="points.controls.droppingPoint" [submitted]="submitted()" />

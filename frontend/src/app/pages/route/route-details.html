@@ -41,7 +41,7 @@
             <h3>{{ 'TRIP.BOARDING_POINTS' | translate }}</h3>
             <ul class="stop-list">
               @for (s of boarding(); track s.name) {
-                <li>{{ s.name }}</li>
+                <li>{{ s.name | stop }}</li>
               }
             </ul>
           </div>
@@ -49,7 +49,7 @@
             <h3>{{ 'TRIP.DROPPING_POINTS' | translate }}</h3>
             <ul class="stop-list">
               @for (s of dropping(); track s.name) {
-                <li>{{ s.name }}</li>
+                <li>{{ s.name | stop }}</li>
               }
             </ul>
           </div>

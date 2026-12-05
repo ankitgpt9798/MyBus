@@ -91,3 +91,23 @@ export class CityPipe implements PipeTransform {
     return value === key ? name : value;
   }
 }
+
+/**
+ * Boarding / dropping points are stored as "<stop>, <city>" (e.g. "Dadar East, Mumbai"): the city part is translated
+ * via CITY.<name> ("Dadar East, मुंबई"), the stop name is kept. A stop that is just a city name is translated too;
+ * anything else is shown as stored.
+ */
+@Pipe({ name: 'stop', pure: false })
+export class StopPipe implements PipeTransform {
+  private readonly translate = inject(TranslateService);
+
+  transform(name: string | null | undefined): string {
+    if (!name) return '';
+    const at = name.lastIndexOf(', ');
+    const city = at < 0 ? name : name.slice(at + 2);
+    const key = `CITY.${city}`;
+    const value = this.translate.instant(key);
+    if (value === key) return name;
+    return at < 0 ? value : `${name.slice(0, at)}, ${value}`;
+  }
+}

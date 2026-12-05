@@ -4,7 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ApiService } from '../core/api.service';
 import { errorKey } from '../core/api-error';
 import { Stop, TripDetails } from '../core/models';
-import { AppDatePipe, CityPipe, NumPipe } from './pipes';
+import { AppDatePipe, CityPipe, NumPipe, StopPipe } from './pipes';
 import { RouteRating } from './route-rating';
 import { TranslateOrPipe } from './translate-or.pipe';
 import { PluralPipe } from './plural.pipe';
@@ -14,7 +14,7 @@ type Tab = 'points' | 'bus' | 'policy';
 /** Read-only trip information shown inside a search result card. */
 @Component({
   selector: 'app-trip-details',
-  imports: [RouterLink, TranslatePipe, AppDatePipe, CityPipe, NumPipe, TranslateOrPipe, RouteRating, PluralPipe],
+  imports: [RouterLink, TranslatePipe, AppDatePipe, CityPipe, StopPipe, NumPipe, TranslateOrPipe, RouteRating, PluralPipe],
   template: `
     <div class="tabs" role="tablist">
       @for (t of tabs; track t) {
@@ -34,7 +34,7 @@ type Tab = 'points' | 'bus' | 'policy';
               <h3>{{ 'TRIP.BOARDING_POINTS' | translate }}</h3>
               <ul class="stop-list">
                 @for (s of boarding(); track s.name) {
-                  <li><strong>{{ at(s) | appDate: 'time' }}</strong> {{ s.name }}</li>
+                  <li><strong>{{ at(s) | appDate: 'time' }}</strong> {{ s.name | stop }}</li>
                 }
               </ul>
             </div>
@@ -42,7 +42,7 @@ type Tab = 'points' | 'bus' | 'policy';
               <h3>{{ 'TRIP.DROPPING_POINTS' | translate }}</h3>
               <ul class="stop-list">
                 @for (s of dropping(); track s.name) {
-                  <li><strong>{{ at(s) | appDate: 'time' }}</strong> {{ s.name }}</li>
+                  <li><strong>{{ at(s) | appDate: 'time' }}</strong> {{ s.name | stop }}</li>
                 }
               </ul>
             </div>
@@ -52,7 +52,7 @@ type Tab = 'points' | 'bus' | 'policy';
             <ol class="timeline">
               <li><span>{{ d.trip.departureTime | appDate: 'time' }}</span> {{ d.route.from | city }}</li>
               @for (s of via(); track s.name) {
-                <li><span>{{ at(s) | appDate: 'time' }}</span> {{ s.name }}</li>
+                <li><span>{{ at(s) | appDate: 'time' }}</span> {{ s.name | stop }}</li>
               }
               <li><span>{{ d.trip.arrivalTime | appDate: 'time' }}</span> {{ d.route.to | city }}</li>
             </ol>

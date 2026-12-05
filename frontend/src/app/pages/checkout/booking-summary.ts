@@ -1,12 +1,12 @@
 import { Component, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Booking } from '../../core/models';
-import { AppDatePipe, CityPipe, InrPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, InrPipe, StopPipe } from '../../shared/pipes';
 
 /** Order summary shown beside the passenger and payment steps. */
 @Component({
   selector: 'app-booking-summary',
-  imports: [TranslatePipe, AppDatePipe, CityPipe, InrPipe],
+  imports: [TranslatePipe, AppDatePipe, CityPipe, StopPipe, InrPipe],
   template: `
     @let b = booking();
     <h2 class="sub-title">{{ 'CHECKOUT.SUMMARY' | translate }}</h2>
@@ -20,9 +20,9 @@ import { AppDatePipe, CityPipe, InrPipe } from '../../shared/pipes';
         }
       </dd>
       <dt>{{ 'TRIP.BOARDING_POINT' | translate }}</dt>
-      <dd>{{ b.boardingPoint.time | appDate: 'time' }} — {{ b.boardingPoint.name }}</dd>
+      <dd>{{ b.boardingPoint.time | appDate: 'time' }} — {{ b.boardingPoint.name | stop }}</dd>
       <dt>{{ 'TRIP.DROPPING_POINT' | translate }}</dt>
-      <dd>{{ b.droppingPoint.time | appDate: 'datetime' }} — {{ b.droppingPoint.name }}</dd>
+      <dd>{{ b.droppingPoint.time | appDate: 'datetime' }} — {{ b.droppingPoint.name | stop }}</dd>
     </dl>
     <div class="fare-line"><span>{{ 'TRIP.FARE_PER_SEAT' | translate }}</span><span>{{ b.farePerSeat | inr }} × {{ b.seats.length }}</span></div>
     <div class="fare-line total"><span>{{ 'TRIP.TOTAL' | translate }}</span><strong>{{ b.totalAmount | inr }}</strong></div>

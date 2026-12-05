@@ -87,3 +87,10 @@ export function cityName(lang: string | undefined, city: string): string {
   const value = t(lang, `city.${city}`);
   return value === `city.${city}` ? city : value;
 }
+
+/** A boarding / dropping point stored as "<stop>, <city>" with the city part translated (same rule as the web app's stop pipe). */
+export function stopName(lang: string | undefined, stop: string): string {
+  const at = stop.lastIndexOf(', ');
+  if (at < 0) return cityName(lang, stop);
+  return `${stop.slice(0, at)}, ${cityName(lang, stop.slice(at + 2))}`;
+}

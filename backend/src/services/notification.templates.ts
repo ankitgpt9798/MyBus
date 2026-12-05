@@ -1,5 +1,5 @@
 import { env } from '../config/env';
-import { cityName, formatDateTime, formatMoney, formatTime, t, tp } from '../i18n';
+import { cityName, formatDateTime, formatMoney, formatTime, stopName, t, tp } from '../i18n';
 import type { NotificationType } from '../models/Notification';
 import { renderEmail } from './mail.service';
 
@@ -55,7 +55,7 @@ export function renderNotification(type: NotificationType, lang: string, params:
     oldDate: params.oldDepartureTime ? formatDateTime(lang, params.oldDepartureTime) : '',
     arrival: params.arrivalTime ? formatDateTime(lang, params.arrivalTime) : '',
     oldArrival: params.oldArrivalTime ? formatDateTime(lang, params.oldArrivalTime) : '',
-    boarding: params.boardingPoint ?? '',
+    boarding: params.boardingPoint ? stopName(lang, params.boardingPoint) : '',
     boardingTime: params.boardingTime ? formatTime(lang, params.boardingTime) : '',
     seats: (params.seats ?? []).join(', '),
     title: promo.title,
@@ -71,10 +71,10 @@ export function renderNotification(type: NotificationType, lang: string, params:
     .map((s) => (params.ladiesSeats?.includes(s) ? `${s} (${label('womens_seat')})` : s))
     .join(', ');
   const route = vars.from && vars.to ? `${vars.from} → ${vars.to}` : undefined;
-  const boarding = params.boardingPoint
+  const boarding = vars.boarding
     ? params.boardingTime
-      ? `${params.boardingPoint} · ${formatDateTime(lang, params.boardingTime)}`
-      : params.boardingPoint
+      ? `${vars.boarding} · ${formatDateTime(lang, params.boardingTime)}`
+      : String(vars.boarding)
     : undefined;
 
   let intro = k('intro');

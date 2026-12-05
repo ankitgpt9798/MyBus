@@ -7,14 +7,14 @@ import { errorKey } from '../../core/api-error';
 import { Booking } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icons';
-import { AppDatePipe, CityPipe, InrPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, InrPipe, StopPipe } from '../../shared/pipes';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 import { statusBadge } from './status-badge';
 
 /** Ticket / booking detail, including in-page cancellation with the refund amount. */
 @Component({
   selector: 'app-booking-detail',
-  imports: [FormsModule, RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, InrPipe, TranslateOrPipe],
+  imports: [FormsModule, RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, StopPipe, InrPipe, TranslateOrPipe],
   templateUrl: './booking-detail.html',
   styleUrl: './booking-detail.scss',
 })

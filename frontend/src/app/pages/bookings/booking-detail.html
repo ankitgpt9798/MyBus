@@ -45,9 +45,9 @@
         <dt>{{ 'BOOKING.BUS' | translate }}</dt>
         <dd>{{ b.journey.busName }} · {{ (b.journey.ac ? 'BUS.AC' : 'BUS.NONAC') | translate }} {{ 'BUS.TYPE.' + b.journey.busType | translate }}</dd>
         <dt>{{ 'TRIP.BOARDING_POINT' | translate }}</dt>
-        <dd class="boarding">{{ b.boardingPoint.time | appDate: 'datetime' }} — {{ b.boardingPoint.name }}</dd>
+        <dd class="boarding">{{ b.boardingPoint.time | appDate: 'datetime' }} — {{ b.boardingPoint.name | stop }}</dd>
         <dt>{{ 'TRIP.DROPPING_POINT' | translate }}</dt>
-        <dd>{{ b.droppingPoint.time | appDate: 'datetime' }} — {{ b.droppingPoint.name }}</dd>
+        <dd>{{ b.droppingPoint.time | appDate: 'datetime' }} — {{ b.droppingPoint.name | stop }}</dd>
         @if (b.contact.email) {
           <dt>{{ 'CHECKOUT.CONTACT' | translate }}</dt>
           <dd>{{ b.contact.email }} · {{ b.contact.phone }}</dd>
