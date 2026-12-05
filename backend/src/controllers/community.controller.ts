@@ -31,7 +31,7 @@ import {
 } from '../services/community.service';
 import { guidelineViolation } from '../services/review.rules';
 import { displayName } from '../services/review.service';
-import { StoredPhoto, photoKey, photoView, removePhotos, storeImages } from '../services/photo-storage.service';
+import { StoredPhoto, photoKey, photoView, removePhotos, storeImages, syncPhotoAccessSoon } from '../services/photo-storage.service';
 import { MAX_PHOTOS, checkPhotos } from '../services/upload.service';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/AppError';
 import { allow } from '../utils/rate-limit';
@@ -381,6 +381,8 @@ export async function updatePost(req: Request, res: Response) {
     throw err;
   }
   await removePhotos(dropped);
+  // New photos added to a hidden post are made private straight away, like the others.
+  if (saved.length && post.status !== 'visible') await syncPhotoAccessSoon(post._id);
   res.json({ post: await postView(post._id, viewerOf(req)) });
 }
 
@@ -498,7 +500,9 @@ async function addReport(model: typeof Post | typeof Comment, id: Id, authorId: 
 /** POST /community/posts/:id/report { reason, note? } */
 export async function reportPost(req: Request, res: Response) {
   const post = await loadVisiblePost(req.params.id);
-  res.json({ reported: true, hidden: await addReport(Post, post._id, post.author, req) });
+  const hidden = await addReport(Post, post._id, post.author, req);
+  if (hidden) await syncPhotoAccessSoon(post._id); // hidden automatically: its photos stop being public
+  res.json({ reported: true, hidden });
 }
 
 /** POST /community/comments/:id/report { reason, note? }: hiding a comment updates the post's comment count. */
@@ -587,7 +591,7 @@ export async function adminList(req: Request, res: Response) {
         post: { id: String(p._id), title: p.title },
         route: route ? { id: String(route._id), from: route.from, to: route.to } : null,
         city: p.city ?? null,
-        photos: (p.photos as StoredPhoto[]).map(photoView),
+        photos: (p.photos as StoredPhoto[]).map((ph) => photoView(ph, p.status !== 'visible')),
         author: adminAuthor(p.author as unknown as Named),
         likeCount: p.likeCount,
         commentCount: p.commentCount,
@@ -637,6 +641,8 @@ async function moderate(req: Request, set: Record<string, unknown>, unset: Recor
       : await Comment.findByIdAndUpdate(req.params.id, update, { new: true });
   if (!doc) throw missing();
   const postId = type === 'post' ? doc._id : (doc as unknown as { post: Id }).post;
+  // Hidden or removed: the post's photos stop being public; restored: they are public again.
+  if (type === 'post') await syncPhotoAccessSoon(doc._id);
   const commentCount = await syncCommentCount(postId);
   return { item: { type, id: String(doc._id), status: doc.status, reportCount: doc.reportCount }, commentCount };
 }

@@ -83,6 +83,7 @@ Photos are checked on the server first (real JPEG / PNG / WebP, at most 5 MB eac
 
 - Cards and thumbnails load a version limited to 800 px wide, the enlarged view 1600 px, and link previews (`og:image`) an absolute 1200 px JPEG, all with automatic format and quality (`f_auto,q_auto`).
 - Deleting a post, or removing a photo while editing it, deletes the image from Cloudinary. A moderator removing a post keeps its images, so the post can be restored.
+- Photos of a hidden or removed post are not public: on Cloudinary they are switched to the `authenticated` delivery type (their public URLs stop working and the CDN copies are purged), and local photos are only served while their post is visible. Moderators and the post's author see them through signed URLs. Restoring the post makes them public again.
 - The seed deletes only the images it created itself (recorded in the database), never anything else in the account.
 - With `PHOTO_STORAGE=local` (or no Cloudinary credentials) photos are kept in `UPLOADS_DIR` as before. Photos stored locally before Cloudinary was enabled keep working.
 
@@ -95,6 +96,14 @@ npm run migrate:photos                # upload and point those photo entries at 
 ```
 
 The migration only changes photo entries that are not on Cloudinary yet, never deletes the local files (they stay as a backup) or any other data, and is safe to run again after an interruption.
+
+To apply the hidden / removed rule to posts moderated before it existed (or to retry a change that failed), run the visibility sync. It only changes the photos' delivery type, never deletes anything, and skips photos that already match:
+
+```bash
+cd backend
+npm run photos:sync-visibility -- --dry-run   # counts only
+npm run photos:sync-visibility
+```
 
 ## Seed the database
 

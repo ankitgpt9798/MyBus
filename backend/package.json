@@ -12,6 +12,7 @@
     "start": "node dist/server.js",
     "seed": "tsx src/seed/seed.ts",
     "migrate:photos": "tsx src/scripts/migrate-photos.ts",
+    "photos:sync-visibility": "tsx src/scripts/sync-photo-visibility.ts",
     "trips:extend": "tsx src/scripts/extend-trips.ts",
     "typecheck": "tsc --noEmit"
   },

@@ -16,6 +16,9 @@ const photoSchema = new Schema(
     file: String, // local: random name under uploads/community (kept as a backup when the photo is moved to Cloudinary)
     url: String, // cloudinary: HTTPS delivery URL
     publicId: String, // cloudinary: public id, used to delete the image
+    // cloudinary: "private" while the post is hidden or removed (the image is then "authenticated" and needs a signed
+    // URL); missing or "public" means a normal public image. Local photos are checked against the post when served.
+    access: { type: String, enum: ['public', 'private'] },
     width: Number,
     height: Number,
     format: { type: String, enum: ['jpg', 'png', 'webp'] },
@@ -89,6 +92,8 @@ postSchema.index({ route: 1, status: 1, createdAt: -1 });
 postSchema.index({ city: 1, status: 1, createdAt: -1 });
 postSchema.index({ author: 1, createdAt: -1 });
 postSchema.index({ status: 1, reportCount: -1 });
+// Serving a local photo looks up its post (a hidden or removed post's photos are not served publicly).
+postSchema.index({ 'photos.file': 1 });
 
 export type PostAttrs = InferSchemaType<typeof postSchema>;
 export type PostDoc = HydratedDocument<PostAttrs>;

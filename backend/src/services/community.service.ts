@@ -48,7 +48,7 @@ export function viewPost(p: PostLean, viewer: string | null, full: boolean) {
     title: p.title,
     body: truncated ? excerpt(p.body, EXCERPT) : p.body,
     truncated,
-    photos: p.photos.map(photoView),
+    photos: p.photos.map((ph) => photoView(ph, p.status !== 'visible')),
     route: p.route ? { id: String(p.route._id), from: p.route.from, to: p.route.to } : null,
     city: p.city ?? null,
     language: p.language ?? 'en',

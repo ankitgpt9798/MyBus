@@ -2,9 +2,15 @@ import crypto from 'node:crypto';
 import { env } from '../config/env';
 
 /**
- * Minimal Cloudinary client over its REST API (no SDK): signed image upload and destroy.
- * Only images inside the configured folder are ever created or deleted.
+ * Minimal Cloudinary client over its REST API (no SDK): signed image upload, destroy and delivery-type change.
+ * Only images inside the configured folder are ever created, changed or deleted.
  */
+
+/**
+ * Delivery type of an image: "upload" is public; "authenticated" protects the original and every transformed
+ * version, which then need a signed URL (photos of hidden or removed community posts).
+ */
+export type DeliveryType = 'upload' | 'authenticated';
 
 export class CloudinaryError extends Error {
   constructor(
@@ -37,7 +43,7 @@ const safeMessage = (message: unknown) =>
     .trim()
     .slice(0, 160);
 
-async function call(action: 'upload' | 'destroy', params: Params, file?: { data: Buffer; name: string }): Promise<Record<string, unknown>> {
+async function call(action: 'upload' | 'destroy' | 'rename', params: Params, file?: { data: Buffer; name: string }): Promise<Record<string, unknown>> {
   const { cloudName, apiKey, apiSecret, apiBase, timeoutMs } = env.photos.cloudinary;
   const signed: Params = { ...params, timestamp: Math.floor(Date.now() / 1000) };
   const form = new FormData();
@@ -90,12 +96,33 @@ export async function uploadImage(data: Buffer, opts: { id: string; ext: string;
   };
 }
 
-/** Deletes one image (and purges it from the CDN). An image that is already gone counts as deleted. */
-export async function destroyImage(publicId: string): Promise<void> {
-  const folder = env.photos.cloudinary.folder;
-  if (!publicId.startsWith(`${folder}/`)) throw new CloudinaryError(400, 'refusing to delete an image outside the MyBus folder');
-  const body = await call('destroy', { public_id: publicId, invalidate: true });
-  if (body.result !== 'ok' && body.result !== 'not found') throw new CloudinaryError(502, `unexpected destroy result ${safeMessage(body.result)}`);
+function checkFolder(publicId: string, what: string): void {
+  if (!publicId.startsWith(`${env.photos.cloudinary.folder}/`)) throw new CloudinaryError(400, `refusing to ${what} an image outside the MyBus folder`);
+}
+
+/**
+ * Deletes one image of the given delivery type (and purges it from the CDN). Returns false when there is no such
+ * image of that type (already gone, or stored under the other type).
+ */
+export async function destroyImage(publicId: string, type: DeliveryType = 'upload'): Promise<boolean> {
+  checkFolder(publicId, 'delete');
+  const body = await call('destroy', { public_id: publicId, type, invalidate: true });
+  if (body.result === 'not found') return false;
+  if (body.result !== 'ok') throw new CloudinaryError(502, `unexpected destroy result ${safeMessage(body.result)}`);
+  return true;
+}
+
+/**
+ * Moves an image to another delivery type under the same public id (Upload API "rename" with to_type), e.g. upload →
+ * authenticated: its public URLs, including every transformed version, stop working, and invalidate=true purges the
+ * CDN copies (this takes from a few seconds to a few minutes). Nothing is deleted, so it can be moved back.
+ * Returns the image's new delivery URL.
+ */
+export async function changeDeliveryType(publicId: string, from: DeliveryType, to: DeliveryType): Promise<string> {
+  checkFolder(publicId, 'change');
+  const body = await call('rename', { from_public_id: publicId, to_public_id: publicId, type: from, to_type: to, invalidate: true });
+  if (typeof body.secure_url !== 'string') throw new CloudinaryError(502, 'unexpected rename response');
+  return body.secure_url;
 }
 
 /**
@@ -104,4 +131,19 @@ export async function destroyImage(publicId: string): Promise<void> {
  */
 export function deliveryUrl(secureUrl: string, width: number, format: 'auto' | 'jpg' = 'auto'): string {
   return secureUrl.replace('/image/upload/', `/image/upload/c_limit,w_${width},f_${format},q_auto/`);
+}
+
+/**
+ * Signed delivery URL of an "authenticated" image (for moderators and the post's author), resized like deliveryUrl().
+ * The signature is the first 8 characters of the URL-safe base64 SHA-1 of "<transformation>/<public id>.<format>"
+ * followed by the API secret, placed as /s--SIGNATURE--/ after the delivery type. Returns '' for URLs it doesn't know.
+ */
+export function signedDeliveryUrl(secureUrl: string, width: number): string {
+  // Cloudinary's own secure_url for an authenticated image already carries a signature (s--…--/v123/…): it is
+  // replaced by one over the transformation and public id, so the URL is the same whatever the version.
+  const m = /^(https?:\/\/[^/]+\/[^/]+\/image\/authenticated\/)(?:s--[A-Za-z0-9_-]+--\/)?(?:v\d+\/)?(.+)$/.exec(secureUrl);
+  if (!m) return '';
+  const path = `c_limit,w_${width},f_auto,q_auto/${m[2]}`;
+  const signature = crypto.createHash('sha1').update(path + env.photos.cloudinary.apiSecret).digest('base64url').slice(0, 8);
+  return `${m[1]}s--${signature}--/${path}`;
 }
