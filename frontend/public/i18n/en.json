@@ -633,7 +633,8 @@
     "THEME": "Theme",
     "THEME_LIGHT": "Light",
     "THEME_DARK": "Dark",
-    "PREFS_SAVED": "Preferences saved."
+    "PREFS_SAVED": "Preferences saved.",
+    "PREFS_SAVE_FAILED": "Couldn't save this to your account. It stays on this device and will be saved the next time you open MyBus."
   },
   "VALIDATION": {
     "REQUIRED": "This field is required.",

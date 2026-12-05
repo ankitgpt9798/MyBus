@@ -4,6 +4,8 @@ export const STORAGE_KEYS = {
   token: 'mybus.token',
   lang: 'mybus.lang',
   theme: 'mybus.theme',
+  // A language / theme choice not saved to the account yet (sent again on the next visit).
+  pendingPrefs: 'mybus.pendingPrefs',
 } as const;
 
 export function readStorage(key: string): string | null {

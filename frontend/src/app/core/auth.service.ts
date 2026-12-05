@@ -3,6 +3,8 @@ import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LanguageService } from './language.service';
+import { readPendingPrefs } from './pending-prefs';
+import { PreferencesService } from './preferences.service';
 import { PushService } from './push.service';
 import { AuthResponse, Lang, NotificationPreferences, Theme, User } from './models';
 import { STORAGE_KEYS, readStorage, writeStorage } from './storage';
@@ -99,12 +101,17 @@ export class AuthService {
     writeStorage(STORAGE_KEYS.token, null);
   }
 
-  /** The profile's saved preferences win on login and on revisit, so they follow the user across devices. */
+  /**
+   * The profile's saved preferences win on login and on revisit, so they follow the user across devices. A choice this
+   * browser couldn't save to the account yet wins over it instead, and is sent again now.
+   */
   private async setSession(token: string, user: User): Promise<void> {
     this.token.set(token);
     writeStorage(STORAGE_KEYS.token, token);
     this.user.set(user);
-    this.theme.apply(user.theme);
-    await this.language.use(user.language);
+    const pending = readPendingPrefs(user.id);
+    this.theme.apply(pending.theme ?? user.theme);
+    await this.language.use(pending.language ?? user.language);
+    if (pending.theme || pending.language) this.injector.get(PreferencesService).resume();
   }
 }

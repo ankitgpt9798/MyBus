@@ -106,11 +106,11 @@ export class ProfilePage {
 
   /** Preferences apply instantly and are saved to the profile (they follow the user to other devices). */
   protected async setLanguage(lang: Lang): Promise<void> {
-    if (await this.prefs.setLanguage(lang)) this.toast.success('PROFILE.PREFS_SAVED');
+    if ((await this.prefs.setLanguage(lang)) === 'saved') this.toast.success('PROFILE.PREFS_SAVED');
   }
 
   protected async setTheme(theme: Theme): Promise<void> {
-    if (await this.prefs.setTheme(theme)) this.toast.success('PROFILE.PREFS_SAVED');
+    if ((await this.prefs.setTheme(theme)) === 'saved') this.toast.success('PROFILE.PREFS_SAVED');
   }
 
   protected async resend(): Promise<void> {
