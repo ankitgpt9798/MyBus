@@ -44,8 +44,10 @@ const reviewSchema = new Schema(
   { timestamps: true },
 );
 
-// Once per journey.
+// Once per journey: one review per booking, and one per user and trip (also when the user booked the trip twice).
+// Both are unique indexes, so two reviews sent at the same moment can't both be saved.
 reviewSchema.index({ booking: 1 }, { unique: true });
+reviewSchema.index({ user: 1, trip: 1 }, { unique: true });
 reviewSchema.index({ route: 1, status: 1, createdAt: -1 });
 reviewSchema.index({ route: 1, status: 1, helpfulCount: -1 });
 reviewSchema.index({ user: 1, status: 1 });
