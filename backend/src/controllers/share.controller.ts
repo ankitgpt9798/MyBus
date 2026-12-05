@@ -42,7 +42,22 @@ function securityHeaders(res: Response, nonce?: string) {
   );
 }
 
-const STYLE = 'body{margin:0;padding:2rem 1rem;font-family:system-ui,sans-serif;line-height:1.5;color:#1f2430;background:#f6f7fb}main{max-width:36rem;margin:0 auto}a{color:#c73a3f;font-weight:600}';
+/**
+ * The page follows the reader's MyBus theme: the web app saves it in localStorage under "mybus.theme" (same key as
+ * STORAGE_KEYS.theme in the app), and this page is served on the app's own address (Netlify passes /share/* to the
+ * API), so it can read it. Without a saved theme it follows the device (prefers-color-scheme). Same colours as the app.
+ */
+const DARK = 'color-scheme:dark;--bg:#111317;--text:#e8eaed;--muted:#a3a9b4;--link:#f07a80';
+const STYLE =
+  ':root{color-scheme:light;--bg:#f4f5f7;--text:#1f2329;--muted:#5f6673;--link:#b5363e}' +
+  `@media (prefers-color-scheme:dark){:root:not([data-theme=light]){${DARK}}}:root[data-theme=dark]{${DARK}}` +
+  'body{margin:0;padding:2rem 1rem;font-family:system-ui,sans-serif;line-height:1.5;color:var(--text);background:var(--bg)}' +
+  'main{max-width:36rem;margin:0 auto}a{color:var(--link);font-weight:600}.muted{color:var(--muted)}';
+const THEME_SCRIPT =
+  "try{var t=localStorage.getItem('mybus.theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}";
+/** Theme first (before the styles apply), so there is no flash of the wrong colours. */
+const themeHead = (nonce: string) =>
+  `<meta name="color-scheme" content="light dark"><script nonce="${nonce}">${THEME_SCRIPT}</script><style nonce="${nonce}">${STYLE}</style>`;
 
 export async function sharePage(req: Request, res: Response) {
   const id = String(req.params.id);
@@ -55,7 +70,7 @@ export async function sharePage(req: Request, res: Response) {
     res.status(404).setHeader('Cache-Control', 'no-store');
     res.send(
       `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">` +
-        `<title>${esc(t(lang, 'share.notFoundTitle'))} · MyBus</title><style nonce="${nonce}">${STYLE}</style></head>` +
+        `<title>${esc(t(lang, 'share.notFoundTitle'))} · MyBus</title>${themeHead(nonce)}</head>` +
         `<body><main><h1>${esc(t(lang, 'share.notFoundTitle'))}</h1><p>${esc(t(lang, 'share.notFoundText'))}</p>` +
         `<p><a href="${esc(`${env.frontendUrl}/community`)}">${esc(t(lang, 'share.backToCommunity'))}</a></p></main></body></html>`,
     );
@@ -91,7 +106,7 @@ export async function sharePage(req: Request, res: Response) {
     meta('name', 'twitter:description', description),
     ...(image ? [meta('name', 'twitter:image', image)] : []),
     ...(isBot ? [] : [`<meta http-equiv="refresh" content="0;url=${esc(target)}">`]),
-    `<style nonce="${nonce}">${STYLE}</style>`,
+    themeHead(nonce),
   ];
   const redirect = isBot ? '' : `<script nonce="${nonce}">location.replace(${JSON.stringify(target).replace(/</g, '\\u003c')});</script>`;
 
@@ -100,7 +115,7 @@ export async function sharePage(req: Request, res: Response) {
   res.setHeader('Cache-Control', isBot ? 'public, max-age=300' : 'no-store');
   res.send(
     `<!doctype html><html lang="${esc(lang)}"><head>${head.join('')}</head>` +
-      `<body><main><p>${esc(t(lang, 'share.community'))}</p><h1>${esc(post.title)}</h1><p>${esc(description)}</p>` +
+      `<body><main><p class="muted">${esc(t(lang, 'share.community'))}</p><h1>${esc(post.title)}</h1><p>${esc(description)}</p>` +
       `<p><a href="${esc(target)}">${esc(t(lang, 'share.readPost'))}</a></p></main>${redirect}</body></html>`,
   );
 }
