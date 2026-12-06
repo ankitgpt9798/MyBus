@@ -29,6 +29,8 @@ export interface NotificationParams {
   reason?: string;
   postId?: string;
   postTitle?: string;
+  /** Email verification: the address the link was sent to (the link itself is never stored). */
+  email?: string;
   title?: string; // promotions: admin-written text (English)
   body?: string;
   /** Promotions: optional versions per language; missing ones fall back to the English title/body. */
@@ -47,8 +49,11 @@ export interface RenderedNotification {
   email: { subject: string; html: string; text: string };
 }
 
-/** Renders a notification (in-app title/body + full email) in one language. Deterministic, so retries re-render it. */
-export function renderNotification(type: NotificationType, lang: string, params: NotificationParams, userName: string): RenderedNotification {
+/**
+ * Renders a notification (in-app title/body + full email) in one language. Deterministic, so retries re-render it.
+ * `verifyUrl` (email verification only) is created at send time and only ever goes into the email itself.
+ */
+export function renderNotification(type: NotificationType, lang: string, params: NotificationParams, userName: string, extra: { verifyUrl?: string } = {}): RenderedNotification {
   const k = (key: string, extra: Record<string, string | number> = {}) => t(lang, `notify.${type}.${key}`, { ...vars, ...extra });
   const label = (key: string) => t(lang, `notify.labels.${key}`);
   const seatCount = params.seats?.length ?? 0;
@@ -134,6 +139,16 @@ export function renderNotification(type: NotificationType, lang: string, params:
     case 'content_moderated':
       intro = moderationText(k, params, lang);
       break;
+    case 'email_verification': {
+      // The account email, exactly as before it went through the notification service.
+      const { html, text } = renderEmail(lang, {
+        name: userName,
+        paragraphs: [t(lang, 'email.verify.intro'), t(lang, 'email.verify.expiry')],
+        action: { label: t(lang, 'email.verify.button'), url: extra.verifyUrl ?? env.frontendUrl },
+        note: t(lang, 'email.verify.ignore'),
+      });
+      return { title: k('title'), body: k('body', { email: params.email ?? '' }), email: { subject: t(lang, 'email.verify.subject'), html, text } };
+    }
   }
 
   const { html, text } = renderEmail(lang, {

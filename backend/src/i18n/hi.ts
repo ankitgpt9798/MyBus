@@ -96,6 +96,10 @@ export default {
         other: 'समुदाय दिशानिर्देशों का उल्लंघन',
       },
     },
+    email_verification: {
+      title: 'अपना ईमेल सत्यापित करें',
+      body: 'हमने {{email}} पर सत्यापन लिंक भेजा है।',
+    },
     promotion: {
       subject: '{{title}}',
       title: '{{title}}',

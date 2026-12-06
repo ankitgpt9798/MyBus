@@ -96,6 +96,10 @@ export default {
         other: 'కమ్యూనిటీ మార్గదర్శకాల ఉల్లంఘన',
       },
     },
+    email_verification: {
+      title: 'మీ ఈమెయిల్‌ను ధృవీకరించండి',
+      body: 'మేము {{email}}కు ధృవీకరణ లింక్ పంపాము.',
+    },
     promotion: {
       subject: '{{title}}',
       title: '{{title}}',

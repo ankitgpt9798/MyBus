@@ -798,7 +798,8 @@
       "schedule_changed": "সময়সূচি বদলেছে",
       "journey_reminder": "যাত্রার রিমাইন্ডার",
       "promotion": "অফার",
-      "content_moderated": "কমিউনিটি মডারেশন"
+      "content_moderated": "কমিউনিটি মডারেশন",
+      "email_verification": "ইমেল যাচাইকরণ"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -817,7 +818,8 @@
       "content_moderated_post_removed": "একজন মডারেটর এই কারণে আপনার পোস্ট “{{title}}” সরিয়ে দিয়েছেন: {{reason}}।",
       "content_moderated_comment_hidden": "একজন মডারেটর “{{title}}”-এ আপনার মন্তব্য লুকিয়ে দিয়েছেন।",
       "content_moderated_comment_hidden_reports": "বেশ কয়েকটি রিপোর্টের পর “{{title}}”-এ আপনার মন্তব্য মডারেটরের পর্যালোচনা পর্যন্ত লুকানো হয়েছে।",
-      "content_moderated_comment_removed": "একজন মডারেটর এই কারণে “{{title}}”-এ আপনার মন্তব্য সরিয়ে দিয়েছেন: {{reason}}।"
+      "content_moderated_comment_removed": "একজন মডারেটর এই কারণে “{{title}}”-এ আপনার মন্তব্য সরিয়ে দিয়েছেন: {{reason}}।",
+      "email_verification": "আমরা {{email}}-এ একটি যাচাইকরণ লিংক পাঠিয়েছি।"
     },
     "CHANNEL": {
       "in_app": "অ্যাপে",
@@ -835,8 +837,10 @@
       "promotions_opt_out": "অফার থেকে বেরিয়ে আছেন",
       "not_available": "চ্যানেল এখনও উপলব্ধ নয়",
       "no_subscription": "পুশের জন্য কোনো ডিভাইস সাবস্ক্রাইব করা নেই",
-      "undeliverable_address": "এই ঠিকানায় ইমেল পৌঁছায় না",
-      "email_not_verified": "ইমেল ঠিকানা এখনও যাচাই করা হয়নি"
+      "undeliverable_address": "ডেমো ঠিকানা: সার্ভার লগে লেখা হয়েছে, পাঠানো হয়নি",
+      "email_not_verified": "ইমেল ঠিকানা এখনও যাচাই করা হয়নি",
+      "no_mail_provider": "কোনো ইমেল পরিষেবা সেট করা নেই: সার্ভার লগে লেখা হয়েছে, পাঠানো হয়নি",
+      "already_verified": "ইমেল ঠিকানা আগেই যাচাই করা হয়েছে"
     },
     "ATTEMPTS": {
       "one": "{{n}} বার চেষ্টা",
@@ -894,6 +898,7 @@
       "EMPTY_TEXT": "বুকিং নিশ্চিতকরণ, সময় পরিবর্তন ও যাত্রার রিমাইন্ডার এখানে দেখা যাবে।",
       "FIND_BUSES": "বাস খুঁজুন",
       "COMMUNITY": "কমিউনিটি",
+      "ACCOUNT": "অ্যাকাউন্ট",
       "VIEW_POST": "পোস্ট দেখুন"
     }
   },

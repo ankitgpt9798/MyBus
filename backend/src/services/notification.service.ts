@@ -4,11 +4,12 @@ import { DEFAULT_LANGUAGE, isLang } from '../i18n';
 import { Channel, Notification, NotificationDoc, NotificationType } from '../models/Notification';
 import { PushSubscription } from '../models/PushSubscription';
 import { User, UserDoc } from '../models/User';
-import { isUndeliverableAddress, sendMail } from './mail.service';
+import { mailTransport, sendMail } from './mail.service';
 import { NotificationParams, renderNotification } from './notification.templates';
 import { NotificationLean, publicNotification } from './notification.view';
 import { sendPushToUser } from './push.service';
 import { publish } from './realtime.service';
+import { issueVerificationLink } from './verification.service';
 
 /** Wait before the next attempt after the 1st, 2nd, 3rd failure (default 1 min → 5 min → 15 min). */
 export const RETRY_DELAYS_MS = env.notifications.retryDelaysMs;
@@ -16,7 +17,7 @@ export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 /** Notifications created after this are dispatched by notify() itself, so startup resume leaves them alone. */
 const STARTED_AT = new Date();
 
-type SkipReason = 'no_subscription' | 'undeliverable_address' | 'email_not_verified';
+type SkipReason = 'no_subscription' | 'undeliverable_address' | 'email_not_verified' | 'no_mail_provider' | 'already_verified' | 'not_available';
 
 /**
  * Email goes only to an address the user has verified: their own account address, once it is verified. (Only the
@@ -30,13 +31,22 @@ const SENDERS: Record<Channel, Sender> = {
   // The stored notification *is* the in-app message (bell, history, live stream) — it never needs a retry.
   in_app: async () => ({ status: 'sent', transport: 'inbox' }),
   email: async (n, user) => {
-    const to = n.emailTo || user.email;
-    // Checked again at send time, also for notifications queued before this rule existed.
-    if (!emailAllowed(user, to)) return { status: 'skipped', skipReason: 'email_not_verified' };
-    // Reserved demo addresses (@mybus.local, example.com, ...) are never sent, and so never retried either.
-    if (isUndeliverableAddress(to)) return { status: 'skipped', skipReason: 'undeliverable_address' };
-    const { email } = renderNotification(n.type, n.language, (n.params ?? {}) as NotificationParams, user.name);
+    const verification = n.type === 'email_verification';
+    // The verification email goes to the address being verified (that is its purpose); everything else only to the
+    // account's own verified address, checked again at send time (also for notifications queued before the rule).
+    const to = verification ? user.email : n.emailTo || user.email;
+    if (verification && user.emailVerified) return { status: 'skipped', skipReason: 'already_verified' };
+    if (!verification && !emailAllowed(user, to)) return { status: 'skipped', skipReason: 'email_not_verified' };
+    // A verification link is created now (also on a retry) and only goes into the email itself.
+    const verifyUrl = verification ? await issueVerificationLink(user) : undefined;
+    const { email } = renderNotification(n.type, n.language, (n.params ?? {}) as NotificationParams, user.name, { verifyUrl });
+    // Reserved demo addresses are never sent but are still handed to sendMail(), which prints them outside production.
     const result = await sendMail({ to, ...email });
+    if (verifyUrl && !result.delivered && mailTransport() === 'console' && env.nodeEnv !== 'production') {
+      console.log(`[auth] verification link for ${to}: ${verifyUrl}`); // local development without an email service only
+    }
+    if (result.transport === 'suppressed') return { status: 'skipped', skipReason: 'undeliverable_address' };
+    if (result.transport === 'console') return { status: 'skipped', skipReason: 'no_mail_provider' };
     return { status: 'sent', transport: result.transport };
   },
   push: async (n) => {
@@ -58,8 +68,9 @@ export const CRITICAL_TYPES: readonly NotificationType[] = [
   'booking_cancelled',
   'schedule_changed',
   'journey_reminder',
-  // Moderation notices are about the user's own content: also always in-app.
+  // Moderation notices and verification emails are about the user's own account: also always in-app.
   'content_moderated',
+  'email_verification',
 ];
 
 export interface NotifyOptions {
@@ -92,7 +103,10 @@ export async function notify(
   const inAppOn = CRITICAL_TYPES.includes(type) || prefs.inApp !== false;
   // The account's own address; a booking's contact email is shown on the ticket but never emailed.
   const emailTo = user.email;
-  const emailSkip: SkipReason | undefined = !emailAllowed(user, emailTo) ? 'email_not_verified' : isUndeliverableAddress(emailTo) ? 'undeliverable_address' : undefined;
+  // The verification email ignores the email preference and the verified-only rule (it is how an address gets verified).
+  const verification = type === 'email_verification';
+  const emailOn = verification || prefs.email !== false;
+  const emailSkip: SkipReason | undefined = verification ? undefined : !emailAllowed(user, emailTo) ? 'email_not_verified' : undefined;
   const delivery = (channel: Channel, enabled: boolean, missing?: SkipReason) => {
     if (promoOptOut) return { channel, status: 'skipped', skipReason: 'promotions_opt_out' };
     if (!enabled) return { channel, status: 'skipped', skipReason: 'preference_off' };
@@ -122,8 +136,8 @@ export async function notify(
       dedupeKey: opts.dedupeKey,
       deliveries: [
         delivery('in_app', inAppOn),
-        delivery('email', prefs.email !== false, emailSkip),
-        delivery('push', prefs.push !== false, hasPush ? undefined : 'no_subscription'),
+        delivery('email', emailOn, emailSkip),
+        delivery('push', prefs.push !== false, verification ? 'not_available' : hasPush ? undefined : 'no_subscription'),
       ],
     });
   } catch (err) {

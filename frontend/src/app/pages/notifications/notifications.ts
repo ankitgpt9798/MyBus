@@ -21,6 +21,7 @@ const FILTERS: { type: NotificationType | ''; key: string }[] = [
   { type: 'journey_reminder', key: 'NOTIFY.HISTORY.REMINDERS' },
   { type: 'promotion', key: 'NOTIFY.HISTORY.OFFERS' },
   { type: 'content_moderated', key: 'NOTIFY.HISTORY.COMMUNITY' },
+  { type: 'email_verification', key: 'NOTIFY.HISTORY.ACCOUNT' },
 ];
 const STATUS_BADGE: Record<DeliveryStatus, string> = { sent: 'badge-success', pending: 'badge-info', failed: 'badge-danger', skipped: '' };
 

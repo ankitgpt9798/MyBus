@@ -1,47 +1,27 @@
 import bcrypt from 'bcryptjs';
 import type { Request, Response } from 'express';
-import { env } from '../config/env';
-import { SUPPORTED_LANGUAGES, t } from '../i18n';
+import { SUPPORTED_LANGUAGES } from '../i18n';
 import { RevokedToken } from '../models/RevokedToken';
 import { THEMES, User, UserDoc, toPublicUser } from '../models/User';
 import { appEvents } from '../services/events';
 import { closeStreams } from '../services/realtime.service';
-import { mailTransport, renderEmail, sendMail } from '../services/mail.service';
-import { createOpaqueToken, hashToken, signAccessToken } from '../services/token.service';
+import { notify } from '../services/notification.service';
+import { hashToken, signAccessToken } from '../services/token.service';
 import { AppError, badRequest, conflict, unauthorized } from '../utils/AppError';
 import { validate } from '../utils/validate';
 
-const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 export const PASSWORD_RULE = { type: 'string', required: true, min: 8, max: 72, pattern: /^(?=.*[A-Za-z])(?=.*\d)/ } as const;
 
 export const sessionToken = (user: UserDoc) => signAccessToken(String(user._id), user.role, user.tokenVersion ?? 0);
 const authResponse = (user: UserDoc) => ({ token: sessionToken(user), user: toPublicUser(user) });
 
+/**
+ * Sends the verification email through the notification service, as its own type: it appears in the user's history
+ * and the admin delivery log, and failed sends are retried. The link (a fresh token) is created at send time and is
+ * never stored in the notification or returned by any API.
+ */
 async function sendVerificationEmail(user: UserDoc): Promise<void> {
-  const { token, hash } = createOpaqueToken();
-  user.verificationTokenHash = hash;
-  user.verificationExpires = new Date(Date.now() + VERIFY_TTL_MS);
-  await user.save();
-
-  const url = `${env.frontendUrl}/verify-email?token=${token}`;
-  const lang = user.language;
-  const { html, text } = renderEmail(lang, {
-    name: user.name,
-    paragraphs: [t(lang, 'email.verify.intro'), t(lang, 'email.verify.expiry')],
-    action: { label: t(lang, 'email.verify.button'), url },
-    note: t(lang, 'email.verify.ignore'),
-  });
-  try {
-    const result = await sendMail({ to: user.email, subject: t(lang, 'email.verify.subject'), html, text });
-    // Local development without an email service (console mode): print the link so the account can be verified.
-    // Never in production and never after a failed send: the link would give anyone with the logs that account.
-    if (!result.delivered && mailTransport() === 'console' && env.nodeEnv !== 'production') {
-      console.log(`[auth] verification link for ${user.email}: ${url}`);
-    }
-  } catch (err) {
-    // Registration must not fail because of the email service; the user can request a new link.
-    console.error(`[auth] could not send the verification email to ${user.email}: ${err instanceof Error ? err.message : 'error'}`);
-  }
+  await notify(user._id, 'email_verification', { email: user.email });
 }
 
 export async function register(req: Request, res: Response) {

@@ -207,7 +207,8 @@ export type NotificationType =
   | 'schedule_changed'
   | 'journey_reminder'
   | 'promotion'
-  | 'content_moderated';
+  | 'content_moderated'
+  | 'email_verification';
 export type NotificationChannel = 'in_app' | 'email' | 'push';
 export type DeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 
@@ -237,6 +238,8 @@ export interface NotificationParams {
   reason?: string;
   postId?: string;
   postTitle?: string;
+  /** Email verification: the address the link was sent to. */
+  email?: string;
   title?: string;
   body?: string;
   /** Offers: versions per language; missing ones fall back to English (title/body). */
@@ -284,7 +287,16 @@ export interface DeliveryLog {
   status: DeliveryStatus;
   attempts: number;
   lastError: string | null;
-  skipReason: 'preference_off' | 'promotions_opt_out' | 'not_available' | 'no_subscription' | 'undeliverable_address' | 'email_not_verified' | null;
+  skipReason:
+    | 'preference_off'
+    | 'promotions_opt_out'
+    | 'not_available'
+    | 'no_subscription'
+    | 'undeliverable_address'
+    | 'email_not_verified'
+    | 'no_mail_provider'
+    | 'already_verified'
+    | null;
   /** Retry schedule used up; only an admin "Retry now" tries again. */
   gaveUp: boolean;
   transport: string | null;

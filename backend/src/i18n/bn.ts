@@ -96,6 +96,10 @@ export default {
         other: 'কমিউনিটি নির্দেশিকা লঙ্ঘন',
       },
     },
+    email_verification: {
+      title: 'আপনার ইমেল যাচাই করুন',
+      body: 'আমরা {{email}}-এ একটি যাচাইকরণ লিংক পাঠিয়েছি।',
+    },
     promotion: {
       subject: '{{title}}',
       title: '{{title}}',

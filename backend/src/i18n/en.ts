@@ -96,6 +96,10 @@ export default {
         other: 'a breach of the community guidelines',
       },
     },
+    email_verification: {
+      title: 'Verify your email',
+      body: 'We sent a verification link to {{email}}.',
+    },
     promotion: {
       subject: '{{title}}',
       title: '{{title}}',

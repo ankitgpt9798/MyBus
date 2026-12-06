@@ -150,6 +150,7 @@ export class AdminNotificationsPage implements OnInit {
     'journey_reminder',
     'promotion',
     'content_moderated',
+    'email_verification',
   ];
   protected readonly channels: NotificationChannel[] = ['in_app', 'email', 'push'];
   protected readonly statuses: DeliveryStatus[] = ['pending', 'sent', 'failed', 'skipped'];

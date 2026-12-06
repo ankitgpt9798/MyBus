@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = [
   'journey_reminder',
   'promotion',
   'content_moderated',
+  'email_verification',
 ] as const;
 export const CHANNELS = ['in_app', 'email', 'push'] as const;
 export const DELIVERY_STATUSES = ['pending', 'sent', 'failed', 'skipped'] as const;
@@ -21,7 +22,12 @@ const deliverySchema = new Schema(
     status: { type: String, enum: DELIVERY_STATUSES, default: 'pending' },
     attempts: { type: Number, default: 0 },
     lastError: String,
-    skipReason: { type: String, enum: ['preference_off', 'promotions_opt_out', 'not_available', 'no_subscription', 'undeliverable_address', 'email_not_verified'] },
+    // undeliverable_address: a reserved demo address (logged, never sent); no_mail_provider: no email service is set up
+    // (console mode, logged instead of sent); already_verified: a verification email for an account that no longer needs it.
+    skipReason: {
+      type: String,
+      enum: ['preference_off', 'promotions_opt_out', 'not_available', 'no_subscription', 'undeliverable_address', 'email_not_verified', 'no_mail_provider', 'already_verified'],
+    },
     // Set once the retry schedule is used up: the delivery stays 'failed' and is not retried automatically.
     gaveUp: { type: Boolean, default: false },
     transport: String, // e.g. 'smtp' or 'console' for email

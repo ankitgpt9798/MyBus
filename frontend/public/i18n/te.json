@@ -798,7 +798,8 @@
       "schedule_changed": "షెడ్యూల్ మారింది",
       "journey_reminder": "ప్రయాణ రిమైండర్",
       "promotion": "ఆఫర్",
-      "content_moderated": "కమ్యూనిటీ మోడరేషన్"
+      "content_moderated": "కమ్యూనిటీ మోడరేషన్",
+      "email_verification": "ఈమెయిల్ ధృవీకరణ"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -817,7 +818,8 @@
       "content_moderated_post_removed": "ఒక మోడరేటర్ ఈ కారణంగా మీ పోస్ట్ “{{title}}”ను తొలగించారు: {{reason}}.",
       "content_moderated_comment_hidden": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ దాచారు.",
       "content_moderated_comment_hidden_reports": "అనేక ఫిర్యాదుల తర్వాత “{{title}}” పై మీ వ్యాఖ్య మోడరేటర్ సమీక్ష వరకు దాచబడింది.",
-      "content_moderated_comment_removed": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ ఈ కారణంగా తొలగించారు: {{reason}}."
+      "content_moderated_comment_removed": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ ఈ కారణంగా తొలగించారు: {{reason}}.",
+      "email_verification": "మేము {{email}}కు ధృవీకరణ లింక్ పంపాము."
     },
     "CHANNEL": {
       "in_app": "యాప్‌లో",
@@ -835,8 +837,10 @@
       "promotions_opt_out": "ఆఫర్ల నుండి వైదొలిగారు",
       "not_available": "ఛానెల్ ఇంకా అందుబాటులో లేదు",
       "no_subscription": "పుష్ కోసం ఏ పరికరమూ సబ్‌స్క్రైబ్ కాలేదు",
-      "undeliverable_address": "ఈ చిరునామాకు ఈమెయిల్ చేరదు",
-      "email_not_verified": "ఈమెయిల్ చిరునామా ఇంకా ధృవీకరించబడలేదు"
+      "undeliverable_address": "డెమో చిరునామా: సర్వర్ లాగ్‌లో నమోదైంది, పంపలేదు",
+      "email_not_verified": "ఈమెయిల్ చిరునామా ఇంకా ధృవీకరించబడలేదు",
+      "no_mail_provider": "ఈమెయిల్ సేవ సెటప్ కాలేదు: సర్వర్ లాగ్‌లో నమోదైంది, పంపలేదు",
+      "already_verified": "ఈమెయిల్ చిరునామా ఇప్పటికే ధృవీకరించబడింది"
     },
     "ATTEMPTS": {
       "one": "{{n}} ప్రయత్నం",
@@ -894,6 +898,7 @@
       "EMPTY_TEXT": "బుకింగ్ నిర్ధారణలు, సమయ మార్పులు మరియు ప్రయాణ రిమైండర్లు ఇక్కడ కనిపిస్తాయి.",
       "FIND_BUSES": "బస్సులు వెతకండి",
       "COMMUNITY": "కమ్యూనిటీ",
+      "ACCOUNT": "ఖాతా",
       "VIEW_POST": "పోస్ట్ చూడండి"
     }
   },

@@ -798,7 +798,8 @@
       "schedule_changed": "Schedule changed",
       "journey_reminder": "Journey reminder",
       "promotion": "Offer",
-      "content_moderated": "Community moderation"
+      "content_moderated": "Community moderation",
+      "email_verification": "Email verification"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -817,7 +818,8 @@
       "content_moderated_post_removed": "A moderator removed your post “{{title}}” for {{reason}}.",
       "content_moderated_comment_hidden": "A moderator hid your comment on “{{title}}”.",
       "content_moderated_comment_hidden_reports": "Your comment on “{{title}}” was hidden after several reports, until a moderator reviews it.",
-      "content_moderated_comment_removed": "A moderator removed your comment on “{{title}}” for {{reason}}."
+      "content_moderated_comment_removed": "A moderator removed your comment on “{{title}}” for {{reason}}.",
+      "email_verification": "We sent a verification link to {{email}}."
     },
     "CHANNEL": {
       "in_app": "In-app",
@@ -835,8 +837,10 @@
       "promotions_opt_out": "Opted out of offers",
       "not_available": "Channel not available yet",
       "no_subscription": "No device subscribed to push",
-      "undeliverable_address": "Address cannot receive email",
-      "email_not_verified": "Email address not verified yet"
+      "undeliverable_address": "Demo address: logged on the server, not sent",
+      "email_not_verified": "Email address not verified yet",
+      "no_mail_provider": "No email service set up: logged on the server, not sent",
+      "already_verified": "Email address already verified"
     },
     "ATTEMPTS": {
       "one": "{{n}} attempt",
@@ -894,6 +898,7 @@
       "EMPTY_TEXT": "Booking confirmations, schedule changes and journey reminders will appear here.",
       "FIND_BUSES": "Find buses",
       "COMMUNITY": "Community",
+      "ACCOUNT": "Account",
       "VIEW_POST": "View post"
     }
   },

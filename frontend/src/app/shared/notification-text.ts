@@ -28,7 +28,8 @@ import { PluralPipe } from './plural.pipe';
           pnr: n().pnr,
           refund: (n().params.refundAmount | inr),
           title: n().params.postTitle ?? '',
-          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate)
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate),
+          email: n().params.email ?? ''
         } }}
         } @else {
           {{ bodyKey() | translate: {
@@ -42,7 +43,8 @@ import { PluralPipe } from './plural.pipe';
           pnr: n().pnr,
           refund: (n().params.refundAmount | inr),
           title: n().params.postTitle ?? '',
-          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate)
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate),
+          email: n().params.email ?? ''
         } }}
         }
       </span>

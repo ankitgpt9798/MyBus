@@ -798,7 +798,8 @@
       "schedule_changed": "वेळापत्रक बदलले",
       "journey_reminder": "प्रवासाची आठवण",
       "promotion": "ऑफर",
-      "content_moderated": "समुदाय मॉडरेशन"
+      "content_moderated": "समुदाय मॉडरेशन",
+      "email_verification": "ईमेल सत्यापन"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -817,7 +818,8 @@
       "content_moderated_post_removed": "एका मॉडरेटरने तुमची पोस्ट “{{title}}” या कारणाने काढून टाकली: {{reason}}.",
       "content_moderated_comment_hidden": "एका मॉडरेटरने “{{title}}” वरील तुमची टिप्पणी लपवली आहे.",
       "content_moderated_comment_hidden_reports": "अनेक तक्रारींनंतर “{{title}}” वरील तुमची टिप्पणी मॉडरेटरच्या पुनरावलोकनापर्यंत लपवली आहे.",
-      "content_moderated_comment_removed": "एका मॉडरेटरने “{{title}}” वरील तुमची टिप्पणी या कारणाने काढून टाकली: {{reason}}."
+      "content_moderated_comment_removed": "एका मॉडरेटरने “{{title}}” वरील तुमची टिप्पणी या कारणाने काढून टाकली: {{reason}}.",
+      "email_verification": "आम्ही {{email}} वर सत्यापन लिंक पाठवली आहे."
     },
     "CHANNEL": {
       "in_app": "अ‍ॅपमध्ये",
@@ -835,8 +837,10 @@
       "promotions_opt_out": "ऑफरमधून बाहेर",
       "not_available": "चॅनेल अजून उपलब्ध नाही",
       "no_subscription": "कोणतेही डिव्हाइस पुशसाठी सबस्क्राइब केलेले नाही",
-      "undeliverable_address": "हा पत्ता ईमेल स्वीकारू शकत नाही",
-      "email_not_verified": "ईमेल पत्ता अद्याप सत्यापित नाही"
+      "undeliverable_address": "डेमो पत्ता: सर्व्हर लॉगमध्ये नोंद, पाठवले नाही",
+      "email_not_verified": "ईमेल पत्ता अद्याप सत्यापित नाही",
+      "no_mail_provider": "कोणतीही ईमेल सेवा सेट नाही: सर्व्हर लॉगमध्ये नोंद, पाठवले नाही",
+      "already_verified": "ईमेल पत्ता आधीच सत्यापित आहे"
     },
     "ATTEMPTS": {
       "one": "{{n}} प्रयत्न",
@@ -894,6 +898,7 @@
       "EMPTY_TEXT": "बुकिंगची पुष्टी, वेळेतील बदल आणि प्रवासाच्या आठवणी इथे दिसतील.",
       "FIND_BUSES": "बस शोधा",
       "COMMUNITY": "समुदाय",
+      "ACCOUNT": "खाते",
       "VIEW_POST": "पोस्ट पहा"
     }
   },

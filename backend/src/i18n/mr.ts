@@ -96,6 +96,10 @@ export default {
         other: 'समुदाय मार्गदर्शक तत्त्वांचे उल्लंघन',
       },
     },
+    email_verification: {
+      title: 'तुमचा ईमेल सत्यापित करा',
+      body: 'आम्ही {{email}} वर सत्यापन लिंक पाठवली आहे.',
+    },
     promotion: {
       subject: '{{title}}',
       title: '{{title}}',
