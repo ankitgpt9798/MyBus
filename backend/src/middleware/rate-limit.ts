@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env';
 import { AppError } from '../utils/AppError';
@@ -6,7 +7,11 @@ import { allow } from '../utils/rate-limit';
 const MIN = 60_000;
 const byIp = (req: Request) => req.ip ?? 'unknown';
 const byUser = (req: Request) => (req.user ? String(req.user._id) : byIp(req));
-const byIpAndEmail = (req: Request) => `${byIp(req)}:${String(req.body?.email ?? '').trim().toLowerCase()}`;
+/** IP + the email tried, normalised, cut to an email's maximum length and hashed: the key stays short whatever is sent. */
+const byIpAndEmail = (req: Request) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase().slice(0, 254);
+  return `${byIp(req)}:${crypto.createHash('sha256').update(email).digest('base64url').slice(0, 22)}`;
+};
 
 /** At most `max` requests per `windowMs` per key (in-memory, one API process). Place it after requireAuth for per-user keys. */
 export function rateLimit(name: string, max: number, windowMs: number, key: (req: Request) => string = byIp, code = 'RATE_LIMITED') {
@@ -17,7 +22,8 @@ export function rateLimit(name: string, max: number, windowMs: number, key: (req
 }
 
 export const limits = {
-  login: [rateLimit('login', 10, 10 * MIN, byIpAndEmail, 'TOO_MANY_ATTEMPTS'), rateLimit('login-ip', 50, 10 * MIN, byIp, 'TOO_MANY_ATTEMPTS')],
+  // Per IP first, so a flood of different emails from one address is stopped before it adds keys.
+  login: [rateLimit('login-ip', 50, 10 * MIN, byIp, 'TOO_MANY_ATTEMPTS'), rateLimit('login', 10, 10 * MIN, byIpAndEmail, 'TOO_MANY_ATTEMPTS')],
   register: rateLimit('register', 5, 60 * MIN, byIp, 'TOO_MANY_ATTEMPTS'),
   verifyEmail: rateLimit('verify', 20, 10 * MIN, byIp),
   resend: rateLimit('resend', 3, 10 * MIN, byUser),

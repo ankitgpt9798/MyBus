@@ -67,8 +67,8 @@ export async function register(req: Request, res: Response) {
 
 export async function login(req: Request, res: Response) {
   validate(req.body, {
-    email: { type: 'email', required: true },
-    password: { type: 'string', required: true },
+    email: { type: 'email', required: true, max: 254 },
+    password: { type: 'string', required: true, max: 128 },
   });
   const email = String(req.body.email).trim().toLowerCase();
   const user = await User.findOne({ email }).select('+passwordHash');
