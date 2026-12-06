@@ -61,6 +61,6 @@ export class PushToggle {
     await this.push.disable(true);
     // Also turns the account preference off when this browser had no subscription of its own.
     await this.auth.updateProfile({ notificationPreferences: { push: false } }).catch(() => undefined);
-    this.toast.show('NOTIFY.PUSH.DISABLED');
+    this.toast.show('NOTIFY.SETTINGS.PUSH_ACCOUNT_OFF'); // the account switch: off on every device
   }
 }

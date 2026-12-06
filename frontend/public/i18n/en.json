@@ -873,7 +873,14 @@
       "OFFERS": "Offers",
       "PROMO": "Offers and promotions",
       "PROMO_HINT": "Occasional deals from MyBus. Off unless you turn it on.",
-      "SAVED": "Notification settings saved"
+      "SAVED": "Notification settings saved",
+      "PUSH_ACCOUNT_HINT": "Alerts on your devices, even when MyBus is closed. Turning this off stops push on all your devices.",
+      "PUSH_ACCOUNT_ON": "Push notifications are on for your account",
+      "PUSH_ACCOUNT_OFF": "Push notifications are off on all your devices",
+      "BROWSER_ON": "This browser receives push notifications.",
+      "BROWSER_OFF": "This browser doesn't receive push notifications.",
+      "BROWSER_ENABLE": "Turn on for this browser",
+      "BROWSER_DISABLE": "Stop on this browser"
     },
     "HISTORY": {
       "TITLE": "Notifications",

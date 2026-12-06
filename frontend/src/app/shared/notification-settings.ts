@@ -5,12 +5,13 @@ import { NotificationPreferences } from '../core/models';
 import { PushService } from '../core/push.service';
 import { ToastService } from '../core/toast.service';
 
-type PrefKey = 'email' | 'inApp' | 'promotional';
+type PrefKey = 'email' | 'inApp' | 'promotional' | 'push';
 
 /**
- * Notification preferences (profile). Channels: email, push (this browser's subscription) and in-app, plus a
- * separate opt-in for offers (off by default). Each switch saves immediately and applies to new notifications.
- * Booking, schedule and reminder messages always stay in-app; the in-app switch only affects offers.
+ * Notification preferences (profile). Channels: email, push and in-app, plus a separate opt-in for offers (off by
+ * default). Each switch saves immediately and applies to new notifications. Push has two controls: the account switch
+ * (all your devices; it can be turned off from any browser) and "this browser" (subscribe or stop only here). The
+ * header bell's push toggle reads the same state, so the two stay in sync.
  */
 @Component({
   selector: 'app-notification-settings',
@@ -29,13 +30,23 @@ type PrefKey = 'email' | 'inApp' | 'promotional';
         <input id="pref-email" type="checkbox" role="switch" class="switch" [checked]="prefs().email" [disabled]="saving() === 'email'" (change)="save('email', $event)" />
       </div>
 
-      <div class="pref-row" data-pref="push" [attr.data-push-state]="push.state()">
+      <div class="pref-row push-account" data-pref="push">
         <div class="pref-text">
           <label for="pref-push">{{ 'NOTIFY.CHANNEL.push' | translate }}</label>
-          <small>{{ pushHint() | translate }}</small>
+          <small>{{ 'NOTIFY.SETTINGS.PUSH_ACCOUNT_HINT' | translate }}</small>
         </div>
-        <input id="pref-push" type="checkbox" role="switch" class="switch" [checked]="pushOn()" [disabled]="pushLocked()" (change)="togglePush($event)" />
+        <input id="pref-push" type="checkbox" role="switch" class="switch" [checked]="prefs().push !== false" [disabled]="saving() === 'push' || push.state() === 'busy'" (change)="toggleAccountPush($event)" />
       </div>
+      @if (prefs().push !== false) {
+        <div class="browser-row" [attr.data-push-state]="push.state()">
+          <p class="small browser-state">{{ browserText() | translate }}</p>
+          @if (push.state() === 'on') {
+            <button type="button" class="btn btn-sm btn-outline browser-off" (click)="stopHere()">{{ 'NOTIFY.SETTINGS.BROWSER_DISABLE' | translate }}</button>
+          } @else if (push.state() === 'off' || push.state() === 'busy') {
+            <button type="button" class="btn btn-sm btn-primary browser-on" [disabled]="push.state() === 'busy'" (click)="startHere()">{{ 'NOTIFY.SETTINGS.BROWSER_ENABLE' | translate }}</button>
+          }
+        </div>
+      }
       @if (push.message(); as m) {
         <p class="note warn" role="status">{{ m | translate }}</p>
       }
@@ -62,6 +73,8 @@ type PrefKey = 'email' | 'inApp' | 'promotional';
     .group-title { margin: 1.1rem 0 0.25rem; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-muted); }
     .pref-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--color-border); }
     .pref-row:last-child { border-bottom: 0; }
+    .browser-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0 0.75rem; border-bottom: 1px solid var(--color-border); }
+    .browser-state { margin: 0; color: var(--color-text-muted); min-width: 0; flex: 1 1 14rem; }
     .pref-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
     .pref-text label { font-weight: 600; cursor: pointer; }
     .pref-text small { color: var(--color-text-muted); font-size: 0.84rem; }
@@ -90,17 +103,17 @@ export class NotificationSettings {
   protected readonly prefs = computed<NotificationPreferences>(
     () => this.auth.user()?.notificationPreferences ?? { email: true, push: true, inApp: true, promotional: false },
   );
-  /** On when this browser is subscribed and the account preference is on. */
-  protected readonly pushOn = computed(() => this.push.state() === 'on' && this.prefs().push !== false);
-  protected readonly pushLocked = computed(() => ['unsupported', 'denied', 'busy'].includes(this.push.state()));
-  protected readonly pushHint = computed(() => {
+  /** What this browser does, whatever the account switch says. */
+  protected readonly browserText = computed(() => {
     switch (this.push.state()) {
       case 'unsupported':
         return 'NOTIFY.PUSH.UNSUPPORTED';
       case 'denied':
         return 'NOTIFY.PUSH.DENIED';
+      case 'on':
+        return 'NOTIFY.SETTINGS.BROWSER_ON';
       default:
-        return this.pushOn() ? 'NOTIFY.PUSH.ON' : 'NOTIFY.SETTINGS.PUSH_HINT';
+        return 'NOTIFY.SETTINGS.BROWSER_OFF';
     }
   });
 
@@ -119,20 +132,38 @@ export class NotificationSettings {
     }
   }
 
-  /** Push asks for browser permission only here, on the user's click. */
-  protected async togglePush(event: Event): Promise<void> {
+  /**
+   * The account switch works from any browser, subscribed or not. Off: no push to any device (this browser's
+   * subscription is dropped too, so the bell's toggle agrees). On: devices that are subscribed get push again; this
+   * browser is turned on separately below.
+   */
+  protected async toggleAccountPush(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    if (input.checked) {
-      const ok = await this.push.enable();
-      input.checked = ok;
-      if (ok) {
-        this.auth.setLocalPreferences({ push: true });
-        this.toast.success('NOTIFY.PUSH.ENABLED');
-      }
-    } else {
-      await this.push.disable(true);
-      await this.auth.updateProfile({ notificationPreferences: { push: false } }).catch(() => undefined);
-      this.toast.show('NOTIFY.PUSH.DISABLED');
+    const value = input.checked;
+    this.saving.set('push');
+    try {
+      if (!value && this.push.state() === 'on') await this.push.disable(true);
+      await this.auth.updateProfile({ notificationPreferences: { push: value } });
+      this.toast.show(value ? 'NOTIFY.SETTINGS.PUSH_ACCOUNT_ON' : 'NOTIFY.SETTINGS.PUSH_ACCOUNT_OFF');
+    } catch {
+      input.checked = !value;
+      this.toast.error('ERRORS.GENERIC');
+    } finally {
+      this.saving.set(null);
     }
+  }
+
+  /** Subscribes this browser; asks for permission only here, on the user's click. */
+  protected async startHere(): Promise<void> {
+    if (await this.push.enable()) {
+      this.auth.setLocalPreferences({ push: true });
+      this.toast.success('NOTIFY.PUSH.ENABLED');
+    }
+  }
+
+  /** Stops push in this browser only; the account (and your other devices) keep it. */
+  protected async stopHere(): Promise<void> {
+    await this.push.disable(false);
+    this.toast.show('NOTIFY.PUSH.DISABLED');
   }
 }
