@@ -134,7 +134,7 @@
       }
 
       @if (verifyPrompt()) {
-        <div class="alert alert-warning verify-prompt" role="alert">
+        <div #verifyPromptEl class="alert alert-warning verify-prompt" role="alert">
           {{ 'REVIEWS.VERIFY_TO_ACT' | translate }}
           <a [routerLink]="['/profile']" [queryParams]="{ verify: 1 }">{{ 'REVIEWS.VERIFY_NOW' | translate }}</a>
         </div>

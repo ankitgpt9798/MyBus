@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, TitleStrategy } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -60,6 +60,7 @@ export class RouteDetailsPage {
   protected readonly loadingReviews = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly verifyPrompt = signal(false);
+  private readonly verifyPromptEl = viewChild<ElementRef<HTMLElement>>('verifyPromptEl');
   protected readonly busy = signal<string | null>(null);
 
   protected readonly boarding = computed(() => this.details()?.route.stops.filter((s) => s.type === 'boarding') ?? []);
@@ -149,6 +150,14 @@ export class RouteDetailsPage {
     }
     if (!this.auth.isVerified()) {
       this.verifyPrompt.set(true);
+      // The prompt sits above the list, and the review clicked may be far below it: bring it into view, every time.
+      afterNextRender(
+        () => {
+          const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          this.verifyPromptEl()?.nativeElement.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'auto' });
+        },
+        { injector: this.injector },
+      );
       return false;
     }
     return true;
