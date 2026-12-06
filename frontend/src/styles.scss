@@ -82,8 +82,9 @@ html[data-theme='dark'] {
   --seat-available: #4caf6a;
   --seat-hover: #1c3324;
   --seat-selected: #237a36;
-  --seat-booked: #3a3f48;
-  --seat-held: #4d3d12;
+  /* A shade darker than before so the muted seat numbers on them reach 4.5:1 (4.62 and 4.60). */
+  --seat-booked: #383d46;
+  --seat-held: #4b3b11;
   --seat-ladies: #f06fa8;
   --seat-ladies-fill: #b0185f;
   --seat-female: #4a1f35;
