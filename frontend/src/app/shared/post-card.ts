@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Board, CommunityPost } from '../core/models';
 import { Icon } from './icons';
-import { AppDatePipe, CityPipe, NumPipe } from './pipes';
+import { AppDatePipe, CityPipe, NumPipe, PersonPipe } from './pipes';
 import { PluralPipe } from './plural.pipe';
 
 /** Icon per discussion board. */
@@ -12,17 +12,17 @@ export const BOARD_ICONS: Record<Board, string> = { stories: 'bus', tips: 'light
 /** A post in a feed: author, board and tags, title, excerpt, first photo, and like / comment / share counts. */
 @Component({
   selector: 'app-post-card',
-  imports: [RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, NumPipe, PluralPipe],
+  imports: [RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, NumPipe, PluralPipe, PersonPipe],
   template: `
     <article class="post-card card" [attr.data-post]="post().id" [class.has-photo]="!!post().photos[0]">
       <div class="pc-main">
         <header class="pc-head small">
           @if (post().author.id && linkAuthor()) {
-            <a class="cm-avatar sm" [routerLink]="['/users', post().author.id]" tabindex="-1" aria-hidden="true">{{ post().author.name.charAt(0) }}</a>
-            <a class="pc-author cm-link" [routerLink]="['/users', post().author.id]">{{ post().author.name }}</a>
+            <a class="cm-avatar sm" [routerLink]="['/users', post().author.id]" tabindex="-1" aria-hidden="true">{{ (post().author.name | person).charAt(0) }}</a>
+            <a class="pc-author cm-link" [routerLink]="['/users', post().author.id]">{{ post().author.name | person }}</a>
           } @else {
-            <span class="cm-avatar sm" aria-hidden="true">{{ post().author.name.charAt(0) }}</span>
-            <span class="pc-name">{{ post().author.name }}</span>
+            <span class="cm-avatar sm" aria-hidden="true">{{ (post().author.name | person).charAt(0) }}</span>
+            <span class="pc-name">{{ post().author.name | person }}</span>
           }
           <span class="muted" aria-hidden="true">·</span>
           <time class="muted" [attr.datetime]="post().createdAt">{{ post().createdAt | appDate: 'date' }}</time>

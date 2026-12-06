@@ -8,9 +8,9 @@
   } @else if (profile(); as p) {
     <header class="card profile-head">
       <div class="ph-top">
-        <span class="cm-avatar xl" aria-hidden="true">{{ p.user.name.charAt(0) }}</span>
+        <span class="cm-avatar xl" aria-hidden="true">{{ (p.user.name | person).charAt(0) }}</span>
         <div class="who">
-          <h1 class="page-title">{{ p.user.name }}</h1>
+          <h1 class="page-title">{{ p.user.name | person }}</h1>
           <div class="badges">
             @if (p.user.verified) {
               <span class="badge badge-success verified-badge"><app-icon name="check" [size]="12" /> {{ 'USER.VERIFIED' | translate }}</span>

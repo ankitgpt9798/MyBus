@@ -7,14 +7,14 @@ import { CommunityPost, RouteSummary, SavedRoute } from '../../core/models';
 import { istDate } from '../../core/time';
 import { Icon } from '../../shared/icons';
 import { RouteRating } from '../../shared/route-rating';
-import { CityPipe, DurationPipe, NumPipe } from '../../shared/pipes';
+import { CityPipe, DurationPipe, NumPipe, PersonPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { BOARD_ICONS } from '../../shared/post-card';
 import { SearchForm } from '../../shared/search-form';
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, TranslatePipe, SearchForm, Icon, CityPipe, DurationPipe, NumPipe, PluralPipe, RouteRating],
+  imports: [RouterLink, TranslatePipe, SearchForm, Icon, CityPipe, DurationPipe, NumPipe, PluralPipe, RouteRating, PersonPipe],
   template: `
     <section class="hero">
       <div class="container">
@@ -97,7 +97,7 @@ import { SearchForm } from '../../shared/search-form';
               <span class="badge fc-board"><app-icon [name]="icons[p.board]" [size]="12" /> {{ 'COMMUNITY.BOARDS.' + p.board + '.NAME' | translate }}</span>
               <h3 class="fc-title"><a [routerLink]="['/community/posts', p.id]" [attr.lang]="p.language">{{ p.title }}</a></h3>
               <p class="small muted fc-meta">
-                {{ p.author.name }} · {{ 'COMMUNITY.LIKES' | plural: p.likeCount : { count: (p.likeCount | num) } }} ·
+                {{ p.author.name | person }} · {{ 'COMMUNITY.LIKES' | plural: p.likeCount : { count: (p.likeCount | num) } }} ·
                 {{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}
               </p>
             </article>

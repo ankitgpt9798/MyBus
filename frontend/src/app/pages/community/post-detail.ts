@@ -15,7 +15,7 @@ import { Icon } from '../../shared/icons';
 import { PhotoGallery } from '../../shared/photo-gallery';
 import { ReportDialog } from '../../shared/report-dialog';
 import { ShareBar } from '../../shared/share-bar';
-import { AppDatePipe, CityPipe, NumPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, NumPipe, PersonPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { BOARD_ICONS } from '../../shared/post-card';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
@@ -34,7 +34,7 @@ const commentControl = () => new FormControl('', { nonNullable: true, validators
 /** A community post: article with photos, likes, sharing and reporting, an author card, and comments with one level of replies. */
 @Component({
   selector: 'app-post-detail',
-  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, TranslatePipe, Icon, Dialog, FieldError, PhotoGallery, ReportDialog, ShareBar, AppDatePipe, CityPipe, NumPipe, PluralPipe, TranslateOrPipe],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, RouterLink, TranslatePipe, Icon, Dialog, FieldError, PhotoGallery, ReportDialog, ShareBar, AppDatePipe, CityPipe, NumPipe, PluralPipe, TranslateOrPipe, PersonPipe],
   templateUrl: './post-detail.html',
   styleUrl: './post-detail.scss',
 })

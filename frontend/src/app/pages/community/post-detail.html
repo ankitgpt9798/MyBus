@@ -43,15 +43,15 @@
           <h1 class="post-title">{{ p.title }}</h1>
           <div class="meta">
             @if (p.author.id) {
-              <a class="cm-avatar" [routerLink]="['/users', p.author.id]" tabindex="-1" aria-hidden="true">{{ p.author.name.charAt(0) }}</a>
+              <a class="cm-avatar" [routerLink]="['/users', p.author.id]" tabindex="-1" aria-hidden="true">{{ (p.author.name | person).charAt(0) }}</a>
             } @else {
-              <span class="cm-avatar" aria-hidden="true">{{ p.author.name.charAt(0) }}</span>
+              <span class="cm-avatar" aria-hidden="true">{{ (p.author.name | person).charAt(0) }}</span>
             }
             <span class="byline">
               @if (p.author.id) {
-                <a class="author-link cm-link" [routerLink]="['/users', p.author.id]">{{ p.author.name }}</a>
+                <a class="author-link cm-link" [routerLink]="['/users', p.author.id]">{{ p.author.name | person }}</a>
               } @else {
-                <strong>{{ p.author.name }}</strong>
+                <strong>{{ p.author.name | person }}</strong>
               }
               <span class="small muted">
                 <time [attr.datetime]="p.createdAt">{{ p.createdAt | appDate: 'datetime' }}</time>
@@ -117,9 +117,9 @@
           <section class="card author-card" [attr.aria-label]="'COMMUNITY.ABOUT_AUTHOR' | translate">
             <p class="side-label small muted">{{ 'COMMUNITY.ABOUT_AUTHOR' | translate }}</p>
             <div class="author-row">
-              <a class="cm-avatar lg" [routerLink]="['/users', p.author.id]" tabindex="-1" aria-hidden="true">{{ p.author.name.charAt(0) }}</a>
+              <a class="cm-avatar lg" [routerLink]="['/users', p.author.id]" tabindex="-1" aria-hidden="true">{{ (p.author.name | person).charAt(0) }}</a>
               <div class="author-who">
-                <a class="cm-link author-name" [routerLink]="['/users', p.author.id]">{{ p.author.name }}</a>
+                <a class="cm-link author-name" [routerLink]="['/users', p.author.id]">{{ p.author.name | person }}</a>
                 @if (author(); as a) {
                   <span class="author-badges">
                     @if (a.user.verified) {
@@ -201,8 +201,8 @@
                       <form class="composer reply-composer" [formGroup]="replyForm" (ngSubmit)="submit(c.id)" novalidate>
                         <span class="cm-avatar sm" aria-hidden="true">{{ myInitial() }}</span>
                         <div class="composer-box">
-                          <label [for]="'reply-' + c.id" class="sr-only">{{ 'COMMUNITY.REPLY_TO' | translate: { name: c.author.name } }}</label>
-                          <textarea [id]="'reply-' + c.id" formControlName="body" rows="2" [attr.maxlength]="max" [placeholder]="'COMMUNITY.REPLY_TO' | translate: { name: c.author.name }"></textarea>
+                          <label [for]="'reply-' + c.id" class="sr-only">{{ 'COMMUNITY.REPLY_TO' | translate: { name: (c.author.name | person) } }}</label>
+                          <textarea [id]="'reply-' + c.id" formControlName="body" rows="2" [attr.maxlength]="max" [placeholder]="'COMMUNITY.REPLY_TO' | translate: { name: (c.author.name | person) }"></textarea>
                           <app-field-error [control]="replyForm.controls.body" [submitted]="replySubmitted()" />
                           <div class="composer-foot">
                             <button type="button" class="btn btn-ghost btn-sm" (click)="replyingTo.set(null)">{{ 'COMMON.CANCEL' | translate }}</button>
@@ -229,16 +229,16 @@
 <ng-template #commentTpl let-c let-reply="reply">
   <div class="c-row">
     @if (c.author.id) {
-      <a [class]="'cm-avatar ' + (reply ? 'sm' : '')" [routerLink]="['/users', c.author.id]" tabindex="-1" aria-hidden="true">{{ c.author.name.charAt(0) }}</a>
+      <a [class]="'cm-avatar ' + (reply ? 'sm' : '')" [routerLink]="['/users', c.author.id]" tabindex="-1" aria-hidden="true">{{ (c.author.name | person).charAt(0) }}</a>
     } @else {
-      <span [class]="'cm-avatar ' + (reply ? 'sm' : '')" aria-hidden="true">{{ c.author.name.charAt(0) }}</span>
+      <span [class]="'cm-avatar ' + (reply ? 'sm' : '')" aria-hidden="true">{{ (c.author.name | person).charAt(0) }}</span>
     }
     <div class="c-main">
       <div class="c-head small">
         @if (c.author.id) {
-          <a class="author-link cm-link" [routerLink]="['/users', c.author.id]">{{ c.author.name }}</a>
+          <a class="author-link cm-link" [routerLink]="['/users', c.author.id]">{{ c.author.name | person }}</a>
         } @else {
-          <strong>{{ c.author.name }}</strong>
+          <strong>{{ c.author.name | person }}</strong>
         }
         <span class="muted">· {{ c.createdAt | appDate: 'datetime' }}</span>
       </div>

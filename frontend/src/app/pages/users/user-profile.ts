@@ -6,7 +6,7 @@ import { errorKey } from '../../core/api-error';
 import { ActivityItem, CommunityPost, ProfileComment, ProfileReview, PublicProfile } from '../../core/models';
 import { TranslatedTitleStrategy } from '../../core/title.strategy';
 import { Icon } from '../../shared/icons';
-import { AppDatePipe, CityPipe, NumPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, NumPipe, PersonPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { PostCard } from '../../shared/post-card';
 import { Stars } from '../../shared/stars';
@@ -32,7 +32,7 @@ function append<T>(list: T[], more: T[], id: (x: T) => string): T[] {
 /** Public profile (/users/:id?tab=): header with badges and stats, then tabs for the activity timeline, posts, comments and reviews. */
 @Component({
   selector: 'app-user-profile',
-  imports: [RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, NumPipe, PluralPipe, PostCard, Stars, TranslateOrPipe],
+  imports: [RouterLink, TranslatePipe, Icon, AppDatePipe, CityPipe, NumPipe, PluralPipe, PostCard, Stars, TranslateOrPipe, PersonPipe],
   templateUrl: './user-profile.html',
   styleUrl: './user-profile.scss',
 })
@@ -43,6 +43,8 @@ export class UserProfilePage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly titles = inject(TitleStrategy) as TranslatedTitleStrategy;
+  /** The page title shows the same name as the page ("Traveller", translated, for an account without a name). */
+  private readonly person = new PersonPipe();
   protected readonly tabs = TABS;
   protected readonly icons = ACTIVITY_ICONS;
 
@@ -80,7 +82,7 @@ export class UserProfilePage {
     try {
       const p = await this.api.userProfile(id);
       this.profile.set(p);
-      this.titles.setDynamicTitle(() => p.user.name);
+      this.titles.setDynamicTitle(() => this.person.transform(p.user.name));
     } catch (err) {
       this.profile.set(null);
       this.error.set(errorKey(err));

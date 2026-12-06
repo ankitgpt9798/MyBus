@@ -79,6 +79,16 @@ export class DurationPipe implements PipeTransform {
   }
 }
 
+/** A member's public name; an account without a name is shown as a translated "Traveller" (COMMON.TRAVELLER). */
+@Pipe({ name: 'person', pure: false })
+export class PersonPipe implements PipeTransform {
+  private readonly translate = inject(TranslateService);
+
+  transform(name: string | null | undefined): string {
+    return name?.trim() || this.translate.instant('COMMON.TRAVELLER');
+  }
+}
+
 /** City names are translated via CITY.<name>; unknown cities are shown as stored. */
 @Pipe({ name: 'city', pure: false })
 export class CityPipe implements PipeTransform {

@@ -121,7 +121,7 @@
             @for (t of d.trustedReviewers; track t.id) {
               <li class="trusted-chip">
                 <app-icon name="shield" [size]="16" />
-                <a [routerLink]="['/users', t.id]"><strong>{{ t.name }}</strong></a>
+                <a [routerLink]="['/users', t.id]"><strong>{{ t.name | person }}</strong></a>
                 <span class="muted small">{{ 'REVIEWS.COUNT' | plural: t.reviews : { count: (t.reviews | num) } }} · {{ 'REVIEWS.TRUSTED_HELPFUL' | plural: t.helpful : { count: (t.helpful | num) } }}</span>
               </li>
             }
@@ -153,7 +153,7 @@
             <li class="review" [attr.data-id]="r.id">
               <div class="review-head">
                 <app-stars [value]="r.rating" />
-                <a class="author" [routerLink]="['/users', r.author.id]"><strong>{{ r.author.name }}</strong></a>
+                <a class="author" [routerLink]="['/users', r.author.id]"><strong>{{ r.author.name | person }}</strong></a>
                 @if (r.author.isTrustedReviewer) {
                   <span class="badge badge-success trusted"><app-icon name="shield" [size]="12" /> {{ 'REVIEWS.TRUSTED_BADGE' | translate }}</span>
                 }

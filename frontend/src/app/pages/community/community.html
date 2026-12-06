@@ -7,7 +7,7 @@
         <p class="people small muted">
           <span class="stack" aria-hidden="true">
             @for (c of contributors().slice(0, 4); track c.id) {
-              <span class="cm-avatar sm">{{ c.name.charAt(0) }}</span>
+              <span class="cm-avatar sm">{{ (c.name | person).charAt(0) }}</span>
             }
           </span>
           {{ 'COMMUNITY.ACTIVE_MEMBERS' | plural: activeMembers() : { count: (activeMembers() | num) } }}
@@ -170,7 +170,7 @@
                 <span class="rank" aria-hidden="true">{{ i + 1 }}</span>
                 <div class="trend-main">
                   <a class="cm-link trend-title" [routerLink]="['/community/posts', t.id]" [attr.lang]="t.language">{{ t.title }}</a>
-                  <span class="small muted">{{ t.author.name }}</span>
+                  <span class="small muted">{{ t.author.name | person }}</span>
                   <span class="trend-stats small muted">
                     <span class="cm-stat"><app-icon name="heart" [size]="13" /> {{ 'COMMUNITY.LIKES' | plural: t.likeCount : { count: (t.likeCount | num) } }}</span>
                     <span class="cm-stat"><app-icon name="comment" [size]="13" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: t.commentCount : { count: (t.commentCount | num) } }}</span>
@@ -189,9 +189,9 @@
           <ol class="cb-list">
             @for (c of contributors(); track c.id) {
               <li class="cb">
-                <a class="cm-avatar" [routerLink]="['/users', c.id]" tabindex="-1" aria-hidden="true">{{ c.name.charAt(0) }}</a>
+                <a class="cm-avatar" [routerLink]="['/users', c.id]" tabindex="-1" aria-hidden="true">{{ (c.name | person).charAt(0) }}</a>
                 <div class="cb-main">
-                  <a class="cm-link cb-name" [routerLink]="['/users', c.id]">{{ c.name }}</a>
+                  <a class="cm-link cb-name" [routerLink]="['/users', c.id]">{{ c.name | person }}</a>
                   <span class="small muted">
                     {{ 'COMMUNITY.POSTS_COUNT' | plural: c.posts : { count: (c.posts | num) } }} ·
                     {{ 'COMMUNITY.COMMENTS_COUNT' | plural: c.comments : { count: (c.comments | num) } }}

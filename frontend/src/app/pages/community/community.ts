@@ -6,7 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { errorKey } from '../../core/api-error';
 import { Board, BoardInfo, CommunityPost, Contributor, PostSort } from '../../core/models';
 import { Icon } from '../../shared/icons';
-import { CityPipe, NumPipe } from '../../shared/pipes';
+import { CityPipe, NumPipe, PersonPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { BOARD_ICONS, PostCard } from '../../shared/post-card';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
@@ -18,7 +18,7 @@ const PAGE_SIZE = 10;
 /** Community home: intro and call to action, discussion boards, a feed filtered by board, route or destination (?board&routeId&city&sort), and highlights. */
 @Component({
   selector: 'app-community',
-  imports: [RouterLink, TranslatePipe, Icon, CityPipe, NumPipe, PluralPipe, PostCard, TranslateOrPipe],
+  imports: [RouterLink, TranslatePipe, Icon, CityPipe, NumPipe, PluralPipe, PostCard, TranslateOrPipe, PersonPipe],
   templateUrl: './community.html',
   styleUrl: './community.scss',
 })

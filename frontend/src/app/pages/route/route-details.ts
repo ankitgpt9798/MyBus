@@ -10,7 +10,7 @@ import { RatingSummary, ReportReason, ReviewSort, RouteDetails, RouteReview, Sta
 import { ToastService } from '../../core/toast.service';
 import { Dialog } from '../../shared/dialog';
 import { Icon } from '../../shared/icons';
-import { AppDatePipe, CityPipe, DurationPipe, InrPipe, NumPipe, StopPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, DurationPipe, InrPipe, NumPipe, PersonPipe, StopPipe } from '../../shared/pipes';
 import { ShareBar } from '../../shared/share-bar';
 import { Stars } from '../../shared/stars';
 import { PluralPipe } from '../../shared/plural.pipe';
@@ -26,7 +26,7 @@ const STARS: StarKey[] = ['5', '4', '3', '2', '1'];
 /** Route details: stops, operators, next departures, the rating summary and genuine travellers' reviews (R6). */
 @Component({
   selector: 'app-route-details',
-  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, Icon, Stars, Dialog, ShareBar, AppDatePipe, CityPipe, StopPipe, DurationPipe, InrPipe, NumPipe, TranslateOrPipe, PluralPipe],
+  imports: [RouterLink, ReactiveFormsModule, TranslatePipe, Icon, Stars, Dialog, ShareBar, AppDatePipe, CityPipe, StopPipe, DurationPipe, InrPipe, NumPipe, TranslateOrPipe, PluralPipe, PersonPipe],
   templateUrl: './route-details.html',
   styleUrl: './route-details.scss',
 })

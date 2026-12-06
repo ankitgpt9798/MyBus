@@ -70,10 +70,13 @@ export async function reviewerStats(userIds: Id[]): Promise<Map<string, Reviewer
   return map;
 }
 
-/** Public display name: first name + last initial ("Priya Sharma" → "Priya S."). Never the email. */
+/**
+ * Public display name: first name + last initial ("Priya Sharma" → "Priya S."). Never the email. Empty when the
+ * account has no name: the app shows a translated "Traveller" instead.
+ */
 export function displayName(name: string | undefined | null): string {
   const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return 'Traveller';
+  if (!parts.length) return '';
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.` : parts[0];
 }
 
