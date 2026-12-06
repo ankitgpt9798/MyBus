@@ -1342,6 +1342,7 @@
       "other": "{{count}} suggested routes"
     },
     "PROVIDER_LIVE": "Bus travel times with live traffic.",
+    "PROVIDER_TYPICAL": "Bus travel times with the typical traffic for {{time}}.",
     "PROVIDER_FALLBACK": "Estimated car travel times without traffic: a bus usually takes longer.",
     "FASTEST": "Fastest route",
     "ALTERNATIVE": "Alternative {{n}}",
@@ -1351,7 +1352,12 @@
       "one": "+{{count}} min traffic delay",
       "other": "+{{count}} min traffic delay"
     },
+    "TRAFFIC_DELAY_TYPICAL": {
+      "one": "+{{count}} min in typical traffic",
+      "other": "+{{count}} min in typical traffic"
+    },
     "NO_DELAY": "No traffic delays",
+    "NO_DELAY_TYPICAL": "No delay in typical traffic",
     "EMPTY_TITLE": "Where are you going?",
     "EMPTY_TEXT": "Pick a start and a destination to see suggested routes with travel times.",
     "MAP_LABEL": "Route map",
@@ -1386,10 +1392,19 @@
       "moderate": "Moderate traffic",
       "heavy": "Heavy traffic"
     },
+    "CONGESTION_TYPICAL": {
+      "low": "Usually light traffic",
+      "moderate": "Usually moderate traffic",
+      "heavy": "Usually heavy traffic"
+    },
     "FASTER_AVAILABLE": "Faster route available",
     "SAVES": {
       "one": "{{route}} saves {{count}} min with current traffic",
       "other": "{{route}} saves {{count}} min with current traffic"
+    },
+    "SAVES_TYPICAL": {
+      "one": "{{route}} saves {{count}} min with typical traffic",
+      "other": "{{route}} saves {{count}} min with typical traffic"
     },
     "SWITCH": "Switch",
     "DISMISS": "Dismiss",
@@ -1404,6 +1419,7 @@
     "REFRESH_NOW": "Refresh now",
     "REFRESHING": "Refreshing…",
     "LIVE_UPDATES_UNAVAILABLE": "Live updates unavailable",
+    "NO_UPDATES_LATER": "Live updates are only for leaving now.",
     "UPDATE_SLOWER": {
       "one": "Traffic update: your route is now {{count}} min slower",
       "other": "Traffic update: your route is now {{count}} min slower"

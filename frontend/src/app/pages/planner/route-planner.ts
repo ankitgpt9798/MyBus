@@ -127,6 +127,8 @@ export class RoutePlannerPage {
   protected readonly liveTraffic = computed(() => this.result()?.liveTraffic ?? this.status()?.liveTraffic ?? true);
   protected readonly tiles = computed(() => (this.tilesFallback() ? 'osm' : (this.status()?.tiles ?? null)));
   private readonly refreshMs = computed(() => this.status()?.refreshMs ?? DEFAULT_REFRESH_MS);
+  /** A plan for a later departure: times use the typical traffic for then, and there are no live updates. */
+  protected readonly later = computed(() => !!this.result()?.departAt);
   /** Id of the quickest suggested route (labelled "Fastest"); the others are numbered alternatives. */
   protected readonly fastestId = computed(() => {
     const routes = this.result()?.routes ?? [];
@@ -345,7 +347,8 @@ export class RoutePlannerPage {
       this.dismissed.set(null);
       this.fitKey.update((k) => k + 1);
       this.lastUpdated.set(res.fetchedAt);
-      if (res.liveTraffic) this.startUpdates();
+      // Live updates are for leaving now; a later departure already uses the typical traffic for that time.
+      if (res.liveTraffic && !res.departAt) this.startUpdates();
       // The URL update is a navigation, which resets the page title; the plan's title is set after it.
       void this.router
         .navigate([], {
@@ -419,8 +422,6 @@ export class RoutePlannerPage {
       }
     }
     this.refreshing.set(true);
-    // A "leave later" time that has passed would be refused (400): keep refreshing for "now" instead.
-    if (this.lastBody.departAt && Date.parse(this.lastBody.departAt) <= Date.now()) this.lastBody = { ...this.lastBody, departAt: undefined };
     const body = this.lastBody;
     try {
       const next = await this.api.planRoutes(body);

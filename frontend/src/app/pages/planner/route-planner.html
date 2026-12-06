@@ -88,9 +88,17 @@
           <h2 class="sub-title" id="routes-title">{{ 'PLANNER.SUGGESTED' | plural: r.routes.length : { count: r.routes.length } }}</h2>
           <button type="button" class="btn btn-outline btn-sm save-route" (click)="openSave()"><app-icon name="star" [size]="14" /> {{ 'PLANNER.SAVE_ROUTE' | translate }}</button>
         </div>
-        <p class="small muted provider-note">{{ (r.liveTraffic ? 'PLANNER.PROVIDER_LIVE' : 'PLANNER.PROVIDER_FALLBACK') | translate }}</p>
+        <p class="small muted provider-note">
+          @if (!r.liveTraffic) {
+            {{ 'PLANNER.PROVIDER_FALLBACK' | translate }}
+          } @else if (r.departAt) {
+            {{ 'PLANNER.PROVIDER_TYPICAL' | translate: { time: (r.departAt | appDate: 'datetime') } }}
+          } @else {
+            {{ 'PLANNER.PROVIDER_LIVE' | translate }}
+          }
+        </p>
 
-        @if (r.liveTraffic) {
+        @if (r.liveTraffic && !r.departAt) {
           <div class="live-row small" [attr.data-updates]="updates()">
             <span class="live-dot" [class.on]="updates() === 'live'" aria-hidden="true"></span>
             <span class="last-updated">{{ 'PLANNER.LAST_UPDATED' | translate: { time: (lastUpdated() | appDate: 'time') } }}</span>
@@ -99,6 +107,8 @@
               {{ (refreshing() ? 'PLANNER.REFRESHING' : 'PLANNER.REFRESH_NOW') | translate }}
             </button>
           </div>
+        } @else if (r.liveTraffic) {
+          <p class="small muted live-unavailable later-note">{{ 'PLANNER.NO_UPDATES_LATER' | translate }}</p>
         } @else {
           <p class="small muted live-unavailable">{{ 'PLANNER.LIVE_UPDATES_UNAVAILABLE' | translate }}</p>
         }
@@ -113,7 +123,7 @@
             <app-icon name="trending" [size]="18" />
             <div class="sg-text">
               <strong>{{ 'PLANNER.FASTER_AVAILABLE' | translate }}</strong>
-              <span>{{ 'PLANNER.SAVES' | plural: minutes(s.savingS) : { count: minutes(s.savingS), route: titleFor(s.route) } }}</span>
+              <span>{{ (later() ? 'PLANNER.SAVES_TYPICAL' : 'PLANNER.SAVES') | plural: minutes(s.savingS) : { count: minutes(s.savingS), route: titleFor(s.route) } }}</span>
             </div>
             <div class="sg-actions">
               <button type="button" class="btn btn-primary btn-sm switch-route" (click)="switchTo(s.route.id)">{{ 'PLANNER.SWITCH' | translate }}</button>
@@ -136,7 +146,7 @@
                     @let title = routeTitle(rt);
                     <span class="rc-title">{{ title.key | translate: { n: title.n } }}</span>
                     @if (rt.summary.congestion; as cg) {
-                      <span [class]="'congestion rc-congestion ' + cg">{{ 'PLANNER.CONGESTION.' + cg | translate }}</span>
+                      <span [class]="'congestion rc-congestion ' + cg">{{ (later() ? 'PLANNER.CONGESTION_TYPICAL.' : 'PLANNER.CONGESTION.') + cg | translate }}</span>
                     }
                     <strong class="rc-time">{{ minutes(rt.summary.travelTimeS) | duration }}</strong>
                   </span>
@@ -147,14 +157,16 @@
                   @if (r.liveTraffic) {
                     <span class="rc-traffic small" [class.delayed]="rt.summary.trafficDelayS >= 60">
                       @if (rt.summary.trafficDelayS >= 60) {
-                        {{ 'PLANNER.TRAFFIC_DELAY' | plural: minutes(rt.summary.trafficDelayS) : { count: minutes(rt.summary.trafficDelayS) } }}
+                        {{ (later() ? 'PLANNER.TRAFFIC_DELAY_TYPICAL' : 'PLANNER.TRAFFIC_DELAY') | plural: minutes(rt.summary.trafficDelayS) : { count: minutes(rt.summary.trafficDelayS) } }}
                       } @else {
-                        {{ 'PLANNER.NO_DELAY' | translate }}
+                        {{ (later() ? 'PLANNER.NO_DELAY_TYPICAL' : 'PLANNER.NO_DELAY') | translate }}
                       }
                     </span>
                     <span class="rc-details small muted">
-                      <span class="rc-notraffic">{{ 'PLANNER.WITHOUT_TRAFFIC' | translate: { time: (minutes(rt.summary.noTrafficTimeS) | duration) } }}</span> ·
-                      <span class="rc-length">{{ 'PLANNER.IN_TRAFFIC' | translate: { km: (km(rt.summary.trafficLengthM) | num) } }}</span>
+                      <span class="rc-notraffic">{{ 'PLANNER.WITHOUT_TRAFFIC' | translate: { time: (minutes(rt.summary.noTrafficTimeS) | duration) } }}</span>
+                      @if (!later()) {
+                        · <span class="rc-length">{{ 'PLANNER.IN_TRAFFIC' | translate: { km: (km(rt.summary.trafficLengthM) | num) } }}</span>
+                      }
                     </span>
                   }
                 </button>
@@ -176,7 +188,7 @@
             }
           </ul>
         } @else {
-          <app-compare-table role="tabpanel" [routes]="r.routes" [selectedId]="selectedId()" [live]="r.liveTraffic" [title]="titleFor" (selected)="selectedId.set($event)" />
+          <app-compare-table role="tabpanel" [routes]="r.routes" [selectedId]="selectedId()" [live]="r.liveTraffic" [typical]="later()" [title]="titleFor" (selected)="selectedId.set($event)" />
         }
       </section>
     } @else if (planning()) {

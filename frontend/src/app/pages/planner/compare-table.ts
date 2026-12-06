@@ -80,7 +80,7 @@ const trafficImpact = (r: PlannedRoute) => r.summary.trafficDelayS * 1000 + (r.s
                     @case ('delay') { {{ 'PLANNER.MIN' | translate: { n: minutes(r.summary.trafficDelayS) } }} }
                     @case ('congested') { {{ r.summary.congestedPct ?? 0 | num }}% }
                     @case ('congestion') {
-                      <span [class]="'congestion ' + (r.summary.congestion ?? 'low')">{{ 'PLANNER.CONGESTION.' + (r.summary.congestion ?? 'low') | translate }}</span>
+                      <span [class]="'congestion ' + (r.summary.congestion ?? 'low')">{{ (typical() ? 'PLANNER.CONGESTION_TYPICAL.' : 'PLANNER.CONGESTION.') + (r.summary.congestion ?? 'low') | translate }}</span>
                     }
                     @case ('arrival') { {{ r.summary.arrivalTime | appDate: (sameDay(r.summary.departureTime, r.summary.arrivalTime) ? 'time' : 'datetime') }} }
                     @case ('incidents') { {{ r.summary.incidents ?? 0 | num }} }
@@ -113,6 +113,8 @@ export class CompareTable {
   readonly routes = input.required<PlannedRoute[]>();
   readonly selectedId = input<string | null>(null);
   readonly live = input(false);
+  /** A later departure: congestion is the typical traffic for then. */
+  readonly typical = input(false);
   /** Route title ("Fastest route" / "Alternative n"), provided by the planner. */
   readonly title = input.required<(r: PlannedRoute) => string>();
   readonly selected = output<string>();
