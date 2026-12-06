@@ -5,8 +5,16 @@
         <span class="success-icon"><app-icon name="check" [size]="28" /></span>
         <div>
           <h1>{{ 'BOOKING.CONFIRMED_TITLE' | translate }}</h1>
-          <p>{{ 'BOOKING.CONFIRMED_TEXT' | translate: { email: b.contact.email } }}</p>
+          <p>{{ (verified() ? 'BOOKING.CONFIRMED_TEXT' : 'BOOKING.CONFIRMED_TEXT_NO_EMAIL') | translate: { email: accountEmail() } }}</p>
         </div>
+      </div>
+    }
+    @if (!verified() && (b.status === 'confirmed' || b.status === 'completed')) {
+      <div class="alert alert-info verify-email-note no-print" role="status">
+        <span>{{ 'BOOKING.VERIFY_FOR_EMAIL' | translate: { email: accountEmail() } }}</span>
+        <button type="button" class="btn btn-sm btn-outline" [disabled]="resending() || resent()" (click)="resend()">
+          {{ (resent() ? 'VERIFY.RESENT_SHORT' : 'VERIFY.RESEND') | translate }}
+        </button>
       </div>
     }
     @if (b.status === 'pending') {

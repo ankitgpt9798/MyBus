@@ -87,7 +87,7 @@ export async function processReminders(now = new Date()): Promise<number> {
       b.user,
       'journey_reminder',
       { ...bookingParams(b), reminderKind: latest.kind },
-      { bookingId: b._id, pnr: b.pnr, emailTo: b.contact?.email, dedupeKey: `reminder:${b._id}:${latest.kind}:${latest.dueAt.toISOString()}` },
+      { bookingId: b._id, pnr: b.pnr, dedupeKey: `reminder:${b._id}:${latest.kind}:${latest.dueAt.toISOString()}` },
     );
     await markReminder(b._id, latest, 'sent');
     sent++;

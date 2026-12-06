@@ -16,7 +16,13 @@ export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 /** Notifications created after this are dispatched by notify() itself, so startup resume leaves them alone. */
 const STARTED_AT = new Date();
 
-type SkipReason = 'no_subscription' | 'undeliverable_address';
+type SkipReason = 'no_subscription' | 'undeliverable_address' | 'email_not_verified';
+
+/**
+ * Email goes only to an address the user has verified: their own account address, once it is verified. (Only the
+ * verification email itself is sent to an unverified address.) Nobody can make the site email someone else.
+ */
+const emailAllowed = (user: UserDoc, to: string) => !!user.emailVerified && to.trim().toLowerCase() === user.email.trim().toLowerCase();
 type SendResult = { status: 'sent'; transport: string } | { status: 'skipped'; skipReason: SkipReason };
 type Sender = (n: NotificationDoc, user: UserDoc) => Promise<SendResult>;
 
@@ -25,6 +31,8 @@ const SENDERS: Record<Channel, Sender> = {
   in_app: async () => ({ status: 'sent', transport: 'inbox' }),
   email: async (n, user) => {
     const to = n.emailTo || user.email;
+    // Checked again at send time, also for notifications queued before this rule existed.
+    if (!emailAllowed(user, to)) return { status: 'skipped', skipReason: 'email_not_verified' };
     // Reserved demo addresses (@mybus.local, example.com, ...) are never sent, and so never retried either.
     if (isUndeliverableAddress(to)) return { status: 'skipped', skipReason: 'undeliverable_address' };
     const { email } = renderNotification(n.type, n.language, (n.params ?? {}) as NotificationParams, user.name);
@@ -50,7 +58,6 @@ export const CRITICAL_TYPES: readonly NotificationType[] = ['booking_confirmed',
 export interface NotifyOptions {
   bookingId?: Types.ObjectId | string;
   pnr?: string | null;
-  emailTo?: string | null;
   /** Idempotency key: if a notification with this key exists, nothing is created (returns null). */
   dedupeKey?: string;
   /** Caller runs dispatch() itself (batched sends); otherwise delivery starts in the background. */
@@ -76,7 +83,9 @@ export async function notify(
 
   const promoOptOut = type === 'promotion' && !prefs.promotional;
   const inAppOn = CRITICAL_TYPES.includes(type) || prefs.inApp !== false;
-  const emailTo = opts.emailTo || user.email;
+  // The account's own address; a booking's contact email is shown on the ticket but never emailed.
+  const emailTo = user.email;
+  const emailSkip: SkipReason | undefined = !emailAllowed(user, emailTo) ? 'email_not_verified' : isUndeliverableAddress(emailTo) ? 'undeliverable_address' : undefined;
   const delivery = (channel: Channel, enabled: boolean, missing?: SkipReason) => {
     if (promoOptOut) return { channel, status: 'skipped', skipReason: 'promotions_opt_out' };
     if (!enabled) return { channel, status: 'skipped', skipReason: 'preference_off' };
@@ -106,7 +115,7 @@ export async function notify(
       dedupeKey: opts.dedupeKey,
       deliveries: [
         delivery('in_app', inAppOn),
-        delivery('email', prefs.email !== false, isUndeliverableAddress(emailTo) ? 'undeliverable_address' : undefined),
+        delivery('email', prefs.email !== false, emailSkip),
         delivery('push', prefs.push !== false, hasPush ? undefined : 'no_subscription'),
       ],
     });

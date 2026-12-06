@@ -49,6 +49,8 @@
 .refund { color: var(--color-success); }
 .pending-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1rem; }
 .cancel-info, .completed-note { margin-top: 0.5rem; }
+.verify-email-note { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin-bottom: 1rem;
+  span { flex: 1 1 16rem; } }
 .kv { margin-bottom: 1rem; }
 .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
 .cancel-panel { margin-top: 1rem; border-color: var(--color-danger); }

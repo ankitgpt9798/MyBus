@@ -9,7 +9,7 @@ export function registerNotificationListeners(): void {
   appEvents.on('booking.confirmed', async ({ bookingId }) => {
     const b = await Booking.findById(bookingId).lean<BookingAttrs & { _id: unknown }>();
     if (!b) return;
-    await notify(b.user, 'booking_confirmed', bookingParams(b), { bookingId, pnr: b.pnr, emailTo: b.contact?.email });
+    await notify(b.user, 'booking_confirmed', bookingParams(b), { bookingId, pnr: b.pnr });
     await scheduleReminders(bookingId);
   });
 
@@ -27,7 +27,7 @@ export function registerNotificationListeners(): void {
         paid: b.payment?.status !== 'unpaid',
         tripCancelled: b.cancellation?.reason === 'trip_cancelled',
       },
-      { bookingId, pnr: b.pnr, emailTo: b.contact?.email },
+      { bookingId, pnr: b.pnr },
     );
   });
 
@@ -47,7 +47,7 @@ export function registerNotificationListeners(): void {
           ...(depMoved && { oldDepartureTime: new Date(oldDepartureTime).toISOString() }),
           oldArrivalTime: new Date(oldArrivalTime).toISOString(),
         },
-        { bookingId: String(b._id), pnr: b.pnr, emailTo: b.contact?.email },
+        { bookingId: String(b._id), pnr: b.pnr },
       );
     }
   });

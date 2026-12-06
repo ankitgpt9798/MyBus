@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/api-error';
+import { AuthService } from '../../core/auth.service';
 import { Booking } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icons';
@@ -25,7 +26,13 @@ export class BookingDetailPage {
 
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthService);
 
+  /** Booking emails go only to the account's own address, once it is verified. */
+  protected readonly verified = computed(() => !!this.auth.user()?.emailVerified);
+  protected readonly accountEmail = computed(() => this.auth.user()?.email ?? '');
+  protected readonly resending = signal(false);
+  protected readonly resent = signal(false);
   protected readonly booking = signal<Booking | null>(null);
   protected readonly canReview = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -80,5 +87,18 @@ export class BookingDetailPage {
 
   protected print(): void {
     window.print();
+  }
+
+  protected async resend(): Promise<void> {
+    this.resending.set(true);
+    try {
+      await this.auth.resendVerification();
+      this.resent.set(true);
+      this.toast.success('VERIFY.RESENT');
+    } catch (err) {
+      this.toast.error(errorKey(err));
+    } finally {
+      this.resending.set(false);
+    }
   }
 }
