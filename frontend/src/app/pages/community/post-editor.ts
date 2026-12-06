@@ -127,6 +127,8 @@ export class PostEditorPage {
     try {
       const { post } = await this.api.communityPost(id);
       if (!post.mine) return this.blocked.set('ERRORS.COMMUNITY_NOT_AUTHOR');
+      // A removed post is final (the server refuses the edit); a hidden one can still be fixed while it is reviewed.
+      if (post.status === 'removed') return this.blocked.set('ERRORS.COMMUNITY_POST_REMOVED');
       this.form.reset({ board: post.board, title: post.title, body: post.body, routeId: post.route?.id ?? '', city: post.city ?? '' });
       this.photos.set(post.photos.map((ph) => ({ key: `e${this.nextKey++}`, preview: ph.url, alt: ph.alt, file: ph.id })));
     } catch (err) {
@@ -220,7 +222,9 @@ export class PostEditorPage {
       this.toast.success(this.editing() ? 'COMMUNITY.POST_UPDATED' : 'COMMUNITY.POST_PUBLISHED');
       await this.router.navigate(['/community/posts', post.id]);
     } catch (err) {
-      if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
+      // Removed by a moderator while being edited: the editor is blocked as when it is opened.
+      if (errorKey(err) === 'ERRORS.COMMUNITY_POST_REMOVED') this.blocked.set('ERRORS.COMMUNITY_POST_REMOVED');
+      else if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
     } finally {
       this.saving.set(false);
     }
