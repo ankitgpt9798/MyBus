@@ -19,12 +19,16 @@ import { PluralPipe } from '../../shared/plural.pipe';
 export const REVIEW_MIN = 30;
 export const REVIEW_MAX = 1000;
 
-/** Length after trimming, as the server counts it. */
-const trimmedLength =
+/** Length as the server counts it for the minimum: trimmed, every run of spaces and line breaks counts once. */
+const reviewLength = (value: unknown) => String(value ?? '').trim().replace(/\s+/g, ' ').length;
+/** Filler like "aaaa…" or ". . . .": without its spaces the text is one character repeated (refused by the server too). */
+const isRepetitive = (value: unknown) => /^(.)\1*$/su.test(String(value ?? '').replace(/\s+/g, ''));
+
+const reviewText =
   (min: number) =>
   (c: AbstractControl): ValidationErrors | null => {
-    const len = String(c.value ?? '').trim().replace(/\s+\n/g, '\n').length;
-    return len < min ? { minlength: { requiredLength: min } } : null;
+    if (reviewLength(c.value) < min) return { minlength: { requiredLength: min } };
+    return isRepetitive(c.value) ? { repetitive: true } : null;
   };
 
 /** Write (/reviews/new?booking=…) or edit (/reviews/:id/edit, within 24 h) a route review. */
@@ -50,11 +54,11 @@ export class ReviewFormPage {
 
   protected readonly form = inject(FormBuilder).group({
     rating: [null as number | null, Validators.required],
-    text: ['', [Validators.required, trimmedLength(REVIEW_MIN), Validators.maxLength(REVIEW_MAX)]],
+    text: ['', [Validators.required, reviewText(REVIEW_MIN), Validators.maxLength(REVIEW_MAX)]],
   });
   private readonly textValue = toSignal(this.form.controls.text.valueChanges, { initialValue: '' });
   private readonly ratingValue = toSignal(this.form.controls.rating.valueChanges, { initialValue: null });
-  protected readonly length = computed(() => String(this.textValue() ?? '').trim().replace(/\s+\n/g, '\n').length);
+  protected readonly length = computed(() => reviewLength(this.textValue()));
   protected readonly hover = signal<number | null>(null);
   protected readonly shownRating = computed(() => this.hover() ?? this.ratingValue() ?? 0);
 

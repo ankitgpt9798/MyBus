@@ -12,6 +12,7 @@ import {
   REVIEW_MIN_LENGTH,
   REVIEW_SORTS,
   guidelineViolation,
+  isRepetitive,
 } from '../services/review.rules';
 import { publicReview, recomputeRouteRating, reviewerStats, routeSummary, trustedReviewersOfRoute } from '../services/review.service';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
@@ -29,10 +30,15 @@ function checkContent(body: Record<string, unknown>, partial: boolean): { rating
   // A field sent in a PATCH must have a value (null / "" would bypass the limits); text is normalised before it is measured.
   const has = (k: string) => !partial || body[k] !== undefined;
   const text = typeof body.text === 'string' ? body.text.trim().replace(/\s+\n/g, '\n') : body.text;
-  validate({ ...body, text }, {
+  // The minimum is measured with every run of spaces counted once (reviewLength), the maximum on the text as stored.
+  validate({ ...body, text: typeof text === 'string' ? text.replace(/\s+/g, ' ') : text }, {
     rating: { type: 'number', required: has('rating'), min: 1, max: 5 },
-    text: { type: 'string', required: has('text'), min: REVIEW_MIN_LENGTH, max: REVIEW_MAX_LENGTH },
+    text: { type: 'string', required: has('text'), min: REVIEW_MIN_LENGTH },
   });
+  if (typeof text === 'string' && text.length > REVIEW_MAX_LENGTH) {
+    throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'text', rule: 'maxlength', params: { max: REVIEW_MAX_LENGTH } }]);
+  }
+  if (typeof text === 'string' && isRepetitive(text)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'text', rule: 'repetitive' }]);
   const out: { rating?: number; text?: string } = {};
   if (body.rating !== undefined) {
     const rating = Number(body.rating);

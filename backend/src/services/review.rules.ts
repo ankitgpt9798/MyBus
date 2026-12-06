@@ -1,6 +1,11 @@
 /** Review limits and content guidelines (R6). */
+/** Counted with every run of spaces and line breaks as one character (as the form's counter shows it). */
 export const REVIEW_MIN_LENGTH = 30;
 export const REVIEW_MAX_LENGTH = 1000;
+
+/** Filler, not a review: without its spaces the text is one character repeated ("aaaa…", ". . . ."). */
+export const isRepetitive = (text: string) => /^(.)\1*$/su.test(text.replace(/\s+/g, ''));
+
 /** Authors can change rating and text for 24 hours; after that the review (and its rating) is locked. */
 export const REVIEW_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Distinct reports after which a review is hidden automatically until an admin looks at it. */

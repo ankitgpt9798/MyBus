@@ -682,7 +682,8 @@
     "GUIDELINE_EMAIL": "Email addresses are not allowed.",
     "GUIDELINE_PHONE": "Phone numbers are not allowed.",
     "GUIDELINE_BANNED": "Please remove abusive words.",
-    "INTEGER": "Enter a whole number."
+    "INTEGER": "Enter a whole number.",
+    "REPETITIVE": "Write about your trip in your own words, not one character repeated."
   },
   "ERRORS": {
     "GENERIC": "Something went wrong. Please try again.",

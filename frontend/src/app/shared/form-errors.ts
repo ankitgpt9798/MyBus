@@ -29,6 +29,8 @@ function toControlError(e: ServerFieldError, code: string): ValidationErrors {
       return e.field.endsWith('phone') ? { phone: true } : { pattern: true };
     case 'ladiesOnly':
       return { ladiesonly: true };
+    case 'repetitive':
+      return { repetitive: true };
     default:
       return { invalid: true };
   }
