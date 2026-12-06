@@ -357,6 +357,7 @@ export async function myBookings(req: Request, res: Response) {
   const filter: Record<string, unknown> = { user: userId, status: { $in: statuses } };
   // Seats replaced by a newer hold on the same trip are housekeeping, not something the user cancelled.
   if (tab === 'cancelled') filter['cancellation.reason'] = { $ne: 'replaced' };
-  const bookings = await Booking.find(filter).sort({ 'journey.departureTime': sort }).limit(100).lean<BookingDoc[]>();
+  // Ties broken by id, in the same order as GET /reviews/eligible.
+  const bookings = await Booking.find(filter).sort({ 'journey.departureTime': sort, _id: sort }).limit(100).lean<BookingDoc[]>();
   res.json({ bookings: bookings.map(publicBooking) });
 }

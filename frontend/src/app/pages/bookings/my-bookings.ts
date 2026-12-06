@@ -157,10 +157,10 @@ export class MyBookingsPage {
     this.loading.set(true);
     this.error.set(null);
     try {
-      const [list, reviews] = await Promise.all([
-        this.api.myBookings(tab),
-        tab === 'completed' ? this.api.eligibleReviews().catch(() => ({ eligible: [], reviews: [] })) : null,
-      ]);
+      const list = await this.api.myBookings(tab);
+      // The Rate buttons: eligibility of exactly the completed journeys shown here.
+      const shown = list.bookings.filter((b) => b.status === 'completed').map((b) => b.id);
+      const reviews = shown.length ? await this.api.eligibleReviews(shown).catch(() => ({ eligible: [], reviews: [] })) : null;
       this.bookings.set(list.bookings);
       this.eligible.set(reviews?.eligible ?? []);
       this.myReviews.set(reviews?.reviews ?? []);

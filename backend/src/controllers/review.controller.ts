@@ -180,12 +180,23 @@ export async function toggleHelpful(req: Request, res: Response) {
   });
 }
 
-/** GET /reviews/eligible: completed journeys not reviewed yet, plus the user's reviews and time left to edit. */
+const ELIGIBLE_MAX = 100;
+
+/**
+ * GET /reviews/eligible?bookings=<id,id,…>: completed journeys not reviewed yet, plus the user's reviews and time left
+ * to edit. With `bookings` (at most 100 ids, e.g. the journeys a page shows) exactly those of the user's completed
+ * bookings are checked; without it, the 100 most recent.
+ */
 export async function eligible(req: Request, res: Response) {
   const userId = req.user!._id;
+  const wanted = typeof req.query.bookings === 'string' && req.query.bookings ? req.query.bookings.split(',') : null;
+  if (wanted && (wanted.length > ELIGIBLE_MAX || !wanted.every(isObjectId))) {
+    throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'bookings', rule: 'invalid' }]);
+  }
   await completeArrivedBookings(new Date(), { user: userId });
+  const completedOf = { user: userId, status: 'completed' as const, ...(wanted && { _id: { $in: wanted } }) };
   const [completed, mine] = await Promise.all([
-    Booking.find({ user: userId, status: 'completed' }).sort({ 'journey.departureTime': -1 }).limit(100).lean(),
+    Booking.find(completedOf).sort({ 'journey.departureTime': -1, _id: -1 }).limit(ELIGIBLE_MAX).lean(),
     Review.find({ user: userId }).sort({ createdAt: -1 }).populate('route', 'from to').lean(),
   ]);
   // The journey date of each review (shown on its edit page).

@@ -202,8 +202,9 @@ export class ApiService {
   routeReviews(routeId: string, sort: ReviewSort = 'recent', page = 1, limit = 10) {
     return this.get<RouteReviewsResponse>(`/routes/${routeId}/reviews`, { sort, page, limit });
   }
-  eligibleReviews() {
-    return this.get<{ eligible: EligibleJourney[]; reviews: MyReview[] }>('/reviews/eligible');
+  /** `bookingIds`: check exactly these bookings (the ones a page shows) instead of the 100 most recent. */
+  eligibleReviews(bookingIds?: string[]) {
+    return this.get<{ eligible: EligibleJourney[]; reviews: MyReview[] }>('/reviews/eligible', bookingIds?.length ? { bookings: bookingIds.join(',') } : {});
   }
   createReview(body: { bookingId: string; rating: number; text: string }) {
     return this.post<{ review: RouteReview; summary: RatingSummary }>('/reviews', body);
