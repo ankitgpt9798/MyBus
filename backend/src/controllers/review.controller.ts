@@ -244,7 +244,10 @@ export async function adminList(req: Request, res: Response) {
   const { page, limit, skip } = paging(req, 100);
   const kind = ADMIN_FILTERS.find((f) => f === req.query.filter) ?? 'reported';
   const filter: Record<string, unknown> = {};
-  if (kind === 'reported') filter.reportCount = { $gt: 0 };
+  if (kind === 'reported') {
+    filter.reportCount = { $gt: 0 };
+    filter.status = { $ne: 'removed' }; // removed reviews are dealt with; they stay under "Removed"
+  }
   if (kind === 'hidden' || kind === 'removed') filter.status = kind;
   if (isObjectId(req.query.routeId)) filter.route = req.query.routeId;
   const [items, total] = await Promise.all([
