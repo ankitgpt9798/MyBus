@@ -13,12 +13,14 @@ import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 import { PluralPipe } from '../../shared/plural.pipe';
 
 type Filter = 'reported' | 'hidden' | 'removed' | 'all';
-type Action = 'hide' | 'remove' | 'restore';
+type Action = 'hide' | 'remove' | 'restore' | 'dismiss';
 const STATUS_BADGE = { visible: 'badge-success', hidden: 'badge-warning', removed: 'badge-danger' } as const;
 const ACTION_KEYS: Record<Action, { title: string; button: string; done: string }> = {
   hide: { title: 'ADMIN.REVIEWS.CONFIRM_HIDE', button: 'ADMIN.REVIEWS.HIDE', done: 'ADMIN.REVIEWS.DONE_HIDE' },
   remove: { title: 'ADMIN.REVIEWS.CONFIRM_REMOVE', button: 'ADMIN.REVIEWS.REMOVE', done: 'ADMIN.REVIEWS.DONE_REMOVE' },
   restore: { title: 'ADMIN.REVIEWS.CONFIRM_RESTORE', button: 'ADMIN.REVIEWS.RESTORE', done: 'ADMIN.REVIEWS.DONE_RESTORE' },
+  // A review that is fine: clear its reports, it stays visible and leaves the Reported list (as in community moderation).
+  dismiss: { title: 'ADMIN.REVIEWS.CONFIRM_DISMISS', button: 'ADMIN.COMMUNITY.DISMISS', done: 'ADMIN.REVIEWS.DONE_DISMISS' },
 };
 
 /** Review moderation: reported / hidden / removed reviews with hide, remove (reason) and restore actions. */
@@ -104,6 +106,9 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string 
           }
           <div class="rc-actions">
             @if (r.status === 'visible') {
+              @if (r.reportCount) {
+                <button type="button" class="btn btn-sm btn-outline dismiss-btn" (click)="open(r, 'dismiss')">{{ 'ADMIN.COMMUNITY.DISMISS' | translate }}</button>
+              }
               <button type="button" class="btn btn-sm btn-outline hide-btn" (click)="open(r, 'hide')">{{ 'ADMIN.REVIEWS.HIDE' | translate }}</button>
             } @else {
               <button type="button" class="btn btn-sm btn-primary restore-btn" (click)="open(r, 'restore')">{{ 'ADMIN.REVIEWS.RESTORE' | translate }}</button>
@@ -159,8 +164,11 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string 
               </label>
               <p class="muted small">{{ 'ADMIN.REVIEWS.CLEAR_REPORTS_HINT' | translate }}</p>
             }
+            @case ('dismiss') {
+              <p class="muted small dismiss-effect">{{ 'ADMIN.REVIEWS.EFFECT_DISMISS' | translate }}</p>
+            }
           }
-          @if (a.action !== 'restore') {
+          @if (a.action === 'hide' || a.action === 'remove') {
             <div class="form-field">
               <label for="act-note">{{ 'ADMIN.REVIEWS.NOTE' | translate }}</label>
               <textarea id="act-note" formControlName="note" rows="2" maxlength="300"></textarea>
@@ -283,7 +291,7 @@ export class AdminReviewsPage implements OnInit {
           ? await this.api.adminHideReview(a.review.id, note.trim() || undefined)
           : a.action === 'remove'
             ? await this.api.adminRemoveReview(a.review.id, reason as RemoveReason, note.trim() || undefined)
-            : await this.api.adminRestoreReview(a.review.id, clearReports);
+            : await this.api.adminRestoreReview(a.review.id, a.action === 'dismiss' ? true : clearReports);
       this.acting.set(null);
       this.toast.success(ACTION_KEYS[a.action].done, { avg: res.summary.avg.toFixed(1), count: res.summary.count }, res.summary.count);
       await this.load(this.page());

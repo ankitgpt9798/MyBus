@@ -543,6 +543,8 @@
       "CONFIRM_HIDE": "Hide this review?",
       "CONFIRM_REMOVE": "Remove this review?",
       "CONFIRM_RESTORE": "Restore this review?",
+      "CONFIRM_DISMISS": "Dismiss the reports on this review?",
+      "EFFECT_DISMISS": "The review stays visible and in the route average, its reports are cleared and it leaves the Reported list.",
       "REMOVE_REASON": "Guideline violated",
       "PICK_REASON": "Choose a reason",
       "CLEAR_REPORTS": "Clear its reports",
@@ -560,6 +562,10 @@
       "DONE_RESTORE": {
         "one": "Review restored. Route average now {{avg}} ({{count}} review).",
         "other": "Review restored. Route average now {{avg}} ({{count}} reviews)."
+      },
+      "DONE_DISMISS": {
+        "one": "Reports dismissed. Route average {{avg}} ({{count}} review).",
+        "other": "Reports dismissed. Route average {{avg}} ({{count}} reviews)."
       }
     },
     "COMMUNITY_TAB": "Community",
