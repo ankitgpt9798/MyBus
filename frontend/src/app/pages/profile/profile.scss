@@ -1,4 +1,7 @@
 :host section + section { margin-top: 1.25rem; }
+/* The notification settings card is its own component: same spacing as the cards around it. */
+app-notification-settings { display: block; margin-top: 1.25rem; }
+app-notification-settings + section { margin-top: 1.25rem; }
 .verify-required { margin-bottom: 1rem; }
 .account {
   display: flex;
