@@ -517,8 +517,9 @@ async function addReport(model: typeof Post | typeof Comment, id: Id, authorId: 
   const doc = await M.findById(id).select('reports.user').lean();
   const reporters = (doc?.reports ?? []).map((r) => r.user);
   if (reporters.length < COMMUNITY_HIDE_THRESHOLD) return false;
-  const counted = await User.countDocuments({ _id: { $in: reporters }, reportsDismissed: { $not: { $gte: REPORTER_DISMISSED_LIMIT } } });
-  if (counted < COMMUNITY_HIDE_THRESHOLD) return false;
+  // Every report counts except those of accounts with too many dismissed reports (a deleted account's still counts).
+  const discounted = await User.countDocuments({ _id: { $in: reporters }, reportsDismissed: { $gte: REPORTER_DISMISSED_LIMIT } });
+  if (reporters.length - discounted < COMMUNITY_HIDE_THRESHOLD) return false;
   const hidden = await M.updateOne({ _id: id, status: 'visible' }, { $set: { status: 'hidden', moderation: { reason: 'reports', auto: true, at: new Date() } } });
   return hidden.modifiedCount > 0;
 }
