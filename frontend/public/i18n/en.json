@@ -1388,8 +1388,8 @@
     },
     "FASTER_AVAILABLE": "Faster route available",
     "SAVES": {
-      "one": "{{route}} saves {{count}} min due to traffic",
-      "other": "{{route}} saves {{count}} min due to traffic"
+      "one": "{{route}} saves {{count}} min with current traffic",
+      "other": "{{route}} saves {{count}} min with current traffic"
     },
     "SWITCH": "Switch",
     "DISMISS": "Dismiss",
