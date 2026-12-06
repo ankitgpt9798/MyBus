@@ -21,6 +21,10 @@ export class ThemeService {
 
   init(): void {
     this.apply(this.current(), false);
+    // Another open tab switched the theme (the storage event fires only in the other tabs): follow it without a reload.
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.theme && isTheme(e.newValue) && e.newValue !== this.current()) this.apply(e.newValue, false);
+    });
     // Tickets are printed on white paper: print with the light colours, then put the chosen theme back.
     window.addEventListener('beforeprint', () => (document.documentElement.dataset['theme'] = 'light'));
     window.addEventListener('afterprint', () => (document.documentElement.dataset['theme'] = this.current()));

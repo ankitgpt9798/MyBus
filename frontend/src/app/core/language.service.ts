@@ -26,6 +26,13 @@ export class LanguageService {
   private readonly translate = inject(TranslateService);
   readonly current = signal<Lang>(this.initialLang());
 
+  constructor() {
+    // Another open tab switched the language: follow it here too, without a reload (and without writing it back).
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEYS.lang && isLang(e.newValue) && e.newValue !== this.current()) void this.use(e.newValue, false);
+    });
+  }
+
   private initialLang(): Lang {
     const stored = readStorage(STORAGE_KEYS.lang);
     if (isLang(stored)) return stored;
@@ -34,7 +41,7 @@ export class LanguageService {
   }
 
   /** Unknown codes fall back to English; missing keys fall back to English via ngx-translate's fallbackLang. */
-  async use(lang: string): Promise<void> {
+  async use(lang: string, persist = true): Promise<void> {
     const next = isLang(lang) ? lang : DEFAULT_LANG;
     try {
       await firstValueFrom(this.translate.use(next));
@@ -42,7 +49,7 @@ export class LanguageService {
       // Translation file failed to load: ngx-translate keeps serving the English fallback.
     }
     this.current.set(next);
-    writeStorage(STORAGE_KEYS.lang, next);
+    if (persist) writeStorage(STORAGE_KEYS.lang, next);
     document.documentElement.lang = next;
   }
 }
