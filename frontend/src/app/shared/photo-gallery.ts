@@ -3,12 +3,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { PostPhoto } from '../core/models';
 import { Icon } from './icons';
 
-/** Photo mosaic (one large photo, a pair, or a large photo with the rest beside it); a photo opens enlarged in an overlay (Esc closes, ← → browse, focus returns to the thumbnail). */
+/**
+ * Photo mosaic (one large photo, a pair, or a large photo with the rest beside it); a photo opens enlarged in an
+ * overlay (Esc closes, ← → browse, focus returns to the thumbnail). `compact`: a row of small thumbnails instead
+ * (admin lists), opening the same overlay.
+ */
 @Component({
   selector: 'app-photo-gallery',
   imports: [TranslatePipe, Icon],
   template: `
-    <div [class]="'gallery n' + photos().length">
+    <div [class]="'gallery n' + photos().length" [class.compact]="compact()">
       @for (p of photos(); track p.url; let i = $index) {
         <button type="button" class="thumb" (click)="open(i)" [attr.aria-label]="'COMMUNITY.OPEN_PHOTO' | translate: { n: i + 1, total: photos().length }">
           <img [src]="p.url" [alt]="p.alt" [attr.width]="p.width" [attr.height]="p.height" loading="lazy" />
@@ -46,6 +50,8 @@ import { Icon } from './icons';
     .thumb img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
     .thumb:hover img { transform: scale(1.03); }
     .thumb:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+    .gallery.compact { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .compact .thumb, .compact .thumb:first-child { width: 96px; height: 72px; aspect-ratio: auto; border-radius: var(--radius-sm); }
     .lightbox { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; padding: 3.5rem 1rem 1rem; background: rgb(0 0 0 / 0.88); }
     figure { margin: 0; max-width: min(1100px, 100%); text-align: center; }
     figure img { width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 9rem); object-fit: contain; border-radius: var(--radius-sm); }
@@ -59,6 +65,7 @@ import { Icon } from './icons';
 })
 export class PhotoGallery {
   readonly photos = input.required<PostPhoto[]>();
+  readonly compact = input(false);
   protected readonly index = signal<number | null>(null);
   protected readonly current = computed(() => (this.index() === null ? null : this.photos()[this.index()!]));
   private readonly closeBtn = viewChild<ElementRef<HTMLButtonElement>>('closeBtn');

@@ -7,6 +7,7 @@ import { errorKey } from '../../core/api-error';
 import { AdminCommunityItem, ContentRemoveReason } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { Dialog } from '../../shared/dialog';
+import { PhotoGallery } from '../../shared/photo-gallery';
 import { AppDatePipe, CityPipe, NumPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
@@ -25,7 +26,7 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
 /** Community moderation: reported / hidden / removed posts and comments, with hide, remove (reason) and restore. */
 @Component({
   selector: 'app-admin-community',
-  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Dialog, AppDatePipe, CityPipe, NumPipe, TranslateOrPipe, PluralPipe],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, Dialog, PhotoGallery, AppDatePipe, CityPipe, NumPipe, TranslateOrPipe, PluralPipe],
   template: `
     <div class="card filter-bar">
       <div class="chips" role="group" [attr.aria-label]="'ADMIN.REVIEWS.FILTER' | translate">
@@ -80,11 +81,8 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
             </button>
           }
           @if (it.photos?.length) {
-            <div class="adm-photos">
-              @for (ph of it.photos; track ph.url) {
-                <img [src]="ph.url" [alt]="ph.alt || ''" width="96" height="72" loading="lazy" />
-              }
-            </div>
+            <!-- Thumbnails open the full photo (signed addresses for hidden posts come from the API). -->
+            <app-photo-gallery class="adm-photos" [photos]="it.photos" [compact]="true" />
           }
           <p class="it-meta small muted">
             @if (it.author; as a) {
@@ -225,7 +223,7 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
     .it-text { margin: 0.4rem 0; white-space: pre-line; overflow-wrap: anywhere; }
     .it-text.clamped { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
     .toggle-text { margin-bottom: 0.4rem; padding: 0; border: 0; background: none; color: var(--color-primary); font: inherit; cursor: pointer; }
-    .adm-photos { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; img { object-fit: cover; border-radius: var(--radius-sm); } }
+    .adm-photos { display: block; margin-bottom: 0.5rem; }
     .it-meta { margin: 0 0 0.5rem; overflow-wrap: anywhere; }
     .reports { margin: 0 0 0.5rem; font-size: 0.9rem; summary { cursor: pointer; font-weight: 600; } ul { margin: 0.35rem 0 0; padding-left: 1.1rem; } li { overflow-wrap: anywhere; } }
     .moderation { margin: 0 0 0.5rem; padding: 0.4rem 0.6rem; border-radius: var(--radius-sm); background: var(--color-warning-soft); color: var(--color-warning); overflow-wrap: anywhere; }

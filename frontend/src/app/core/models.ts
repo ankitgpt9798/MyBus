@@ -523,7 +523,7 @@ export interface AdminCommunityItem {
   post: { id: string; title: string; status?: ContentStatus } | null;
   route?: { id: string; from: string; to: string } | null;
   city?: string | null;
-  photos?: { url: string; alt?: string }[];
+  photos?: PostPhoto[];
   reply?: boolean;
   author: { id: string; name: string; email: string | null } | null;
   likeCount: number;
