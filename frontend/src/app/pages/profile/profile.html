@@ -22,11 +22,14 @@
           }
         </div>
       </div>
-      @if (!user.emailVerified) {
-        <button type="button" class="btn btn-outline btn-sm" [disabled]="resending() || resent()" (click)="resend()">
-          {{ (resent() ? 'VERIFY.RESENT_SHORT' : 'VERIFY.RESEND') | translate }}
-        </button>
-      }
+      <div class="account-actions">
+        <a class="btn btn-outline btn-sm public-profile" [routerLink]="['/users', user.id]">{{ 'PROFILE.VIEW_PUBLIC' | translate }}</a>
+        @if (!user.emailVerified) {
+          <button type="button" class="btn btn-outline btn-sm" [disabled]="resending() || resent()" (click)="resend()">
+            {{ (resent() ? 'VERIFY.RESENT_SHORT' : 'VERIFY.RESEND') | translate }}
+          </button>
+        }
+      </div>
     </section>
 
     <section class="card">

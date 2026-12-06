@@ -645,6 +645,7 @@
     "VERIFIED": "Verified",
     "NOT_VERIFIED": "Not verified",
     "ADMIN": "Administrator",
+    "VIEW_PUBLIC": "View public profile",
     "SAVED": "Your profile has been updated.",
     "CHANGE_PASSWORD": "Change password",
     "CURRENT_PASSWORD": "Current password",

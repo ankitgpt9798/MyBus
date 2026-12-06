@@ -1,5 +1,6 @@
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { errorKey } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
@@ -16,7 +17,7 @@ import { matchPasswords, notBlank, passwordStrength, phoneValidator } from '../.
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, TranslatePipe, FieldError, TranslateOrPipe, NotificationSettings],
+  imports: [ReactiveFormsModule, RouterLink, TranslatePipe, FieldError, TranslateOrPipe, NotificationSettings],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

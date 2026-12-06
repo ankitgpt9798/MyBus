@@ -28,6 +28,7 @@ app-notification-settings + section { margin-top: 1.25rem; }
   p { margin: 0.1rem 0 0.4rem; overflow-wrap: anywhere; }
 }
 .badges { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .pref-group {
   margin: 0 0 1rem;
   padding: 0;
