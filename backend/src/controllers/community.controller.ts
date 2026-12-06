@@ -512,18 +512,18 @@ export async function reportComment(req: Request, res: Response) {
   res.json({ reported: true, hidden, commentCount: await syncCommentCount(comment.post) });
 }
 
-/** Light rate limit per IP, and the same visitor + post + network is counted once per SHARE_DEDUPE_MS. */
-function counts(req: Request, kind: 'share' | 'visit', postId: Id, network: string): boolean {
+/** Light rate limit per IP, and the same visitor + post is counted once per SHARE_DEDUPE_MS, across all networks. */
+function counts(req: Request, kind: 'share' | 'visit', postId: Id): boolean {
   const ip = req.ip ?? 'unknown';
   if (!allow(`burst:${ip}`, SHARE_BURST_PER_MINUTE, 60_000)) throw new AppError(429, 'RATE_LIMITED', 'Too many requests, please try again in a minute');
-  return allow(`${kind}:${ip}:${postId}:${network}`, 1, SHARE_DEDUPE_MS);
+  return allow(`${kind}:${ip}:${postId}`, 1, SHARE_DEDUPE_MS);
 }
 
 /** POST /community/posts/:id/share { network }: counts a share (no account needed). */
 export async function sharePost(req: Request, res: Response) {
   validate(req.body ?? {}, { network: { type: 'string', required: true, enum: SHARE_NETWORKS } });
   const post = await loadVisiblePost(req.params.id);
-  const counted = counts(req, 'share', post._id, req.body.network);
+  const counted = counts(req, 'share', post._id);
   const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`shares.${req.body.network}`]: 1, shareCount: 1 } }, { new: true }) : post;
   res.json({ counted, shareCount: updated?.shareCount ?? 0 });
 }
@@ -532,7 +532,7 @@ export async function sharePost(req: Request, res: Response) {
 export async function visitPost(req: Request, res: Response) {
   validate(req.body ?? {}, { source: { type: 'string', required: true, enum: SHARE_NETWORKS } });
   const post = await loadVisiblePost(req.params.id);
-  const counted = counts(req, 'visit', post._id, req.body.source);
+  const counted = counts(req, 'visit', post._id);
   const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`visits.${req.body.source}`]: 1, visitCount: 1 } }, { new: true }) : post;
   res.json({ counted, visitCount: updated?.visitCount ?? 0 });
 }

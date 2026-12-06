@@ -9,13 +9,19 @@ export const COMMUNITY_REMOVE_REASONS = ['spam', 'offensive', 'irrelevant', 'mis
 export const SHARE_NETWORKS = ['whatsapp', 'x', 'facebook', 'telegram', 'copy', 'native'] as const;
 export type ShareNetwork = (typeof SHARE_NETWORKS)[number];
 export const UTM = { medium: 'social', campaign: 'community' } as const;
-/** The same visitor (IP) sharing or arriving from the same network again within this window is not counted twice. */
-export const SHARE_DEDUPE_MS = 10 * 60 * 1000;
+/**
+ * A visitor (IP) counts at most one share and one visit per post within this window, whatever networks they use,
+ * so clicking every share button doesn't add up.
+ */
+export const SHARE_DEDUPE_MS = 24 * 60 * 60 * 1000;
 /** Share and visit tracking calls allowed per IP per minute. */
 export const SHARE_BURST_PER_MINUTE = 30;
 
-/** Engagement points: likes + 2 × comments + 3 × shares. */
-export const ENGAGEMENT_WEIGHTS = { like: 1, comment: 2, share: 3 } as const;
+/**
+ * Engagement points: likes + 2 × comments + shares. A share needs no account, so it weighs no more than a like:
+ * one visitor adds at most one share point per post a day, far from the Popular threshold on their own.
+ */
+export const ENGAGEMENT_WEIGHTS = { like: 1, comment: 2, share: 1 } as const;
 /** Trending: a post's engagement counts half as much every 72 hours of its age, so recent activity ranks higher. */
 export const TRENDING_HALF_LIFE_HOURS = 72;
 /** "Trending this week" only looks at posts from the last 7 days. */
@@ -44,7 +50,7 @@ export function trendingScore(p: Engaged & { createdAt: Date | string }, now = n
   return engagement(p) * 0.5 ** (ageHours / TRENDING_HALF_LIFE_HOURS);
 }
 
-/** engagement() as a MongoDB expression (likes + 2 × comments + 3 × shares). */
+/** engagement() as a MongoDB expression (likes + 2 × comments + shares). */
 export function engagementExpr() {
   return {
     $add: [

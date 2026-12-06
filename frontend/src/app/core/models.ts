@@ -440,7 +440,7 @@ export interface CommunityPost {
   likedByMe: boolean;
   commentCount: number;
   shareCount: number;
-  /** Engagement (likes + 2 × comments + 3 × shares) at or above the Popular threshold. */
+  /** Engagement (likes + 2 × comments + shares) at or above the Popular threshold. */
   popular: boolean;
   /** Trending score, only in trending lists. */
   score?: number;
