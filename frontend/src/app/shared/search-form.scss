@@ -55,3 +55,8 @@
   .sf-field:nth-of-type(3), .sf-submit { grid-column: 1 / -1; }
   .sf-submit { margin-top: 0; }
 }
+// Phones: one field per row, so long city names (e.g. in Telugu or Bengali) aren't cut off; the swap button turns vertical.
+@media (max-width: 600px) {
+  .search-form { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .swap-btn { justify-self: end; margin: -0.25rem 0.5rem; transform: rotate(90deg); &:hover { transform: rotate(270deg); } }
+}
