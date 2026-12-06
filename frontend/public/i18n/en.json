@@ -1223,6 +1223,7 @@
     "CITY_REQUIRED": "Pick the city this post is about.",
     "TOP_CONTRIBUTORS": "Top contributors",
     "TOP_CONTRIBUTORS_HINT": "Most active members in the last 30 days",
+    "TOP_CONTRIBUTORS_HINT_ALL": "Most active members of all time (no activity in the last 30 days)",
     "SHARE_JOURNEY": "Share your journey",
     "CTA_GUEST": "Only verified members can post, comment and like.",
     "CTA_GUEST_LINK": "Log in or sign up",

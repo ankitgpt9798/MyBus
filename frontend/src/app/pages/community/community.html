@@ -185,7 +185,8 @@
       @if (contributors().length) {
         <section class="card cm-side-card contributors" aria-labelledby="contributors-title">
           <h2 class="cm-side-title" id="contributors-title"><app-icon name="users" [size]="18" /> {{ 'COMMUNITY.TOP_CONTRIBUTORS' | translate }}</h2>
-          <p class="small muted cb-hint">{{ 'COMMUNITY.TOP_CONTRIBUTORS_HINT' | translate }}</p>
+          <!-- 'all': nobody was active in the last 30 days, so the API ranked all-time activity -->
+          <p class="small muted cb-hint">{{ (contributorsWindow() === 'all' ? 'COMMUNITY.TOP_CONTRIBUTORS_HINT_ALL' : 'COMMUNITY.TOP_CONTRIBUTORS_HINT') | translate }}</p>
           <ol class="cb-list">
             @for (c of contributors(); track c.id) {
               <li class="cb">

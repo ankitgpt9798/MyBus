@@ -41,6 +41,7 @@ export class CommunityPage {
   protected readonly trending = signal<CommunityPost[]>([]);
   protected readonly trendingWindow = signal<'week' | 'all'>('week');
   protected readonly contributors = signal<Contributor[]>([]);
+  protected readonly contributorsWindow = signal<'month' | 'all'>('month');
   protected readonly activeMembers = signal(0);
   protected readonly posts = signal<CommunityPost[]>([]);
   protected readonly total = signal(0);
@@ -73,6 +74,7 @@ export class CommunityPage {
       .topContributors()
       .then((r) => {
         this.contributors.set(r.contributors);
+        this.contributorsWindow.set(r.window);
         this.activeMembers.set(r.active);
       })
       .catch(() => undefined);
