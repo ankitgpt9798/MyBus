@@ -5,11 +5,12 @@ import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/api-error';
 import { AdminStats, BookingStatus } from '../../core/models';
 import { InrPipe, NumPipe } from '../../shared/pipes';
+import { PluralPipe } from '../../shared/plural.pipe';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 
 @Component({
   selector: 'app-admin-dashboard',
-  imports: [RouterLink, TranslatePipe, InrPipe, NumPipe, TranslateOrPipe],
+  imports: [RouterLink, TranslatePipe, InrPipe, NumPipe, PluralPipe, TranslateOrPipe],
   template: `
     @if (error(); as e) {
       <div class="alert alert-error">{{ e | translateOr: 'ERRORS.GENERIC' }}</div>
@@ -18,6 +19,11 @@ import { TranslateOrPipe } from '../../shared/translate-or.pipe';
         <div class="card stat"><span class="muted small">{{ 'ADMIN.STAT_USERS' | translate }}</span><strong>{{ s.users | num }}</strong></div>
         <div class="card stat"><span class="muted small">{{ 'ADMIN.STAT_UPCOMING_TRIPS' | translate }}</span><strong>{{ s.upcomingTrips | num }}</strong></div>
         <div class="card stat"><span class="muted small">{{ 'ADMIN.STAT_REVENUE' | translate }}</span><strong>{{ s.revenue | inr }}</strong></div>
+        <a class="card stat link-card reports-waiting" routerLink="/admin/community" [class.has-reports]="s.reported.posts + s.reported.comments > 0">
+          <span class="muted small">{{ 'ADMIN.STAT_REPORTS_WAITING' | translate }}</span>
+          <strong>{{ s.reported.posts + s.reported.comments | num }}</strong>
+          <span class="small">{{ 'ADMIN.REPORTED_POSTS' | plural: s.reported.posts : { count: (s.reported.posts | num) } }} · {{ 'ADMIN.REPORTED_COMMENTS' | plural: s.reported.comments : { count: (s.reported.comments | num) } }}</span>
+        </a>
       </div>
       <h2 class="section-title">{{ 'ADMIN.BOOKINGS_BY_STATUS' | translate }}</h2>
       <div class="stat-grid">
@@ -38,6 +44,7 @@ import { TranslateOrPipe } from '../../shared/translate-or.pipe';
     .stat strong { font-size: 1.6rem; }
     .link-card { color: var(--color-text); text-decoration: none; }
     .link-card:hover { box-shadow: var(--shadow-md); }
+    .reports-waiting.has-reports strong { color: var(--color-primary); }
   `,
 })
 export class AdminDashboardPage implements OnInit {

@@ -387,6 +387,15 @@
     "STAT_USERS": "पंजीकृत यात्री",
     "STAT_UPCOMING_TRIPS": "आने वाली यात्राएँ",
     "STAT_REVENUE": "शुद्ध राजस्व",
+    "STAT_REPORTS_WAITING": "प्रतीक्षारत रिपोर्ट",
+    "REPORTED_POSTS": {
+      "one": "{{count}} पोस्ट",
+      "other": "{{count}} पोस्ट"
+    },
+    "REPORTED_COMMENTS": {
+      "one": "{{count}} टिप्पणी",
+      "other": "{{count}} टिप्पणियाँ"
+    },
     "BOOKINGS_BY_STATUS": "स्थिति के अनुसार बुकिंग",
     "DATE": "तारीख",
     "ROUTE": "रूट",

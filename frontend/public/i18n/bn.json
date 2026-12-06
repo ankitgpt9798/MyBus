@@ -387,6 +387,15 @@
     "STAT_USERS": "নিবন্ধিত যাত্রী",
     "STAT_UPCOMING_TRIPS": "আসন্ন যাত্রা",
     "STAT_REVENUE": "নিট আয়",
+    "STAT_REPORTS_WAITING": "অপেক্ষমাণ রিপোর্ট",
+    "REPORTED_POSTS": {
+      "one": "{{count}}টি পোস্ট",
+      "other": "{{count}}টি পোস্ট"
+    },
+    "REPORTED_COMMENTS": {
+      "one": "{{count}}টি মন্তব্য",
+      "other": "{{count}}টি মন্তব্য"
+    },
     "BOOKINGS_BY_STATUS": "অবস্থা অনুযায়ী বুকিং",
     "DATE": "তারিখ",
     "ROUTE": "রুট",

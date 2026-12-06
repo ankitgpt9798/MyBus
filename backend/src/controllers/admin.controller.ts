@@ -2,6 +2,8 @@ import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { Booking, BOOKING_STATUSES } from '../models/Booking';
 import { Bus } from '../models/Bus';
+import { Comment } from '../models/Comment';
+import { Post } from '../models/Post';
 import { Route } from '../models/Route';
 import { Trip } from '../models/Trip';
 import { User } from '../models/User';
@@ -21,7 +23,9 @@ const paging = (req: Request) => {
 export async function stats(_req: Request, res: Response) {
   await completeArrivedBookings();
   const now = new Date();
-  const [users, upcomingTrips, byStatus, revenue] = await Promise.all([
+  // Reported community content still waiting for a moderator (removed items are done with).
+  const waiting = { reportCount: { $gt: 0 }, status: { $ne: 'removed' as const } };
+  const [users, upcomingTrips, byStatus, revenue, reportedPosts, reportedComments] = await Promise.all([
     User.countDocuments({ role: 'user' }),
     Trip.countDocuments({ status: 'scheduled', departureTime: { $gt: now } }),
     Booking.aggregate<{ _id: string; count: number }>([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
@@ -29,10 +33,12 @@ export async function stats(_req: Request, res: Response) {
       { $match: { 'payment.status': { $in: ['paid', 'partially_refunded', 'refunded'] } } },
       { $group: { _id: null, total: { $sum: { $subtract: ['$totalAmount', { $ifNull: ['$cancellation.refundAmount', 0] }] } } } },
     ]),
+    Post.countDocuments(waiting),
+    Comment.countDocuments(waiting),
   ]);
   const bookings = Object.fromEntries(BOOKING_STATUSES.map((s) => [s, 0]));
   for (const row of byStatus) bookings[row._id] = row.count;
-  res.json({ users, upcomingTrips, bookings, revenue: revenue[0]?.total ?? 0 });
+  res.json({ users, upcomingTrips, bookings, revenue: revenue[0]?.total ?? 0, reported: { posts: reportedPosts, comments: reportedComments } });
 }
 
 export async function listRoutes(_req: Request, res: Response) {

@@ -387,6 +387,15 @@
     "STAT_USERS": "नोंदणीकृत प्रवासी",
     "STAT_UPCOMING_TRIPS": "आगामी प्रवास",
     "STAT_REVENUE": "निव्वळ महसूल",
+    "STAT_REPORTS_WAITING": "प्रलंबित तक्रारी",
+    "REPORTED_POSTS": {
+      "one": "{{count}} पोस्ट",
+      "other": "{{count}} पोस्ट"
+    },
+    "REPORTED_COMMENTS": {
+      "one": "{{count}} टिप्पणी",
+      "other": "{{count}} टिप्पण्या"
+    },
     "BOOKINGS_BY_STATUS": "स्थितीनुसार बुकिंग",
     "DATE": "तारीख",
     "ROUTE": "मार्ग",

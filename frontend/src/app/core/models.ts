@@ -188,6 +188,8 @@ export interface AdminStats {
   upcomingTrips: number;
   bookings: Record<BookingStatus, number>;
   revenue: number;
+  /** Reported community content still waiting for a moderator. */
+  reported: { posts: number; comments: number };
 }
 
 export interface Page<T> {

@@ -387,6 +387,15 @@
     "STAT_USERS": "నమోదైన ప్రయాణికులు",
     "STAT_UPCOMING_TRIPS": "రాబోయే ప్రయాణాలు",
     "STAT_REVENUE": "నికర ఆదాయం",
+    "STAT_REPORTS_WAITING": "పెండింగ్‌లో ఉన్న ఫిర్యాదులు",
+    "REPORTED_POSTS": {
+      "one": "{{count}} పోస్ట్",
+      "other": "{{count}} పోస్టులు"
+    },
+    "REPORTED_COMMENTS": {
+      "one": "{{count}} వ్యాఖ్య",
+      "other": "{{count}} వ్యాఖ్యలు"
+    },
     "BOOKINGS_BY_STATUS": "స్థితి వారీగా బుకింగ్‌లు",
     "DATE": "తేదీ",
     "ROUTE": "మార్గం",

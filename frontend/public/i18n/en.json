@@ -387,6 +387,15 @@
     "STAT_USERS": "Registered travellers",
     "STAT_UPCOMING_TRIPS": "Upcoming trips",
     "STAT_REVENUE": "Net revenue",
+    "STAT_REPORTS_WAITING": "Reports waiting",
+    "REPORTED_POSTS": {
+      "one": "{{count}} post",
+      "other": "{{count}} posts"
+    },
+    "REPORTED_COMMENTS": {
+      "one": "{{count}} comment",
+      "other": "{{count}} comments"
+    },
     "BOOKINGS_BY_STATUS": "Bookings by status",
     "DATE": "Date",
     "ROUTE": "Route",
