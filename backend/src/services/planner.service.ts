@@ -247,6 +247,7 @@ export interface PlannedRoute {
     noTrafficTimeS: number;
     historicTrafficTimeS: number | null;
     liveIncidentsTimeS: number | null;
+    /** Travel time minus free-flow time: all slow traffic, not only the incidents TomTom gives a delay for. */
     trafficDelayS: number;
     trafficLengthM: number;
     departureTime: string;
@@ -294,6 +295,17 @@ interface TomtomRoute {
 
 const n = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 
+/**
+ * Travel time, free-flow time and traffic delay of a TomTom route or leg. TomTom's trafficDelayInSeconds counts only
+ * traffic incidents, which leaves out ordinary slow traffic (and the typical traffic of a later departure), so the delay
+ * is the travel time minus the free-flow time instead, never below zero.
+ */
+function timing(s: Record<string, number | string | undefined>): { travel: number; noTraffic: number; delay: number } {
+  const travel = n(s.travelTimeInSeconds);
+  const noTraffic = n(s.noTrafficTravelTimeInSeconds, travel - n(s.trafficDelayInSeconds));
+  return { travel, noTraffic, delay: Math.max(0, travel - noTraffic) };
+}
+
 function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
   const raw: [number, number][] = [];
   const legStarts: number[] = [];
@@ -313,15 +325,13 @@ function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
     simpleCategory: sec.simpleCategory ?? 'OTHER',
     effectiveSpeedKmh: typeof sec.effectiveSpeedInKmh === 'number' ? sec.effectiveSpeedInKmh : null,
   }));
-  const travel = n(s.travelTimeInSeconds);
-  const delay = n(s.trafficDelayInSeconds);
-  const noTraffic = n(s.noTrafficTravelTimeInSeconds, travel - delay);
+  const { travel, noTraffic, delay } = timing(s);
   return {
     id: `tomtom-${i}`,
     kind: i === 0 ? 'fastest' : 'alternative',
     summary: {
       distanceM: n(s.lengthInMeters),
-      travelTimeS: n(s.travelTimeInSeconds),
+      travelTimeS: travel,
       noTrafficTimeS: noTraffic,
       historicTrafficTimeS: typeof s.historicTrafficTravelTimeInSeconds === 'number' ? s.historicTrafficTravelTimeInSeconds : null,
       liveIncidentsTimeS: typeof s.liveTrafficIncidentsTravelTimeInSeconds === 'number' ? s.liveTrafficIncidentsTravelTimeInSeconds : null,
@@ -338,7 +348,7 @@ function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
     legs: r.legs.map((leg, li) => ({
       distanceM: n(leg.summary.lengthInMeters),
       travelTimeS: n(leg.summary.travelTimeInSeconds),
-      trafficDelayS: n(leg.summary.trafficDelayInSeconds),
+      trafficDelayS: timing(leg.summary).delay,
       startIndex: index(legStarts[li]),
     })),
     trafficSections,
