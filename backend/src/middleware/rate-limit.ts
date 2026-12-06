@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 import { env } from '../config/env';
+import { Post } from '../models/Post';
 import { AppError } from '../utils/AppError';
 import { allow } from '../utils/rate-limit';
 
@@ -21,6 +22,20 @@ export function rateLimit(name: string, max: number, windowMs: number, key: (req
   };
 }
 
+const POSTS_PER_WINDOW = 5;
+const POST_WINDOW_MS = 10 * MIN;
+
+/**
+ * At most POSTS_PER_WINDOW community posts per user in POST_WINDOW_MS, counting only posts that were published: a
+ * rejected attempt (validation error, refused photo) doesn't use up the allowance. Use after requireAuth.
+ */
+export async function postQuota(req: Request, _res: Response, next: NextFunction) {
+  if (!env.rateLimits || !req.user) return next();
+  const recent = await Post.countDocuments({ author: req.user._id, createdAt: { $gte: new Date(Date.now() - POST_WINDOW_MS) } });
+  if (recent >= POSTS_PER_WINDOW) return next(new AppError(429, 'RATE_LIMITED', 'Too many posts, please try again later'));
+  next();
+}
+
 export const limits = {
   // Per IP first, so a flood of different emails from one address is stopped before it adds keys.
   login: [rateLimit('login-ip', 50, 10 * MIN, byIp, 'TOO_MANY_ATTEMPTS'), rateLimit('login', 10, 10 * MIN, byIpAndEmail, 'TOO_MANY_ATTEMPTS')],
@@ -28,7 +43,6 @@ export const limits = {
   verifyEmail: rateLimit('verify', 20, 10 * MIN, byIp),
   resend: rateLimit('resend', 3, 10 * MIN, byUser),
   password: rateLimit('password', 5, 10 * MIN, byUser, 'TOO_MANY_ATTEMPTS'),
-  post: rateLimit('post', 5, 10 * MIN, byUser),
   editPost: rateLimit('post-edit', 20, 10 * MIN, byUser),
   comment: rateLimit('comment', 20, 10 * MIN, byUser),
   like: rateLimit('like', 120, 10 * MIN, byUser),

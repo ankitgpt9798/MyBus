@@ -13,7 +13,7 @@ import * as reviews from '../controllers/review.controller';
 import * as trips from '../controllers/trip.controller';
 import * as users from '../controllers/user.controller';
 import { optionalAuth, requireAdmin, requireAuth, requireVerified } from '../middleware/auth';
-import { limits } from '../middleware/rate-limit';
+import { limits, postQuota } from '../middleware/rate-limit';
 import { photoUpload } from '../services/upload.service';
 
 export const api = Router();
@@ -68,7 +68,7 @@ api.get('/community/trending', optionalAuth, community.trending);
 api.get('/community/contributors', community.contributors);
 api.get('/community/posts', optionalAuth, community.listPosts);
 api.get('/community/posts/:id', optionalAuth, community.getPost);
-api.post('/community/posts', requireAuth, requireVerified, limits.post, photoUpload, community.createPost);
+api.post('/community/posts', requireAuth, requireVerified, postQuota, photoUpload, community.createPost);
 api.patch('/community/posts/:id', requireAuth, requireVerified, limits.editPost, photoUpload, community.updatePost);
 api.delete('/community/posts/:id', requireAuth, community.deletePost);
 api.post('/community/posts/:id/like', requireAuth, requireVerified, limits.like, community.likePost);
