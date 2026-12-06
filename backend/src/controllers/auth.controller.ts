@@ -5,7 +5,7 @@ import { SUPPORTED_LANGUAGES, t } from '../i18n';
 import { RevokedToken } from '../models/RevokedToken';
 import { THEMES, User, UserDoc, toPublicUser } from '../models/User';
 import { appEvents } from '../services/events';
-import { renderEmail, sendMail } from '../services/mail.service';
+import { mailTransport, renderEmail, sendMail } from '../services/mail.service';
 import { createOpaqueToken, hashToken, signAccessToken } from '../services/token.service';
 import { AppError, badRequest, conflict, unauthorized } from '../utils/AppError';
 import { validate } from '../utils/validate';
@@ -32,12 +32,14 @@ async function sendVerificationEmail(user: UserDoc): Promise<void> {
   });
   try {
     const result = await sendMail({ to: user.email, subject: t(lang, 'email.verify.subject'), html, text });
-    // Console mode or a reserved demo address (e.g. @mybus.local): print the link so the account can still be verified.
-    if (!result.delivered) console.log(`[auth] verification link for ${user.email}: ${url}`);
+    // Local development without an email service (console mode): print the link so the account can be verified.
+    // Never in production and never after a failed send: the link would give anyone with the logs that account.
+    if (!result.delivered && mailTransport() === 'console' && env.nodeEnv !== 'production') {
+      console.log(`[auth] verification link for ${user.email}: ${url}`);
+    }
   } catch (err) {
-    // Registration must not fail because of SMTP; the user can request a new link.
-    console.error(`[auth] could not send verification email to ${user.email}:`, err);
-    console.log(`[auth] verification link for ${user.email}: ${url}`);
+    // Registration must not fail because of the email service; the user can request a new link.
+    console.error(`[auth] could not send the verification email to ${user.email}: ${err instanceof Error ? err.message : 'error'}`);
   }
 }
 

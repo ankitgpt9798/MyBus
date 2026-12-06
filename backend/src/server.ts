@@ -12,7 +12,8 @@ async function main() {
   const server = createApp().listen(env.port, () => {
     console.log(`[api] MyBus API listening on http://localhost:${env.port}/api`);
     const transport = mailTransport();
-    console.log(`[mail] transport: ${transport}${transport === 'console' ? ' (emails and verification links are printed here)' : ''}`);
+    const consoleNote = env.nodeEnv === 'production' ? ' (emails are not sent; set BREVO_API_KEY or SMTP_HOST)' : ' (emails and verification links are printed here)';
+    console.log(`[mail] transport: ${transport}${transport === 'console' ? consoleNote : ''}`);
     for (const warning of productionWarnings()) console.warn(`[config] warning: ${warning}`);
     console.log(env.photos.storage === 'cloudinary' ? `[photos] community photos are stored on Cloudinary (folder ${env.photos.cloudinary.folder})` : '[photos] community photos are stored in the uploads folder');
   });

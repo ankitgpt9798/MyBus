@@ -105,17 +105,15 @@ async function sendViaBrevo(msg: MailMessage): Promise<MailResult> {
  * Reserved / non-routable recipients are never sent: the email is printed to the console instead.
  */
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
+  // The body (which can hold links such as email verification) is printed only outside production.
+  const body = env.nodeEnv === 'production' ? '' : `Subject: ${msg.subject}\n${msg.text}\n`;
   if (isUndeliverableAddress(msg.to)) {
-    console.log(`
-[mail:suppressed] To: ${msg.to} (reserved address, not sent)
-Subject: ${msg.subject}
-${msg.text}
-`);
+    console.log(`\n[mail:suppressed] To: ${msg.to} (reserved address, not sent)\n${body}`);
     return { delivered: false, transport: 'suppressed' };
   }
   const transport = mailTransport();
   if (transport === 'console') {
-    console.log(`\n[mail:console] To: ${msg.to}\nSubject: ${msg.subject}\n${msg.text}\n`);
+    console.log(`\n[mail:console] To: ${msg.to}${body ? '' : ' (no email service configured, not sent)'}\n${body}`);
     return { delivered: false, transport: 'console' };
   }
   if (transport === 'brevo-api') return sendViaBrevo(msg);
