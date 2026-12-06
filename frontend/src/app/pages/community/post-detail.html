@@ -92,9 +92,17 @@
               @if (p.status !== 'removed') {
                 <a class="btn btn-sm btn-ghost edit-post" [routerLink]="['/community/posts', p.id, 'edit']"><app-icon name="edit" [size]="14" /> {{ 'COMMUNITY.EDIT' | translate }}</a>
               }
-              <button type="button" class="btn btn-sm btn-danger-outline delete-post" (click)="confirmDelete.set({ kind: 'post' })">{{ 'COMMUNITY.DELETE' | translate }}</button>
+              @if (p.status === 'visible') {
+                <button type="button" class="btn btn-sm btn-danger-outline delete-post" (click)="confirmDelete.set({ kind: 'post' })">{{ 'COMMUNITY.DELETE' | translate }}</button>
+              } @else {
+                <!-- hidden or removed: a moderator decides first (deleting would erase the reports) -->
+                <button type="button" class="btn btn-sm btn-danger-outline delete-post" disabled aria-describedby="delete-locked">{{ 'COMMUNITY.DELETE' | translate }}</button>
+              }
             }
           </div>
+          @if (p.mine && p.status !== 'visible') {
+            <p class="small muted delete-locked" id="delete-locked">{{ 'COMMUNITY.DELETE_LOCKED' | translate }}</p>
+          }
           @if (verifyPrompt() === 'post') {
             <div class="alert alert-warning verify-prompt" role="alert">
               {{ 'COMMUNITY.VERIFY_TO_ACT' | translate }}

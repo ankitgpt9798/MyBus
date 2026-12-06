@@ -387,12 +387,19 @@ export async function updatePost(req: Request, res: Response) {
   res.json({ post: await postView(post._id, viewerOf(req)) });
 }
 
-/** DELETE /community/posts/:id: the author removes their post, its comments and its photos (files or Cloudinary images). */
+/** Hidden or removed content waits for (or carries) a moderator's decision: deleting it would erase the reports and the moderation record. */
+const moderatedDelete = () => forbidden('COMMUNITY_DELETE_MODERATED', 'Hidden or removed content can only be dealt with by a moderator');
+
+/**
+ * DELETE /community/posts/:id: the author removes their post, its comments and its photos (files or Cloudinary images).
+ * Not while the post is hidden or removed: an admin decides first.
+ */
 export async function deletePost(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
   const post = await Post.findById(req.params.id);
   if (!post) throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
   if (String(post.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this post');
+  if (post.status !== 'visible') throw moderatedDelete();
   const commentIds = (await Comment.distinct('_id', { post: post._id })) as Id[];
   await Comment.deleteMany({ post: post._id });
   await Post.deleteOne({ _id: post._id });
@@ -454,12 +461,13 @@ export async function addComment(req: Request, res: Response) {
   });
 }
 
-/** DELETE /community/comments/:id: the author deletes their comment (and the replies under it). */
+/** DELETE /community/comments/:id: the author deletes their comment (and the replies under it); not while it is hidden or removed. */
 export async function deleteComment(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
   const comment = await Comment.findById(req.params.id);
   if (!comment) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
   if (String(comment.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this comment');
+  if (comment.status !== 'visible') throw moderatedDelete();
   const ids = (await Comment.distinct('_id', { $or: [{ _id: comment._id }, { parent: comment._id }] })) as Id[];
   await Comment.deleteMany({ _id: { $in: ids } });
   await forgetReactions(ids);
