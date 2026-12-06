@@ -31,6 +31,12 @@ async function photoGate(req: Request, res: Response, next: NextFunction) {
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
+  // No API answer may be shown inside a frame (routes with their own CSP, like the share page, also forbid it).
+  app.use((_req, res, next) => {
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Content-Security-Policy', "frame-ancestors 'none'");
+    next();
+  });
   // Behind Render's proxy: take the client IP from X-Forwarded-For (per-visitor rate limits, share counting).
   if (env.trustProxy !== false) app.set('trust proxy', env.trustProxy);
   // The web app calls the API from its own origin (e.g. Netlify): only the configured origins get CORS headers.
@@ -56,7 +62,7 @@ export function createApp() {
       cacheControl: false, // set by photoGate
       setHeaders: (res) => {
         res.setHeader('X-Content-Type-Options', 'nosniff');
-        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox; frame-ancestors 'none'");
         res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
       },
     }),
