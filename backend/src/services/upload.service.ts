@@ -20,21 +20,33 @@ export function sniffImage(buf: Buffer): ImageType | null {
   return null;
 }
 
+/** A photo whose metadata can't be removed with certainty (unexpected or damaged structure): it is refused, never stored. */
+export class UncleanImageError extends Error {}
+
+const fail = (reason: string): never => {
+  throw new UncleanImageError(reason);
+};
+
 /**
- * Removes camera / GPS metadata without re-encoding the image:
- *  - JPEG: APP1 (Exif, XMP), APP13 (IPTC) and comment segments; only the Exif Orientation tag is written back
- *          (in a minimal Exif block) so photos taken in portrait still show the right way up
- *  - PNG:  eXIf and text (tEXt / zTXt / iTXt) and tIME chunks
- *  - WebP: EXIF and XMP chunks (and their flags in VP8X)
- * Pixel data and colour profiles are kept. On anything unexpected the original is returned unchanged.
+ * Removes camera / GPS metadata without re-encoding the image, and fails closed: anything it doesn't fully understand
+ * throws UncleanImageError instead of returning the original bytes.
+ *  - JPEG: every marker is walked (fill bytes included, also between scans of a progressive image). Of the
+ *          application segments only the JFIF header, the ICC colour profile and Adobe's colour transform are kept;
+ *          Exif, XMP (also extended XMP), IPTC, multi-picture data, comments and vendor segments are removed, and
+ *          only the Exif Orientation tag is written back (in a minimal Exif block) so portrait photos stay upright.
+ *          Anything after the end marker is dropped.
+ *  - PNG:  only the chunks needed to show the image are kept (no eXIf, tEXt / zTXt / iTXt with XMP, tIME, ...);
+ *          an unknown critical chunk is refused. Anything after IEND is dropped.
+ *  - WebP: EXIF, XMP and unknown chunks are removed (and the EXIF / XMP flags cleared in VP8X).
+ * Pixel data and colour profiles are kept.
  */
 export function stripMetadata(buf: Buffer, type: ImageType): Buffer {
   try {
     if (type === 'jpg') return stripJpeg(buf);
     if (type === 'png') return stripPng(buf);
     return stripWebp(buf);
-  } catch {
-    return buf;
+  } catch (err) {
+    throw err instanceof UncleanImageError ? err : new UncleanImageError('unreadable image structure');
   }
 }
 
@@ -80,63 +92,126 @@ export function orientationSegment(value: number): Buffer {
   return seg;
 }
 
+const startsWith = (b: Buffer, prefix: string) => b.length >= prefix.length && b.toString('latin1', 0, prefix.length) === prefix;
+
+/** JPEG segments (other than the image data itself) that are kept: JFIF header, ICC colour profile, Adobe colour transform. */
+function keepApplicationSegment(marker: number, payload: Buffer): boolean {
+  return (marker === 0xe0 && startsWith(payload, 'JFIF\x00')) || (marker === 0xe2 && startsWith(payload, 'ICC_PROFILE\x00')) || (marker === 0xee && startsWith(payload, 'Adobe'));
+}
+
+/** Frame, table and scan markers: SOFn (not the reserved JPG marker C8), DHT, DAC, SOS, DQT, DNL, DRI, DHP, EXP. */
+const isImageSegment = (marker: number) => (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc8) || (marker >= 0xda && marker <= 0xdf);
+
 function stripJpeg(buf: Buffer): Buffer {
   const parts: Buffer[] = [buf.subarray(0, 2)]; // SOI
-  let orientationKept = false;
+  let orientation: number | null = null;
+  let exifSeen = false;
+  let scanned = false;
   let i = 2;
-  while (i + 4 <= buf.length) {
-    if (buf[i] !== 0xff) return buf; // not a marker: leave the file alone
-    const marker = buf[i + 1];
-    if (marker === 0xda) {
-      parts.push(buf.subarray(i)); // start of scan: the rest is image data
-      return Buffer.concat(parts);
+  for (;;) {
+    if (i + 1 >= buf.length) fail('JPEG ends before its end marker');
+    if (buf[i] !== 0xff) fail('expected a JPEG marker');
+    while (buf[i + 1] === 0xff) {
+      i++; // fill bytes before a marker
+      if (i + 1 >= buf.length) fail('JPEG ends in fill bytes');
     }
-    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
-      parts.push(buf.subarray(i, i + 2));
+    const marker = buf[i + 1];
+    if (marker === 0xd9) {
+      if (!scanned) fail('JPEG without image data');
+      parts.push(buf.subarray(i, i + 2)); // EOI; anything after it is dropped
+      break;
+    }
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) {
+      parts.push(buf.subarray(i, i + 2)); // standalone markers (TEM, RSTn)
       i += 2;
       continue;
     }
+    if (i + 4 > buf.length) fail('truncated JPEG segment');
     const len = buf.readUInt16BE(i + 2);
+    if (len < 2 || i + 2 + len > buf.length) fail('JPEG segment length out of range');
     const segment = buf.subarray(i, i + 2 + len);
-    if (marker === 0xe1) {
-      const orientation = orientationKept ? null : exifOrientation(segment);
-      if (orientation) {
-        parts.push(orientationSegment(orientation));
-        orientationKept = true;
+    if (marker >= 0xe0 && marker <= 0xef) {
+      if (marker === 0xe1 && !exifSeen && startsWith(segment.subarray(4), 'Exif\x00\x00')) {
+        exifSeen = true;
+        orientation = exifOrientation(segment);
       }
-    } else if (marker !== 0xed && marker !== 0xfe) parts.push(segment);
+      if (keepApplicationSegment(marker, segment.subarray(4))) parts.push(segment);
+    } else if (marker === 0xfe) {
+      // comment: dropped
+    } else if (isImageSegment(marker)) {
+      parts.push(segment);
+      if (marker === 0xda) {
+        // Entropy-coded data runs to the next marker; 0xFF00 (stuffed byte) and RSTn belong to the data.
+        scanned = true;
+        let j = i + 2 + len;
+        while (j < buf.length && !(buf[j] === 0xff && j + 1 < buf.length && buf[j + 1] !== 0x00 && !(buf[j + 1] >= 0xd0 && buf[j + 1] <= 0xd7))) j++;
+        if (j >= buf.length) fail('JPEG image data without an end marker');
+        parts.push(buf.subarray(i + 2 + len, j));
+        i = j;
+        continue;
+      }
+    } else {
+      fail(`unexpected JPEG marker 0x${marker.toString(16)}`);
+    }
     i += 2 + len;
   }
-  return buf;
-}
-
-function stripPng(buf: Buffer): Buffer {
-  const drop = new Set(['eXIf', 'tEXt', 'zTXt', 'iTXt', 'tIME']);
-  const parts: Buffer[] = [buf.subarray(0, 8)];
-  let i = 8;
-  while (i + 12 <= buf.length) {
-    const len = buf.readUInt32BE(i);
-    const type = buf.toString('ascii', i + 4, i + 8);
-    const chunk = buf.subarray(i, i + 12 + len);
-    if (!drop.has(type)) parts.push(chunk);
-    i += 12 + len;
-    if (type === 'IEND') break;
+  if (orientation) {
+    // Right after SOI, or after the JFIF header when there is one (JFIF wants its segment first).
+    const at = parts[1] && parts[1][1] === 0xe0 ? 2 : 1;
+    parts.splice(at, 0, orientationSegment(orientation));
   }
   return Buffer.concat(parts);
 }
 
+/** PNG chunks that are kept: the image itself, transparency, colour and size information, and APNG animation. */
+const PNG_KEEP = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'bKGD', 'pHYs', 'cICP', 'acTL', 'fcTL', 'fdAT']);
+
+function stripPng(buf: Buffer): Buffer {
+  const parts: Buffer[] = [buf.subarray(0, 8)];
+  let i = 8;
+  for (;;) {
+    if (i + 12 > buf.length) fail('PNG ends before IEND');
+    const len = buf.readUInt32BE(i);
+    if (len > 0x7fffffff || i + 12 + len > buf.length) fail('PNG chunk length out of range');
+    const type = buf.toString('latin1', i + 4, i + 8);
+    if (!/^[A-Za-z]{4}$/.test(type)) fail('invalid PNG chunk type');
+    if (i === 8 && type !== 'IHDR') fail('PNG does not start with IHDR');
+    if (PNG_KEEP.has(type)) parts.push(buf.subarray(i, i + 12 + len));
+    else if (type[0] >= 'A' && type[0] <= 'Z') fail(`unknown critical PNG chunk ${type}`);
+    // other ancillary chunks (eXIf, tEXt / zTXt / iTXt incl. XMP, tIME, ...) are dropped
+    i += 12 + len;
+    if (type === 'IEND') return Buffer.concat(parts); // anything after IEND is dropped
+  }
+}
+
+/** WebP chunks that are kept: image data (lossy, lossless, extended), alpha, animation and the ICC colour profile. */
+const WEBP_KEEP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+
 function stripWebp(buf: Buffer): Buffer {
+  const end = 8 + buf.readUInt32LE(4);
+  if (end > buf.length || end < 20) fail('WebP size out of range');
   const parts: Buffer[] = [];
+  let image = false;
   let i = 12;
-  while (i + 8 <= buf.length) {
-    const fourcc = buf.toString('ascii', i, i + 4);
+  while (i < end) {
+    if (i + 8 > end) fail('truncated WebP chunk');
+    const fourcc = buf.toString('latin1', i, i + 4);
     const size = buf.readUInt32LE(i + 4);
-    const total = 8 + size + (size % 2);
-    let chunk = Buffer.from(buf.subarray(i, i + total));
-    if (fourcc === 'VP8X') chunk[8] &= ~(0x08 | 0x04); // clear the EXIF and XMP flags
-    if (fourcc !== 'EXIF' && fourcc !== 'XMP ') parts.push(chunk);
+    if (i + 8 + size > end) fail('WebP chunk size out of range');
+    const total = Math.min(8 + size + (size % 2), end - i);
+    const chunk = Buffer.from(buf.subarray(i, i + total));
+    if (fourcc === 'VP8X') {
+      if (size < 10) fail('invalid VP8X chunk');
+      chunk[8] &= ~(0x08 | 0x04); // clear the EXIF and XMP flags
+    }
+    if (WEBP_KEEP.has(fourcc)) {
+      parts.push(chunk);
+      if (fourcc.startsWith('VP8')) image = true;
+    }
+    // EXIF, XMP and unknown chunks are dropped
     i += total;
   }
+  if (!image) fail('WebP without image data');
   const body = Buffer.concat(parts);
   const header = Buffer.alloc(12);
   header.write('RIFF', 0, 'ascii');
@@ -172,12 +247,26 @@ export interface StoredPhoto {
   size: number;
 }
 
-/** Checks the real type of each uploaded file; throws COMMUNITY_PHOTO_TYPE for anything that is not JPEG/PNG/WebP. */
-export function checkPhotos(files: Express.Multer.File[]): ImageType[] {
+/** A photo whose metadata can't be removed: refused (COMMUNITY_PHOTO_METADATA), the original is never stored. */
+export const uncleanPhotoError = (index: number) =>
+  new AppError(400, 'COMMUNITY_PHOTO_METADATA', "The photo's location and camera details can't be removed safely, so it can't be uploaded", [
+    { field: 'photos', rule: 'metadata', params: { index } },
+  ]);
+
+/**
+ * Checks the real type of each uploaded file (COMMUNITY_PHOTO_TYPE for anything that is not JPEG/PNG/WebP) and removes
+ * its metadata before anything is stored. A photo that can't be cleaned is refused with COMMUNITY_PHOTO_METADATA.
+ */
+export function checkPhotos(files: Express.Multer.File[]): { data: Buffer; type: ImageType }[] {
   return files.map((f, index) => {
     const type = sniffImage(f.buffer);
     if (!type) throw new AppError(400, 'COMMUNITY_PHOTO_TYPE', 'Photos must be JPEG, PNG or WebP images', [{ field: 'photos', rule: 'type', params: { index } }]);
-    return type;
+    try {
+      return { data: stripMetadata(f.buffer, type), type };
+    } catch (err) {
+      if (err instanceof UncleanImageError) throw uncleanPhotoError(index);
+      throw err;
+    }
   });
 }
 

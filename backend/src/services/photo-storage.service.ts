@@ -5,7 +5,7 @@ import { Post } from '../models/Post';
 import { AppError } from '../utils/AppError';
 import { CloudinaryError, DeliveryType, changeDeliveryType, deliveryUrl, destroyImage, signedDeliveryUrl, uploadImage } from './cloudinary.service';
 import { ImageType, imageSize } from './image-info';
-import { deletePhotos, photoUrl, savePhotos, stripMetadata } from './upload.service';
+import { UncleanImageError, deletePhotos, photoUrl, savePhotos, stripMetadata, uncleanPhotoError } from './upload.service';
 
 /**
  * Community photo storage: the local uploads folder or Cloudinary (PHOTO_STORAGE). Photos stored before Cloudinary
@@ -95,8 +95,17 @@ export interface NewImage {
  * cleaned bytes ever leave the server. If one image fails, those already stored are removed again; a Cloudinary
  * failure becomes COMMUNITY_PHOTO_UPLOAD_FAILED.
  */
-export async function storeImages(images: NewImage[], opts: { seed?: boolean } = {}): Promise<StoredPhoto[]> {
-  if (!images.length) return [];
+export async function storeImages(input: NewImage[], opts: { seed?: boolean } = {}): Promise<StoredPhoto[]> {
+  if (!input.length) return [];
+  // Metadata is removed here too (removing it twice changes nothing), so every caller stores only cleaned bytes; an
+  // image that can't be cleaned is refused before anything is stored.
+  const images = input.map((img, i) => {
+    try {
+      return { ...img, data: stripMetadata(img.data, img.type) };
+    } catch (err) {
+      throw err instanceof UncleanImageError ? uncleanPhotoError(i) : err;
+    }
+  });
   const seed = opts.seed ? { seed: true } : {};
   const dims = (img: NewImage) => imageSize(img.data, img.type) ?? {};
   if (env.photos.storage === 'local') {
@@ -106,7 +115,7 @@ export async function storeImages(images: NewImage[], opts: { seed?: boolean } =
   const stored: StoredPhoto[] = [];
   try {
     for (const img of images) {
-      const data = stripMetadata(img.data, img.type);
+      const data = img.data;
       const id = crypto.randomBytes(16).toString('hex');
       let up;
       try {

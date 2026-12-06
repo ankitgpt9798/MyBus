@@ -294,10 +294,10 @@ export async function createPost(req: Request, res: Response) {
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const input = await readPostInput(req.body ?? {}, false);
   checkBoardTags(input.board!, input.route, input.city);
-  const types = checkPhotos(files);
+  const images = checkPhotos(files); // type checked and metadata removed (or refused)
   const alts = readAlts(req.body?.alts, files.length);
   const language = isLang(req.body?.language) ? req.body.language : req.user!.language;
-  const saved = await storeImages(files.map((f, i) => ({ data: f.buffer, type: types[i] })));
+  const saved = await storeImages(images);
   let post: PostDoc;
   try {
     post = await Post.create({
@@ -356,10 +356,10 @@ export async function updatePost(req: Request, res: Response) {
   if (kept.length + files.length > MAX_PHOTOS) {
     throw new AppError(400, 'COMMUNITY_TOO_MANY_PHOTOS', 'At most 4 photos per post', [{ field: 'photos', rule: 'maxItems', params: { max: MAX_PHOTOS } }]);
   }
-  const types = checkPhotos(files);
+  const images = checkPhotos(files); // type checked and metadata removed (or refused)
   const alts = readAlts(req.body?.alts, files.length);
   const dropped = current.filter((p) => !kept.some((k) => photoKey(k) === photoKey(p)));
-  const saved = await storeImages(files.map((f, i) => ({ data: f.buffer, type: types[i] })));
+  const saved = await storeImages(images);
   try {
     await Post.updateOne(
       { _id: post._id },
