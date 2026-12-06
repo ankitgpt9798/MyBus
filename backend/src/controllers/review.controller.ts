@@ -15,6 +15,7 @@ import {
 } from '../services/review.rules';
 import { publicReview, recomputeRouteRating, reviewerStats, routeSummary, trustedReviewersOfRoute } from '../services/review.service';
 import { badRequest, conflict, forbidden, notFound } from '../utils/AppError';
+import { withKeyLock } from '../utils/keyed-lock';
 import { isObjectId, validate } from '../utils/validate';
 
 const paging = (req: Request, max = 50) => {
@@ -143,23 +144,22 @@ export async function toggleHelpful(req: Request, res: Response) {
   const review = await loadVisible(req.params.id);
   const userId = req.user!._id;
   if (String(review.user) === String(userId)) throw forbidden('REVIEW_HELPFUL_OWN', 'You cannot vote on your own review');
-  let updated = await Review.findOneAndUpdate(
-    { _id: review._id, helpfulBy: { $ne: userId } },
-    { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } },
-    { new: true },
-  );
-  let helpful = true;
-  if (!updated) {
-    updated = await Review.findOneAndUpdate({ _id: review._id, helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { new: true });
-    helpful = false;
-  }
-  await recordReaction(userId, 'review_helpful', review._id, helpful);
+  // Same as likes: the vote and its activity record come from the updated review, one toggle at a time per user.
+  const { helpful, helpfulCount } = await withKeyLock(`helpful:${userId}:${review._id}`, async () => {
+    const updated =
+      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: { $ne: userId } }, { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } }, { new: true })) ??
+      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { new: true }));
+    if (!updated) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
+    const on = updated.helpfulBy.some((u) => String(u) === String(userId));
+    await recordReaction(userId, 'review_helpful', review._id, on);
+    return { helpful: on, helpfulCount: updated.helpfulCount };
+  });
   // A vote can make the author a trusted reviewer (or no longer one): return their new standing and the route's
   // trusted-reviewer strip, so the page updates the badge and the strip without a reload.
   const [stats, trustedReviewers] = await Promise.all([reviewerStats([review.user]), trustedReviewersOfRoute(review.route)]);
   res.json({
     helpful,
-    helpfulCount: updated?.helpfulCount ?? review.helpfulCount,
+    helpfulCount,
     author: { id: String(review.user), isTrustedReviewer: stats.get(String(review.user))?.trusted ?? false },
     trustedReviewers,
   });

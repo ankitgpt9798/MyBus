@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { isLang } from '../i18n';
 import { Comment } from '../models/Comment';
 import { BOARDS, Post, PostDoc } from '../models/Post';
+import type { ReactionKind } from '../models/Reaction';
 import { Route } from '../models/Route';
 import { User } from '../models/User';
 import {
@@ -35,6 +36,7 @@ import { notify } from '../services/notification.service';
 import { StoredPhoto, photoKey, photoView, removePhotos, storeImages, syncPhotoAccessSoon } from '../services/photo-storage.service';
 import { MAX_PHOTOS, checkPhotos } from '../services/upload.service';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/AppError';
+import { withKeyLock } from '../utils/keyed-lock';
 import { allow } from '../utils/rate-limit';
 import { isObjectId, validate } from '../utils/validate';
 
@@ -408,13 +410,22 @@ export async function deletePost(req: Request, res: Response) {
   res.json({ deleted: true });
 }
 
-/** Atomic like toggle shared by posts and comments: add the vote if absent, otherwise take it back. */
-async function toggleLike(model: typeof Post | typeof Comment, id: Id, userId: Id) {
-  const M = model as typeof Post;
-  let doc = await M.findOneAndUpdate({ _id: id, likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { new: true });
-  if (doc) return { liked: true, likeCount: doc.likeCount };
-  doc = await M.findOneAndUpdate({ _id: id, likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { new: true });
-  return { liked: false, likeCount: doc?.likeCount ?? 0 };
+/**
+ * Atomic like toggle shared by posts and comments: add the vote if absent, otherwise take it back. The answer and the
+ * activity record are taken from the document the update returned, and one user's toggles on one item run in order,
+ * so a fast double click can't leave the profile's activity out of step with the vote or answer with a wrong count.
+ */
+async function toggleLike(model: typeof Post | typeof Comment, id: Id, userId: Id, kind: ReactionKind, post?: Id) {
+  return withKeyLock(`like:${userId}:${id}`, async () => {
+    const M = model as typeof Post;
+    const doc =
+      (await M.findOneAndUpdate({ _id: id, likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { new: true })) ??
+      (await M.findOneAndUpdate({ _id: id, likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { new: true }));
+    if (!doc) throw model === Comment ? notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found') : notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
+    const liked = doc.likedBy.some((u) => String(u) === String(userId));
+    await recordReaction(userId, kind, id, liked, post);
+    return { liked, likeCount: doc.likeCount };
+  });
 }
 
 /** POST /community/posts/:id/like */
@@ -422,9 +433,7 @@ export async function likePost(req: Request, res: Response) {
   const post = await loadVisiblePost(req.params.id);
   // Likes count towards Popular, Trending and Top contributors, so your own don't.
   if (String(post.author) === String(req.user!._id)) throw forbidden('COMMUNITY_LIKE_OWN', 'You cannot like your own post');
-  const result = await toggleLike(Post, post._id, req.user!._id);
-  await recordReaction(req.user!._id, 'post_like', post._id, result.liked);
-  res.json(result);
+  res.json(await toggleLike(Post, post._id, req.user!._id, 'post_like'));
 }
 
 // ---------- Comments (verified users)
@@ -478,9 +487,7 @@ export async function deleteComment(req: Request, res: Response) {
 export async function likeComment(req: Request, res: Response) {
   const comment = await loadVisibleComment(req.params.id);
   if (String(comment.author) === String(req.user!._id)) throw forbidden('COMMUNITY_LIKE_OWN', 'You cannot like your own comment');
-  const result = await toggleLike(Comment, comment._id, req.user!._id);
-  await recordReaction(req.user!._id, 'comment_like', comment._id, result.liked, comment.post);
-  res.json(result);
+  res.json(await toggleLike(Comment, comment._id, req.user!._id, 'comment_like', comment.post));
 }
 
 // ---------- Reports (verified users) and sharing (anyone)
