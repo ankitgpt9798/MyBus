@@ -25,6 +25,11 @@ export class TranslatedTitleStrategy extends TitleStrategy {
     this.render();
   }
 
+  /** Renders the title again, e.g. after a page re-labelled what its dynamic title shows. */
+  refresh(): void {
+    this.render();
+  }
+
   /** Page-specific title, re-evaluated on every language change; null goes back to the route's title. */
   setDynamicTitle(fn: (() => string) | null): void {
     this.dynamic = fn;

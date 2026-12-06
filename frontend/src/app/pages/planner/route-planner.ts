@@ -229,6 +229,8 @@ export class RoutePlannerPage {
       this.start.update(relabel);
       this.end.update(relabel);
       this.waypoints.update((list) => list.map((w) => ({ ...w, place: relabel(w.place) })));
+      // The title was re-rendered before the places were re-labelled: render it again with the new names.
+      this.titles.refresh();
     });
   }
 
