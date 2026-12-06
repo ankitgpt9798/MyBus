@@ -109,5 +109,13 @@ export default {
     notFoundTitle: 'पोस्ट सापडली नाही',
     notFoundText: 'ही पोस्ट आता उपलब्ध नाही.',
     backToCommunity: 'MyBus समुदायाकडे जा',
+    routes: 'MyBus बस मार्ग',
+    routeTitle: '{{from}} → {{to}} बस तिकिटे',
+    routeFacts: '{{from}} ते {{to}} बसेस: {{km}} किमी, सुमारे {{h}} तास {{m}} मिनिटे.',
+    routeRating: { one: '{{count}} प्रवाशाने {{rating}}/5 रेटिंग दिले.', other: '{{count}} प्रवाशांनी {{rating}}/5 रेटिंग दिले.' },
+    viewRoute: 'MyBus वर बसेस, भाडे आणि पुनरावलोकने पहा',
+    routeNotFoundTitle: 'मार्ग सापडला नाही',
+    routeNotFoundText: 'हा मार्ग आता उपलब्ध नाही.',
+    searchBuses: 'MyBus वर बसेस शोधा',
   },
 };

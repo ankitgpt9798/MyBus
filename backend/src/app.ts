@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { NextFunction, Request, Response } from 'express';
 import { env } from './config/env';
-import { sharePage } from './controllers/share.controller';
+import { sharePage, shareRoutePage } from './controllers/share.controller';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import './models';
 import { Post } from './models/Post';
@@ -69,6 +69,7 @@ export function createApp() {
   );
   // Link previews for shared community posts (Open Graph), then on to the post in the web app.
   app.get('/share/posts/:id', sharePage);
+  app.get('/share/routes/:id', shareRoutePage);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

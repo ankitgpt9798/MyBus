@@ -109,5 +109,13 @@ export default {
     notFoundTitle: 'পোস্টটি পাওয়া যায়নি',
     notFoundText: 'এই পোস্টটি আর পাওয়া যাচ্ছে না।',
     backToCommunity: 'MyBus কমিউনিটিতে যান',
+    routes: 'MyBus বাস রুট',
+    routeTitle: '{{from}} → {{to}} বাসের টিকিট',
+    routeFacts: '{{from}} থেকে {{to}} বাস: {{km}} কিমি, প্রায় {{h}} ঘণ্টা {{m}} মিনিট।',
+    routeRating: { one: '{{count}} জন যাত্রী {{rating}}/5 রেটিং দিয়েছেন।', other: '{{count}} জন যাত্রী {{rating}}/5 রেটিং দিয়েছেন।' },
+    viewRoute: 'MyBus-এ বাস, ভাড়া ও রিভিউ দেখুন',
+    routeNotFoundTitle: 'রুট পাওয়া যায়নি',
+    routeNotFoundText: 'এই রুটটি আর উপলব্ধ নেই।',
+    searchBuses: 'MyBus-এ বাস খুঁজুন',
   },
 };

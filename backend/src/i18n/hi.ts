@@ -109,5 +109,13 @@ export default {
     notFoundTitle: 'पोस्ट नहीं मिली',
     notFoundText: 'यह पोस्ट अब उपलब्ध नहीं है।',
     backToCommunity: 'MyBus समुदाय पर जाएँ',
+    routes: 'MyBus बस रूट',
+    routeTitle: '{{from}} → {{to}} बस टिकट',
+    routeFacts: '{{from}} से {{to}} की बसें: {{km}} किमी, लगभग {{h}} घंटे {{m}} मिनट।',
+    routeRating: { one: '{{count}} यात्री ने {{rating}}/5 रेटिंग दी।', other: '{{count}} यात्रियों ने {{rating}}/5 रेटिंग दी।' },
+    viewRoute: 'MyBus पर बसें, किराया और समीक्षाएँ देखें',
+    routeNotFoundTitle: 'रूट नहीं मिला',
+    routeNotFoundText: 'यह रूट अब उपलब्ध नहीं है।',
+    searchBuses: 'MyBus पर बसें खोजें',
   },
 };

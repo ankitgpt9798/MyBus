@@ -109,5 +109,13 @@ export default {
     notFoundTitle: 'Post not found',
     notFoundText: 'This post is no longer available.',
     backToCommunity: 'Go to the MyBus community',
+    routes: 'MyBus bus routes',
+    routeTitle: '{{from}} → {{to}} bus tickets',
+    routeFacts: 'Buses from {{from}} to {{to}}: {{km}} km, about {{h}} h {{m}} min.',
+    routeRating: { one: 'Rated {{rating}}/5 by {{count}} traveller.', other: 'Rated {{rating}}/5 by {{count}} travellers.' },
+    viewRoute: 'See buses, fares and reviews on MyBus',
+    routeNotFoundTitle: 'Route not found',
+    routeNotFoundText: 'This route is no longer available.',
+    searchBuses: 'Search buses on MyBus',
   },
 };

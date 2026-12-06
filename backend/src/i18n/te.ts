@@ -109,5 +109,13 @@ export default {
     notFoundTitle: 'పోస్ట్ కనబడలేదు',
     notFoundText: 'ఈ పోస్ట్ ఇప్పుడు అందుబాటులో లేదు.',
     backToCommunity: 'MyBus కమ్యూనిటీకి వెళ్ళండి',
+    routes: 'MyBus బస్ రూట్లు',
+    routeTitle: '{{from}} → {{to}} బస్ టికెట్లు',
+    routeFacts: '{{from}} నుండి {{to}} బస్సులు: {{km}} కి.మీ., సుమారు {{h}} గం. {{m}} నిమి.',
+    routeRating: { one: '{{count}} ప్రయాణికుడు {{rating}}/5 రేటింగ్ ఇచ్చారు.', other: '{{count}} మంది ప్రయాణికులు {{rating}}/5 రేటింగ్ ఇచ్చారు.' },
+    viewRoute: 'MyBus లో బస్సులు, ఛార్జీలు మరియు సమీక్షలు చూడండి',
+    routeNotFoundTitle: 'రూట్ కనబడలేదు',
+    routeNotFoundText: 'ఈ రూట్ ఇప్పుడు అందుబాటులో లేదు.',
+    searchBuses: 'MyBus లో బస్సుల కోసం వెతకండి',
   },
 };
