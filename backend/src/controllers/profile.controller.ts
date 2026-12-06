@@ -47,13 +47,17 @@ export async function profile(req: Request, res: Response) {
     reviewerStats([user._id]),
   ]);
   const rs = reviews.get(String(user._id));
+  // Your own profile lists all your posts, comments and reviews (also hidden ones, with a notice): count those.
+  const [ownPosts, ownComments, ownReviews] = own
+    ? await Promise.all([Post.countDocuments({ author: user._id }), Comment.countDocuments({ author: user._id }), Review.countDocuments({ user: user._id })])
+    : [null, null, null];
   res.json({
     user: { id: String(user._id), name: displayName(user.name), memberSince: user.createdAt, verified: !!user.emailVerified, trustedReviewer: rs?.trusted ?? false },
     stats: {
-      posts: posts[0]?.n ?? 0,
-      comments: comments[0]?.n ?? 0,
+      posts: ownPosts ?? posts[0]?.n ?? 0,
+      comments: ownComments ?? comments[0]?.n ?? 0,
       likesReceived: (posts[0]?.likes ?? 0) + (comments[0]?.likes ?? 0),
-      reviews: rs?.reviews ?? 0,
+      reviews: ownReviews ?? rs?.reviews ?? 0,
       helpfulReceived: rs?.helpful ?? 0,
     },
     own,
