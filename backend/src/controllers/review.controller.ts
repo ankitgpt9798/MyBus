@@ -106,22 +106,31 @@ export async function create(req: Request, res: Response) {
   res.status(201).json({ review: await viewOne(review._id, String(userId)), summary });
 }
 
-/** PATCH /reviews/:id { rating?, text? }: the author only, within 24 h of posting. */
+/** A hidden or removed review waits for (or carries) a moderator's decision: its author can't change it meanwhile. */
+function checkModeration(status: string) {
+  if (status === 'removed') throw conflict('REVIEW_REMOVED', 'This review was removed by a moderator');
+  if (status === 'hidden') throw conflict('REVIEW_HIDDEN', 'This review is hidden while a moderator checks it');
+}
+
+/** PATCH /reviews/:id { rating?, text? }: the author only, within 24 h of posting, while the review is visible. */
 export async function update(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
   const review = await Review.findById(req.params.id);
   if (!review) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
   if (String(review.user) !== String(req.user!._id)) throw forbidden('REVIEW_NOT_AUTHOR', 'Only the author can edit this review');
-  if (review.status === 'removed') throw conflict('REVIEW_REMOVED', 'This review was removed by a moderator');
+  checkModeration(review.status);
   if (new Date() >= review.editableUntil) throw forbidden('REVIEW_EDIT_WINDOW_CLOSED', 'Reviews can only be edited within 24 hours');
   const content = checkContent(req.body ?? {}, true);
-  // Conditional write: the window is checked again atomically, so a late request can't slip through.
+  // Conditional write: the window and the status are checked again atomically, so a late request can't slip through.
   const updated = await Review.findOneAndUpdate(
-    { _id: review._id, editableUntil: { $gt: new Date() }, status: { $ne: 'removed' } },
+    { _id: review._id, editableUntil: { $gt: new Date() }, status: 'visible' },
     { $set: { ...content, editedAt: new Date() } },
     { new: true },
   );
-  if (!updated) throw forbidden('REVIEW_EDIT_WINDOW_CLOSED', 'Reviews can only be edited within 24 hours');
+  if (!updated) {
+    checkModeration((await Review.findById(review._id).select('status').lean())?.status ?? 'removed');
+    throw forbidden('REVIEW_EDIT_WINDOW_CLOSED', 'Reviews can only be edited within 24 hours');
+  }
   const summary = await recomputeRouteRating(updated.route);
   res.json({ review: await viewOne(updated._id, String(req.user!._id)), summary });
 }
@@ -196,7 +205,8 @@ export async function eligible(req: Request, res: Response) {
       })),
     reviews: mine.map((r) => {
       const route = r.route as unknown as { _id: Types.ObjectId; from: string; to: string } | null;
-      const msLeft = Math.max(0, new Date(r.editableUntil).getTime() - now);
+      // Editable within the 24 h and only while visible (a hidden or removed review waits for a moderator).
+      const msLeft = r.status === 'visible' ? Math.max(0, new Date(r.editableUntil).getTime() - now) : 0;
       return {
         id: String(r._id),
         bookingId: String(r.booking),
@@ -209,8 +219,8 @@ export async function eligible(req: Request, res: Response) {
         createdAt: r.createdAt,
         editedAt: r.editedAt ?? null,
         editableUntil: r.editableUntil,
-        editable: msLeft > 0 && r.status !== 'removed',
-        editMsLeft: r.status === 'removed' ? 0 : msLeft,
+        editable: msLeft > 0,
+        editMsLeft: msLeft,
       };
     }),
   });

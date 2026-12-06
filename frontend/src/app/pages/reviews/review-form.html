@@ -22,6 +22,11 @@
         <div class="alert alert-warning" role="alert">{{ b | translate }}</div>
         @if (existing(); as r) {
           <div class="locked-review">
+            @if (r.status !== 'visible') {
+              <span class="badge review-status" [class.badge-danger]="r.status === 'removed'" [class.badge-warning]="r.status === 'hidden'">
+                {{ 'REVIEWS.STATUS.' + r.status | translate }}
+              </span>
+            }
             <app-stars [value]="r.rating" [size]="18" />
             <p>{{ r.text }}</p>
           </div>

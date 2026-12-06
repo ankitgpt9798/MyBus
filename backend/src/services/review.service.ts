@@ -90,7 +90,7 @@ export function publicReview(r: ReviewLean, viewerId: string | null, stats: Map<
     helpfulByMe: viewerId ? r.helpfulBy.some((u) => String(u) === viewerId) : false,
     reportedByMe: viewerId ? r.reports.some((rep) => String(rep.user) === viewerId) : false,
     mine,
-    editable: mine && r.status !== 'removed' && now < r.editableUntil,
+    editable: mine && r.status === 'visible' && now < r.editableUntil,
     editableUntil: mine ? r.editableUntil : undefined,
   };
 }

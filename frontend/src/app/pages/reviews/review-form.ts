@@ -98,7 +98,9 @@ export class ReviewFormPage {
         if (!r) return this.blocked.set('ERRORS.REVIEW_NOT_FOUND');
         this.existing.set(r);
         this.form.reset({ rating: r.rating, text: r.text });
+        // Hidden or removed: a moderator decides, the author can't change it meanwhile.
         if (r.status === 'removed') this.blocked.set('ERRORS.REVIEW_REMOVED');
+        else if (r.status === 'hidden') this.blocked.set('ERRORS.REVIEW_HIDDEN');
         else if (!r.editable) this.blocked.set('ERRORS.REVIEW_EDIT_WINDOW_CLOSED');
       } else {
         const j = eligible.find((x) => x.bookingId === bookingId);
@@ -147,7 +149,11 @@ export class ReviewFormPage {
       this.toast.success(existing ? 'REVIEWS.UPDATED' : 'REVIEWS.POSTED');
       await this.router.navigate(['/routes', res.review.routeId], { fragment: 'reviews' });
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.error?.code === 'REVIEW_EDIT_WINDOW_CLOSED') this.blocked.set('ERRORS.REVIEW_EDIT_WINDOW_CLOSED');
+      const code = err instanceof HttpErrorResponse ? err.error?.code : null;
+      if (code === 'REVIEW_EDIT_WINDOW_CLOSED' || code === 'REVIEW_HIDDEN' || code === 'REVIEW_REMOVED') {
+        this.blocked.set(`ERRORS.${code}`);
+        if (code !== 'REVIEW_EDIT_WINDOW_CLOSED') this.existing.update((r) => r && { ...r, status: code === 'REVIEW_HIDDEN' ? 'hidden' : 'removed' });
+      } else if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
       else if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
     } finally {
       this.saving.set(false);

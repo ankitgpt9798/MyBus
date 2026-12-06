@@ -736,6 +736,7 @@
     "REVIEW_NOT_AUTHOR": "Only the author can edit this review.",
     "REVIEW_EDIT_WINDOW_CLOSED": "Reviews can be edited only within 24 hours of posting. Your rating is now final.",
     "REVIEW_REMOVED": "This review was removed by a moderator.",
+    "REVIEW_HIDDEN": "This review is hidden while a moderator checks it. You can’t change it until they decide.",
     "REVIEW_REPORT_OWN": "You can't report your own review.",
     "REVIEW_ALREADY_REPORTED": "You have already reported this review.",
     "REVIEW_HELPFUL_OWN": "You can't vote on your own review.",
