@@ -57,6 +57,8 @@ export default {
       refund_value: '{{amount}} ({{percent}}%) আপনার আসল পেমেন্ট মাধ্যমে',
       no_refund: 'বাতিলের নীতি অনুযায়ী কোনো টাকা ফেরত নেই',
       nothing_charged: 'কোনো টাকা নেওয়া হয়নি',
+      body_trip: 'অপারেটর {{from}} → {{to}}, {{date}}-এর যাত্রা বাতিল করেছে · PNR {{pnr}} · সম্পূর্ণ রিফান্ড {{refund}}',
+      body_trip_hold: 'অপারেটর {{from}} → {{to}}, {{date}}-এর যাত্রা বাতিল করেছে · সিট হোল্ড ছেড়ে দেওয়া হয়েছে, কোনো চার্জ নেওয়া হয়নি',
     },
     schedule_changed: {
       subject: 'সময়সূচি বদলেছে · PNR {{pnr}}',

@@ -74,6 +74,10 @@ export class NotificationText {
       const variant = n.params.action === 'removed' ? 'removed' : n.params.reason === 'reports' ? 'hidden_reports' : 'hidden';
       return `NOTIFY.BODY.content_moderated_${n.params.contentKind === 'comment' ? 'comment' : 'post'}_${variant}`;
     }
+    if (n.type === 'booking_cancelled' && n.params.tripCancelled) {
+      // Cancelled by the operator: a paid booking gets a full refund; a seat hold just ends (nothing was charged).
+      return n.pnr ? 'NOTIFY.BODY.booking_cancelled_trip' : 'NOTIFY.BODY.booking_cancelled_trip_hold';
+    }
     if (n.type === 'booking_cancelled') {
       if (!n.pnr) return 'NOTIFY.BODY.booking_cancelled_hold'; // a seat hold: nothing was paid
       return n.params.paid && n.params.refundAmount ? 'NOTIFY.BODY.booking_cancelled' : 'NOTIFY.BODY.booking_cancelled_plain';

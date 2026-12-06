@@ -57,6 +57,8 @@ export default {
       refund_value: '{{amount}} ({{percent}}%) आपके मूल भुगतान माध्यम में',
       no_refund: 'रद्दीकरण नीति के अनुसार कोई रिफ़ंड नहीं',
       nothing_charged: 'कोई शुल्क नहीं लिया गया',
+      body_trip: 'ऑपरेटर ने {{from}} → {{to}}, {{date}} की यात्रा रद्द की · PNR {{pnr}} · पूरा रिफ़ंड {{refund}}',
+      body_trip_hold: 'ऑपरेटर ने {{from}} → {{to}}, {{date}} की यात्रा रद्द की · सीट होल्ड हटाया गया, कोई शुल्क नहीं लिया गया',
     },
     schedule_changed: {
       subject: 'समय-सारिणी बदली · PNR {{pnr}}',

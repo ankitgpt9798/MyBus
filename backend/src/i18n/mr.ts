@@ -57,6 +57,8 @@ export default {
       refund_value: '{{amount}} ({{percent}}%) तुमच्या मूळ पेमेंट पद्धतीत',
       no_refund: 'रद्दीकरण धोरणानुसार परतावा नाही',
       nothing_charged: 'कोणतेही शुल्क आकारले नाही',
+      body_trip: 'ऑपरेटरने {{from}} → {{to}}, {{date}} चा प्रवास रद्द केला · PNR {{pnr}} · पूर्ण परतावा {{refund}}',
+      body_trip_hold: 'ऑपरेटरने {{from}} → {{to}}, {{date}} चा प्रवास रद्द केला · सीट होल्ड सोडले, कोणतेही शुल्क आकारले नाही',
     },
     schedule_changed: {
       subject: 'वेळापत्रक बदलले · PNR {{pnr}}',

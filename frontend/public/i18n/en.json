@@ -820,7 +820,9 @@
       "content_moderated_comment_hidden": "A moderator hid your comment on “{{title}}”.",
       "content_moderated_comment_hidden_reports": "Your comment on “{{title}}” was hidden after several reports, until a moderator reviews it.",
       "content_moderated_comment_removed": "A moderator removed your comment on “{{title}}” for {{reason}}.",
-      "email_verification": "We sent a verification link to {{email}}."
+      "email_verification": "We sent a verification link to {{email}}.",
+      "booking_cancelled_trip": "The operator cancelled {{route}} · PNR {{pnr}} · full refund {{refund}}",
+      "booking_cancelled_trip_hold": "The operator cancelled {{route}} · seat hold released, nothing was charged"
     },
     "CHANNEL": {
       "in_app": "In-app",

@@ -57,6 +57,8 @@ export default {
       refund_value: '{{amount}} ({{percent}}%) మీ అసలు చెల్లింపు పద్ధతికి',
       no_refund: 'రద్దు విధానం ప్రకారం రీఫండ్ లేదు',
       nothing_charged: 'ఎలాంటి ఛార్జీ వసూలు చేయలేదు',
+      body_trip: 'ఆపరేటర్ {{from}} → {{to}}, {{date}} ప్రయాణాన్ని రద్దు చేశారు · PNR {{pnr}} · పూర్తి రీఫండ్ {{refund}}',
+      body_trip_hold: 'ఆపరేటర్ {{from}} → {{to}}, {{date}} ప్రయాణాన్ని రద్దు చేశారు · సీట్ హోల్డ్ విడుదలైంది, ఎలాంటి ఛార్జీ తీసుకోలేదు',
     },
     schedule_changed: {
       subject: 'షెడ్యూల్ మారింది · PNR {{pnr}}',

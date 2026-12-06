@@ -57,6 +57,8 @@ export default {
       refund_value: '{{amount}} ({{percent}}%) to your original payment method',
       no_refund: 'No refund under the cancellation policy',
       nothing_charged: 'Nothing was charged',
+      body_trip: 'Operator cancelled {{from}} → {{to}}, {{date}} · PNR {{pnr}} · full refund {{refund}}',
+      body_trip_hold: 'Operator cancelled {{from}} → {{to}}, {{date}} · seat hold released, nothing was charged',
     },
     schedule_changed: {
       subject: 'Schedule changed · PNR {{pnr}}',

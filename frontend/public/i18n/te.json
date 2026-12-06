@@ -820,7 +820,9 @@
       "content_moderated_comment_hidden": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ దాచారు.",
       "content_moderated_comment_hidden_reports": "అనేక ఫిర్యాదుల తర్వాత “{{title}}” పై మీ వ్యాఖ్య మోడరేటర్ సమీక్ష వరకు దాచబడింది.",
       "content_moderated_comment_removed": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ ఈ కారణంగా తొలగించారు: {{reason}}.",
-      "email_verification": "మేము {{email}}కు ధృవీకరణ లింక్ పంపాము."
+      "email_verification": "మేము {{email}}కు ధృవీకరణ లింక్ పంపాము.",
+      "booking_cancelled_trip": "ఆపరేటర్ {{route}} ప్రయాణాన్ని రద్దు చేశారు · PNR {{pnr}} · పూర్తి రీఫండ్ {{refund}}",
+      "booking_cancelled_trip_hold": "ఆపరేటర్ {{route}} ప్రయాణాన్ని రద్దు చేశారు · సీట్ హోల్డ్ విడుదలైంది, ఎలాంటి ఛార్జీ తీసుకోలేదు"
     },
     "CHANNEL": {
       "in_app": "యాప్‌లో",

@@ -820,7 +820,9 @@
       "content_moderated_comment_hidden": "একজন মডারেটর “{{title}}”-এ আপনার মন্তব্য লুকিয়ে দিয়েছেন।",
       "content_moderated_comment_hidden_reports": "বেশ কয়েকটি রিপোর্টের পর “{{title}}”-এ আপনার মন্তব্য মডারেটরের পর্যালোচনা পর্যন্ত লুকানো হয়েছে।",
       "content_moderated_comment_removed": "একজন মডারেটর এই কারণে “{{title}}”-এ আপনার মন্তব্য সরিয়ে দিয়েছেন: {{reason}}।",
-      "email_verification": "আমরা {{email}}-এ একটি যাচাইকরণ লিংক পাঠিয়েছি।"
+      "email_verification": "আমরা {{email}}-এ একটি যাচাইকরণ লিংক পাঠিয়েছি।",
+      "booking_cancelled_trip": "অপারেটর {{route}}-এর যাত্রা বাতিল করেছে · PNR {{pnr}} · সম্পূর্ণ রিফান্ড {{refund}}",
+      "booking_cancelled_trip_hold": "অপারেটর {{route}}-এর যাত্রা বাতিল করেছে · সিট হোল্ড ছেড়ে দেওয়া হয়েছে, কোনো চার্জ নেওয়া হয়নি"
     },
     "CHANNEL": {
       "in_app": "অ্যাপে",

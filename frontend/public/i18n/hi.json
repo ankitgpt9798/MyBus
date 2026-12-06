@@ -820,7 +820,9 @@
       "content_moderated_comment_hidden": "एक मॉडरेटर ने “{{title}}” पर आपकी टिप्पणी छिपा दी है।",
       "content_moderated_comment_hidden_reports": "कई रिपोर्ट के बाद “{{title}}” पर आपकी टिप्पणी मॉडरेटर की समीक्षा तक छिपा दी गई है।",
       "content_moderated_comment_removed": "एक मॉडरेटर ने “{{title}}” पर आपकी टिप्पणी इस कारण से हटा दी: {{reason}}।",
-      "email_verification": "हमने {{email}} पर सत्यापन लिंक भेजा है।"
+      "email_verification": "हमने {{email}} पर सत्यापन लिंक भेजा है।",
+      "booking_cancelled_trip": "ऑपरेटर ने {{route}} की यात्रा रद्द की · PNR {{pnr}} · पूरा रिफ़ंड {{refund}}",
+      "booking_cancelled_trip_hold": "ऑपरेटर ने {{route}} की यात्रा रद्द की · सीट होल्ड हटाया गया, कोई शुल्क नहीं लिया गया"
     },
     "CHANNEL": {
       "in_app": "ऐप में",

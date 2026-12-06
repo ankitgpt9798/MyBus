@@ -166,12 +166,13 @@ export function renderNotification(type: NotificationType, lang: string, params:
     const title = k(`title_${params.contentKind === 'comment' ? 'comment' : 'post'}_${params.action === 'removed' ? 'removed' : 'hidden'}`);
     return { title, body: intro, email: { subject: title, html, text } };
   }
-  const body =
-    type === 'journey_reminder'
-      ? tp(lang, `notify.${type}.body`, seatCount, vars)
-      : type === 'schedule_changed' && !params.oldDepartureTime
-        ? k('body_arrival')
-        : k('body');
+  let body: string;
+  if (type === 'journey_reminder') body = tp(lang, `notify.${type}.body`, seatCount, vars);
+  else if (type === 'schedule_changed' && !params.oldDepartureTime) body = k('body_arrival');
+  // Cancelled by the operator: say so in the app and in push too (with the full refund, or that nothing was charged).
+  else if (type === 'booking_cancelled' && params.tripCancelled) {
+    body = params.paid ? k('body_trip', { refund: params.refundAmount ? formatMoney(lang, params.refundAmount) : '' }) : k('body_trip_hold');
+  } else body = k('body');
   return { title: k('title'), body, email: { subject: k('subject'), html, text } };
 }
 
