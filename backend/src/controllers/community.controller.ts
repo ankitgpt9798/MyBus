@@ -599,6 +599,7 @@ export async function adminList(req: Request, res: Response) {
         likeCount: p.likeCount,
         commentCount: p.commentCount,
         shareCount: p.shareCount ?? 0,
+        visitCount: p.visitCount ?? 0,
         reportCount: p.reportCount,
         reports: reportsView(p.reports),
         moderation: moderationView(p.moderation),

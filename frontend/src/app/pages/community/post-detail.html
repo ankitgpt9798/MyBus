@@ -77,6 +77,9 @@
             }
             <a class="btn btn-sm btn-ghost comments-link" [routerLink]="[]" fragment="comments" queryParamsHandling="preserve"><app-icon name="comment" [size]="16" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}</a>
             <span class="small muted cm-stat share-count"><app-icon name="share" [size]="15" /> {{ 'COMMUNITY.SHARES' | plural: p.shareCount : { count: (p.shareCount | num) } }}</span>
+            @if (p.visitCount !== undefined) {
+              <span class="small muted cm-stat visit-count"><app-icon name="link" [size]="15" /> {{ 'COMMUNITY.VISITS' | plural: p.visitCount : { count: (p.visitCount | num) } }}</span>
+            }
             <span class="spacer"></span>
             @if (!p.mine && visible()) {
               @if (p.reportedByMe) {

@@ -60,6 +60,10 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
               <span class="badge">{{ 'COMMUNITY.BOARDS.' + it.board + '.NAME' | translate }}</span>
             }
             <span class="muted small">{{ 'COMMUNITY.LIKES' | plural: it.likeCount : { count: (it.likeCount | num) } }}</span>
+            @if (it.type === 'post') {
+              <span class="muted small share-stat">{{ 'COMMUNITY.SHARES' | plural: it.shareCount ?? 0 : { count: (it.shareCount ?? 0 | num) } }}</span>
+              <span class="muted small visit-stat">{{ 'COMMUNITY.VISITS' | plural: it.visitCount ?? 0 : { count: (it.visitCount ?? 0 | num) } }}</span>
+            }
           </div>
           @if (it.type === 'post') {
             <h3 class="it-title"><a [routerLink]="['/community/posts', it.id]">{{ it.title }}</a></h3>

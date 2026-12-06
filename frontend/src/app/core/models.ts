@@ -440,6 +440,8 @@ export interface CommunityPost {
   likedByMe: boolean;
   commentCount: number;
   shareCount: number;
+  /** Visits that came back through a shared link (only for the post's author). */
+  visitCount?: number;
   /** Engagement (likes + 2 × comments + shares) at or above the Popular threshold. */
   popular: boolean;
   /** Trending score, only in trending lists. */
@@ -492,6 +494,7 @@ export interface AdminCommunityItem {
   likeCount: number;
   commentCount?: number;
   shareCount?: number;
+  visitCount?: number;
   reportCount: number;
   reports: { user: string | null; reason: ContentReportReason; note: string | null; createdAt: string | null }[];
   moderation: { reason: string | null; note: string | null; auto: boolean; by: string | null; at: string } | null;

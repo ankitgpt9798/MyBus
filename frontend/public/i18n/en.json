@@ -1162,6 +1162,10 @@
       "one": "{{count}} share",
       "other": "{{count}} shares"
     },
+    "VISITS": {
+      "one": "{{count}} visit from shared links",
+      "other": "{{count}} visits from shared links"
+    },
     "POPULAR": "Popular",
     "TRENDING_TITLE": "Trending this week",
     "POPULAR_TITLE": "Popular in the community",
