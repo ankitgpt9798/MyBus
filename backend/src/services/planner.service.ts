@@ -328,7 +328,7 @@ function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
   const { travel, noTraffic, delay } = timing(s);
   return {
     id: `tomtom-${i}`,
-    kind: i === 0 ? 'fastest' : 'alternative',
+    kind: 'alternative', // set once the routes are ordered (byTravelTime)
     summary: {
       distanceM: n(s.lengthInMeters),
       travelTimeS: travel,
@@ -409,7 +409,7 @@ async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
     const { points, index } = simplify(raw, new Set(legStarts), MAX_ROUTE_POINTS);
     return {
       id: `osrm-${i}`,
-      kind: i === 0 ? 'fastest' : 'alternative',
+      kind: 'alternative', // set once the routes are ordered (byTravelTime)
       summary: {
         distanceM: Math.round(r.distance),
         travelTimeS: Math.round(r.duration),
@@ -445,6 +445,11 @@ function nearestIndex(points: [number, number][], p: Point): number {
   return best;
 }
 
+/** Quickest first, so "Fastest route" heads the list and the alternatives are numbered after it (providers don't sort them). */
+function byTravelTime(routes: PlannedRoute[]): PlannedRoute[] {
+  return [...routes].sort((a, b) => a.summary.travelTimeS - b.summary.travelTimeS).map((r, i) => ({ ...r, kind: i === 0 ? 'fastest' : 'alternative' }));
+}
+
 const routeCache = new Map<string, { at: number; result: PlanResult }>();
 const routeKey = (input: PlanInput) =>
   [input.start, ...input.waypoints, input.end].map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(';') + `|${input.departAt?.toISOString() ?? 'now'}`;
@@ -459,7 +464,7 @@ export async function planRoutes(input: PlanInput): Promise<PlanResult> {
   if (hit && Date.now() - hit.at < env.planner.routeCacheMs) return hit.result;
   let reason: FallbackReason;
   try {
-    const result: PlanResult = { routes: await tomtomRoutes(input), provider: 'tomtom', liveTraffic: true, fetchedAt: new Date().toISOString() };
+    const result: PlanResult = { routes: byTravelTime(await tomtomRoutes(input)), provider: 'tomtom', liveTraffic: true, fetchedAt: new Date().toISOString() };
     if (env.planner.routeCacheMs > 0) {
       if (routeCache.size > 200) routeCache.delete(routeCache.keys().next().value!);
       routeCache.set(key, { at: Date.now(), result });
@@ -471,7 +476,7 @@ export async function planRoutes(input: PlanInput): Promise<PlanResult> {
     if (reason !== 'no_key') warn('routing', reason);
   }
   try {
-    return { routes: await osrmRoutes(input), provider: 'osrm', liveTraffic: false, fallbackReason: reason, fetchedAt: new Date().toISOString() };
+    return { routes: byTravelTime(await osrmRoutes(input)), provider: 'osrm', liveTraffic: false, fallbackReason: reason, fetchedAt: new Date().toISOString() };
   } catch (err) {
     if (err instanceof ProviderError) {
       console.warn(`[planner] OSRM routing unavailable (${err.reason})`);

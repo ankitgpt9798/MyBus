@@ -516,7 +516,7 @@ export class RoutePlannerPage {
 
   // ---------- Display helpers
 
-  /** "Fastest route" or "Alternative n" (alternatives numbered in the provider's order). */
+  /** "Fastest route" or "Alternative n" (the server lists the routes quickest first, so alternatives are numbered in list order). */
   protected routeTitle(r: PlannedRoute): { key: string; n: number } {
     if (r.id === this.fastestId()) return { key: 'PLANNER.FASTEST', n: 0 };
     const others = (this.result()?.routes ?? []).filter((x) => x.id !== this.fastestId());
