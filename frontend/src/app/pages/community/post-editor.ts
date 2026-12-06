@@ -27,8 +27,9 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const trimmedMin =
   (min: number) =>
   (c: AbstractControl): ValidationErrors | null => {
-    const len = String(c.value ?? '').trim().length;
-    return len && len < min ? { minlength: { requiredLength: min } } : null;
+    const value = String(c.value ?? '');
+    // Empty is for Validators.required; spaces only count as 0 characters, so they are too short.
+    return value && value.trim().length < min ? { minlength: { requiredLength: min } } : null;
   };
 
 /** A photo in the editor: already on the post (file) or newly picked (blob + preview URL). */
