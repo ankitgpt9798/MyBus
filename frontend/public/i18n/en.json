@@ -1341,8 +1341,8 @@
       "one": "{{count}} suggested route",
       "other": "{{count}} suggested routes"
     },
-    "PROVIDER_LIVE": "Travel times include live traffic.",
-    "PROVIDER_FALLBACK": "Travel times are estimates without live traffic.",
+    "PROVIDER_LIVE": "Bus travel times with live traffic.",
+    "PROVIDER_FALLBACK": "Estimated car travel times without traffic: a bus usually takes longer.",
     "FASTEST": "Fastest route",
     "ALTERNATIVE": "Alternative {{n}}",
     "KM": "{{km}} km",
