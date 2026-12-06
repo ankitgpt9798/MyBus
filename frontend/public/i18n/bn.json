@@ -1314,6 +1314,8 @@
     },
     "COMMENTED_ON": "এতে মন্তব্য",
     "REPLIED_ON": "এতে উত্তর",
+    "COMMENT_POST_UNAVAILABLE": "এমন পোস্টে মন্তব্য যা আর পাওয়া যায় না",
+    "REPLY_POST_UNAVAILABLE": "এমন পোস্টে উত্তর যা আর পাওয়া যায় না",
     "LOAD_MORE": "আরও দেখুন"
   },
   "PLANNER": {

@@ -1314,6 +1314,8 @@
     },
     "COMMENTED_ON": "यावर टिप्पणी",
     "REPLIED_ON": "यावर उत्तर",
+    "COMMENT_POST_UNAVAILABLE": "आता उपलब्ध नसलेल्या पोस्टवरील टिप्पणी",
+    "REPLY_POST_UNAVAILABLE": "आता उपलब्ध नसलेल्या पोस्टवरील उत्तर",
     "LOAD_MORE": "आणखी दाखवा"
   },
   "PLANNER": {

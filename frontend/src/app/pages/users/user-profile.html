@@ -106,6 +106,9 @@
                   @if (c.post; as post) {
                     <span class="muted">{{ (c.reply ? 'USER.REPLIED_ON' : 'USER.COMMENTED_ON') | translate }}</span>
                     <a class="cm-link" [routerLink]="['/community/posts', post.id]" fragment="comments">{{ post.title }}</a>
+                  } @else {
+                    <!-- the post was deleted, hidden or removed: say so instead of an empty heading -->
+                    <span class="muted post-gone">{{ (c.reply ? 'USER.REPLY_POST_UNAVAILABLE' : 'USER.COMMENT_POST_UNAVAILABLE') | translate }}</span>
                   }
                   @if (c.status !== 'visible') {
                     <span class="badge badge-danger">{{ 'COMMUNITY.STATUS.' + c.status | translate }}</span>

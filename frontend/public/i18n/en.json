@@ -1314,6 +1314,8 @@
     },
     "COMMENTED_ON": "Comment on",
     "REPLIED_ON": "Reply on",
+    "COMMENT_POST_UNAVAILABLE": "Comment on a post that is no longer available",
+    "REPLY_POST_UNAVAILABLE": "Reply on a post that is no longer available",
     "LOAD_MORE": "Show more"
   },
   "PLANNER": {
