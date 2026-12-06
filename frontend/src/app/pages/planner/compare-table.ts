@@ -6,6 +6,9 @@ import { AppDatePipe, DurationPipe, NumPipe } from '../../shared/pipes';
 export type CompareSort = 'time' | 'distance' | 'traffic';
 type Column = 'distance' | 'time' | 'noTraffic' | 'delay' | 'congested' | 'congestion' | 'arrival' | 'incidents';
 const CONGESTION_RANK = { low: 0, moderate: 1, heavy: 2 } as const;
+const TRAFFIC_COLUMNS: Column[] = ['delay', 'congested', 'congestion'];
+/** Columns of the sort, shown right after the route name so they stay in view in the narrow side panel. */
+const LEADING: Record<CompareSort, Column[]> = { time: ['time'], distance: ['distance'], traffic: TRAFFIC_COLUMNS };
 
 /** Value used to compare routes in a column (lower is better). Null when there is no live traffic data. */
 function value(r: PlannedRoute, c: Column): number | null {
@@ -33,7 +36,10 @@ function value(r: PlannedRoute, c: Column): number | null {
 /** Traffic impact for sorting: delay first, then the share of the route in traffic. */
 const trafficImpact = (r: PlannedRoute) => r.summary.trafficDelayS * 1000 + (r.summary.congestedPct ?? 0);
 
-/** All suggested routes side by side; sort by distance, time or traffic impact; best value per column highlighted. */
+/**
+ * All suggested routes side by side; sort by distance, time or traffic impact (the sorted columns come first, next to the
+ * route name); best value per column highlighted.
+ */
 @Component({
   selector: 'app-compare-table',
   imports: [TranslatePipe, AppDatePipe, DurationPipe, NumPipe],
@@ -54,17 +60,8 @@ const trafficImpact = (r: PlannedRoute) => r.summary.trafficDelayS * 1000 + (r.s
         <thead>
           <tr>
             <th scope="col">{{ 'PLANNER.COL.route' | translate }}</th>
-            <th scope="col" [attr.aria-sort]="sort() === 'distance' ? 'ascending' : null">{{ 'PLANNER.COL.distance' | translate }}</th>
-            <th scope="col" [attr.aria-sort]="sort() === 'time' ? 'ascending' : null">{{ 'PLANNER.COL.time' | translate }}</th>
-            <th scope="col">{{ 'PLANNER.COL.noTraffic' | translate }}</th>
-            @if (live()) {
-              <th scope="col" [attr.aria-sort]="sort() === 'traffic' ? 'ascending' : null">{{ 'PLANNER.COL.delay' | translate }}</th>
-              <th scope="col">{{ 'PLANNER.COL.congested' | translate }}</th>
-              <th scope="col">{{ 'PLANNER.COL.congestion' | translate }}</th>
-            }
-            <th scope="col">{{ 'PLANNER.COL.arrival' | translate }}</th>
-            @if (live()) {
-              <th scope="col">{{ 'PLANNER.COL.incidents' | translate }}</th>
+            @for (c of columns(); track c) {
+              <th scope="col" [attr.data-col]="c" [attr.aria-sort]="sortColumn() === c ? 'ascending' : null">{{ 'PLANNER.COL.' + c | translate }}</th>
             }
           </tr>
         </thead>
@@ -74,19 +71,21 @@ const trafficImpact = (r: PlannedRoute) => r.summary.trafficDelayS * 1000 + (r.s
               <th scope="row">
                 <button type="button" class="link pick" [attr.aria-pressed]="r.id === selectedId()" (click)="selected.emit(r.id)">{{ title()(r) }}</button>
               </th>
-              <td data-col="distance" [class.best]="best('distance', r)">{{ 'PLANNER.KM' | translate: { km: (r.summary.distanceM / 1000 | num) } }}</td>
-              <td data-col="time" [class.best]="best('time', r)">{{ minutes(r.summary.travelTimeS) | duration }}</td>
-              <td data-col="noTraffic" [class.best]="best('noTraffic', r)">{{ minutes(r.summary.noTrafficTimeS) | duration }}</td>
-              @if (live()) {
-                <td data-col="delay" [class.best]="best('delay', r)">{{ 'PLANNER.MIN' | translate: { n: minutes(r.summary.trafficDelayS) } }}</td>
-                <td data-col="congested" [class.best]="best('congested', r)">{{ r.summary.congestedPct ?? 0 | num }}%</td>
-                <td data-col="congestion" [class.best]="best('congestion', r)">
-                  <span [class]="'congestion ' + (r.summary.congestion ?? 'low')">{{ 'PLANNER.CONGESTION.' + (r.summary.congestion ?? 'low') | translate }}</span>
+              @for (c of columns(); track c) {
+                <td [attr.data-col]="c" [class.best]="best(c, r)">
+                  @switch (c) {
+                    @case ('distance') { {{ 'PLANNER.KM' | translate: { km: (r.summary.distanceM / 1000 | num) } }} }
+                    @case ('time') { {{ minutes(r.summary.travelTimeS) | duration }} }
+                    @case ('noTraffic') { {{ minutes(r.summary.noTrafficTimeS) | duration }} }
+                    @case ('delay') { {{ 'PLANNER.MIN' | translate: { n: minutes(r.summary.trafficDelayS) } }} }
+                    @case ('congested') { {{ r.summary.congestedPct ?? 0 | num }}% }
+                    @case ('congestion') {
+                      <span [class]="'congestion ' + (r.summary.congestion ?? 'low')">{{ 'PLANNER.CONGESTION.' + (r.summary.congestion ?? 'low') | translate }}</span>
+                    }
+                    @case ('arrival') { {{ r.summary.arrivalTime | appDate: (sameDay(r.summary.departureTime, r.summary.arrivalTime) ? 'time' : 'datetime') }} }
+                    @case ('incidents') { {{ r.summary.incidents ?? 0 | num }} }
+                  }
                 </td>
-              }
-              <td data-col="arrival" [class.best]="best('arrival', r)">{{ r.summary.arrivalTime | appDate: (sameDay(r.summary.departureTime, r.summary.arrivalTime) ? 'time' : 'datetime') }}</td>
-              @if (live()) {
-                <td data-col="incidents" [class.best]="best('incidents', r)">{{ r.summary.incidents ?? 0 | num }}</td>
               }
             </tr>
           }
@@ -119,9 +118,17 @@ export class CompareTable {
   readonly selected = output<string>();
 
   protected readonly sort = signal<CompareSort>('time');
+  private readonly by = computed<CompareSort>(() => (this.sort() === 'traffic' && !this.live() ? 'time' : this.sort()));
+  /** The column that carries the sort order (for aria-sort). */
+  protected readonly sortColumn = computed<Column>(() => LEADING[this.by()][0]);
+  protected readonly columns = computed<Column[]>(() => {
+    const all: Column[] = ['distance', 'time', 'noTraffic', ...(this.live() ? TRAFFIC_COLUMNS : []), 'arrival', ...(this.live() ? (['incidents'] as Column[]) : [])];
+    const lead = LEADING[this.by()];
+    return [...lead, ...all.filter((c) => !lead.includes(c))];
+  });
   protected readonly rows = computed(() => {
     const list = [...this.routes()];
-    const by = this.sort() === 'traffic' && !this.live() ? 'time' : this.sort();
+    const by = this.by();
     return list.sort((a, b) =>
       by === 'distance' ? a.summary.distanceM - b.summary.distanceM : by === 'traffic' ? trafficImpact(a) - trafficImpact(b) : a.summary.travelTimeS - b.summary.travelTimeS,
     );
