@@ -1,11 +1,13 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/api-error';
 import { AuthService } from '../../core/auth.service';
-import { Booking } from '../../core/models';
+import { Booking, ConfirmationEmail } from '../../core/models';
+import { NotificationService } from '../../core/notification.service';
 import { ToastService } from '../../core/toast.service';
 import { Icon } from '../../shared/icons';
 import { AppDatePipe, CityPipe, InrPipe, StopPipe } from '../../shared/pipes';
@@ -28,6 +30,16 @@ export class BookingDetailPage {
   private readonly toast = inject(ToastService);
   private readonly auth = inject(AuthService);
 
+  private readonly notifications = inject(NotificationService);
+  /** The confirmation email's delivery: the banner only says the ticket was emailed once it really was. */
+  protected readonly confirmationEmail = signal<ConfirmationEmail | null>(null);
+  protected readonly bannerKey = computed(() => {
+    const status = this.confirmationEmail()?.status;
+    if (status === 'sent') return 'BOOKING.CONFIRMED_TEXT';
+    if (status === 'pending' || status === 'failed') return 'BOOKING.CONFIRMED_TEXT_PENDING'; // being sent, or retried
+    return 'BOOKING.CONFIRMED_TEXT_NO_EMAIL';
+  });
+  private recheck: ReturnType<typeof setTimeout> | undefined;
   /** Booking emails go only to the account's own address, once it is verified. */
   protected readonly verified = computed(() => !!this.auth.user()?.emailVerified);
   protected readonly accountEmail = computed(() => this.auth.user()?.email ?? '');
@@ -48,6 +60,14 @@ export class BookingDetailPage {
   });
 
   constructor() {
+    // A retry that succeeds later updates the banner live (the notification stream sends each delivery outcome).
+    this.notifications.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      const current = this.confirmationEmail();
+      if (e.kind !== 'delivery' || !current || e.id !== current.notificationId) return;
+      const email = e.deliveries.find((d) => d.channel === 'email');
+      if (email) this.confirmationEmail.set({ ...current, status: email.status, skipReason: email.skipReason ?? null });
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.recheck));
     effect(() => {
       const id = this.id();
       untracked(() => this.load(id));
@@ -57,8 +77,11 @@ export class BookingDetailPage {
   private async load(id: string): Promise<void> {
     this.canReview.set(false);
     try {
-      const b = (await this.api.booking(id)).booking;
+      const res = await this.api.booking(id);
+      const b = res.booking;
       this.booking.set(b);
+      this.confirmationEmail.set(res.confirmationEmail ?? null);
+      this.recheckEmail(id, 0);
       if (b.status === 'completed') {
         void this.api
           .eligibleReviews()
@@ -100,5 +123,18 @@ export class BookingDetailPage {
     } finally {
       this.resending.set(false);
     }
+  }
+
+  /** Without the live stream, look again a few times while the first attempt is still under way. */
+  private recheckEmail(id: string, round: number): void {
+    clearTimeout(this.recheck);
+    if (this.confirmationEmail()?.status !== 'pending' || round >= 3) return;
+    this.recheck = setTimeout(async () => {
+      const res = await this.api.booking(id).catch(() => null);
+      if (res && this.id() === id) {
+        this.confirmationEmail.set(res.confirmationEmail ?? null);
+        this.recheckEmail(id, round + 1);
+      }
+    }, 4000);
   }
 }

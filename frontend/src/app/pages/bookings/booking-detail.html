@@ -5,7 +5,7 @@
         <span class="success-icon"><app-icon name="check" [size]="28" /></span>
         <div>
           <h1>{{ 'BOOKING.CONFIRMED_TITLE' | translate }}</h1>
-          <p>{{ (verified() ? 'BOOKING.CONFIRMED_TEXT' : 'BOOKING.CONFIRMED_TEXT_NO_EMAIL') | translate: { email: accountEmail() } }}</p>
+          <p class="confirmed-text">{{ bannerKey() | translate: { email: accountEmail() } }}</p>
         </div>
       </div>
     }

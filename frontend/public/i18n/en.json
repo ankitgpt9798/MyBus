@@ -339,6 +339,7 @@
     },
     "CONFIRMED_TITLE": "Booking confirmed!",
     "CONFIRMED_TEXT": "Your ticket details have been sent to {{email}}. Have a great journey!",
+    "CONFIRMED_TEXT_PENDING": "We're emailing your ticket to {{email}}. It's also right here.",
     "CONFIRMED_TEXT_NO_EMAIL": "Your ticket is ready below. Have a great journey!",
     "VERIFY_FOR_EMAIL": "Verify your email ({{email}}) to get tickets and alerts by email. Your ticket is always here and in your notifications.",
     "PENDING_NOTE": "Your seats are on hold. Complete the booking before the hold expires.",

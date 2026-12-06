@@ -212,6 +212,13 @@ export type NotificationType =
 export type NotificationChannel = 'in_app' | 'email' | 'push';
 export type DeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 
+/** How a booking's confirmation email went (GET /bookings/:id). */
+export interface ConfirmationEmail {
+  notificationId: string;
+  status: DeliveryStatus;
+  skipReason: string | null;
+}
+
 /** Raw values stored with a notification, so it can be rendered in the reader's current language. */
 export interface NotificationParams {
   bookingId?: string;

@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { Booking, BookingAttrs, GENDERS, PAYMENT_METHODS } from '../models/Booking';
+import { Notification } from '../models/Notification';
 import { BusAttrs } from '../models/Bus';
 import { OperatorAttrs } from '../models/Operator';
 import { RouteAttrs } from '../models/Route';
@@ -332,7 +333,13 @@ export async function getBooking(req: Request, res: Response) {
   const booking = await findOwnBooking(req);
   await completeArrivedBookings(new Date(), { _id: booking._id });
   const fresh = await Booking.findById(booking._id).lean<BookingDoc>();
-  res.json({ booking: publicBooking(fresh!) });
+  // How the booking confirmation email went, so the page only says "sent" when it really was.
+  const confirmation = await Notification.findOne({ booking: booking._id, type: 'booking_confirmed' }).sort({ createdAt: -1 }).select('deliveries').lean();
+  const email = confirmation?.deliveries.find((d) => d.channel === 'email');
+  res.json({
+    booking: publicBooking(fresh!),
+    confirmationEmail: confirmation && email ? { notificationId: String(confirmation._id), status: email.status, skipReason: email.skipReason ?? null } : null,
+  });
 }
 
 const TABS = {
