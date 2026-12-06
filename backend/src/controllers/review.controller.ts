@@ -224,6 +224,7 @@ export async function eligible(req: Request, res: Response) {
       return {
         id: String(r._id),
         bookingId: String(r.booking),
+        tripId: String(r.trip),
         routeId: route ? String(route._id) : String(r.route),
         from: route?.from,
         to: route?.to,

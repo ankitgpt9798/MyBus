@@ -67,7 +67,7 @@ const TABS: Tab[] = ['upcoming', 'completed', 'cancelled'];
                 <strong>{{ b.totalAmount | inr }}</strong>
               </div>
             </a>
-            @if (b.status === 'completed') {
+            @if (b.status === 'completed' && (reviewFor(b.id) || isEligible(b.id) || tripReview(b))) {
               <div class="review-row">
                 @if (reviewFor(b.id); as r) {
                   <span class="small your-review">{{ 'REVIEWS.YOUR_REVIEW' | translate }}</span>
@@ -86,6 +86,10 @@ const TABS: Tab[] = ['upcoming', 'completed', 'cancelled'];
                   <a class="btn btn-sm btn-primary rate-btn" [routerLink]="['/reviews/new']" [queryParams]="{ booking: b.id }">
                     <app-icon name="star" [size]="14" /> {{ 'REVIEWS.RATE' | translate }}
                   </a>
+                } @else if (tripReview(b); as r) {
+                  <!-- the same journey booked twice: it was reviewed from the other booking -->
+                  <span class="small muted reviewed-trip">{{ 'REVIEWS.ALREADY_REVIEWED_TRIP' | translate }}</span>
+                  <a class="btn btn-sm btn-ghost" [routerLink]="['/routes', r.routeId]" fragment="reviews">{{ 'REVIEWS.SEE_ROUTE' | translate }}</a>
                 }
               </div>
             }
@@ -134,6 +138,11 @@ export class MyBookingsPage {
 
   protected reviewFor(bookingId: string): MyReview | undefined {
     return this.myReviews().find((r) => r.bookingId === bookingId);
+  }
+
+  /** The review written from another booking of the same journey (a journey is reviewed once). */
+  protected tripReview(b: Booking): MyReview | undefined {
+    return this.myReviews().find((r) => r.tripId === b.tripId && r.bookingId !== b.id);
   }
 
   protected hoursLeft(r: MyReview): number {

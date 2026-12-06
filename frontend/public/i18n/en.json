@@ -1059,6 +1059,7 @@
       "other": "Edit ({{h}} hours left)"
     },
     "LOCKED": "Locked",
+    "ALREADY_REVIEWED_TRIP": "You already reviewed this journey from another booking.",
     "RATE_PROMPT": "How was your journey?",
     "RATE": "Rate & review",
     "TRUSTED_HELPFUL": {

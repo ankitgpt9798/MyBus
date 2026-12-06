@@ -399,6 +399,8 @@ export interface EligibleJourney {
 export interface MyReview {
   id: string;
   bookingId: string;
+  /** The reviewed journey: one review per trip, also when it was booked twice. */
+  tripId: string;
   routeId: string;
   from?: string;
   to?: string;
