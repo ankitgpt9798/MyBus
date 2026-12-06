@@ -57,10 +57,10 @@ api.post('/planner/routes', planner.routes);
 api.get('/planner/tiles/:z/:x/:y.png', planner.tile);
 api.get('/planner/traffic-tiles/:z/:x/:y.png', planner.trafficTileImage);
 api.get('/planner/saved', requireAuth, savedRoutes.list);
-api.post('/planner/saved', requireAuth, savedRoutes.create);
-api.patch('/planner/saved/:id', requireAuth, savedRoutes.rename);
-api.delete('/planner/saved/:id', requireAuth, savedRoutes.remove);
-api.post('/planner/saved/:id/use', requireAuth, savedRoutes.use);
+api.post('/planner/saved', requireAuth, limits.saved, savedRoutes.create);
+api.patch('/planner/saved/:id', requireAuth, limits.saved, savedRoutes.rename);
+api.delete('/planner/saved/:id', requireAuth, limits.saved, savedRoutes.remove);
+api.post('/planner/saved/:id/use', requireAuth, limits.saved, savedRoutes.use);
 
 // Community (R1): reading and sharing are public; posting, commenting, liking and reporting need a verified account
 api.get('/community/boards', community.boards);
@@ -83,28 +83,28 @@ api.post('/community/comments/:id/report', requireAuth, requireVerified, limits.
 // Reviews (R6): only verified users who completed the journey can post; edits within 24 h
 api.get('/reviews/eligible', requireAuth, reviews.eligible);
 api.post('/reviews', requireAuth, requireVerified, limits.review, reviews.create);
-api.patch('/reviews/:id', requireAuth, requireVerified, reviews.update);
+api.patch('/reviews/:id', requireAuth, requireVerified, limits.reviewEdit, reviews.update);
 api.post('/reviews/:id/report', requireAuth, requireVerified, limits.report, reviews.report);
-api.post('/reviews/:id/helpful', requireAuth, requireVerified, reviews.toggleHelpful);
+api.post('/reviews/:id/helpful', requireAuth, requireVerified, limits.helpful, reviews.toggleHelpful);
 api.get('/trips/search', trips.searchTrips);
 api.get('/trips/:id', trips.getTrip);
 
 // Bookings
-api.post('/bookings', requireAuth, bookings.createBooking);
+api.post('/bookings', requireAuth, limits.hold, bookings.createBooking);
 api.get('/bookings/me', requireAuth, bookings.myBookings);
 api.get('/bookings/:id', requireAuth, bookings.getBooking);
-api.put('/bookings/:id/passengers', requireAuth, bookings.updateBookingDetails);
-api.post('/bookings/:id/pay', requireAuth, bookings.payBooking);
-api.post('/bookings/:id/cancel', requireAuth, bookings.cancelBooking);
+api.put('/bookings/:id/passengers', requireAuth, limits.booking, bookings.updateBookingDetails);
+api.post('/bookings/:id/pay', requireAuth, limits.booking, bookings.payBooking);
+api.post('/bookings/:id/cancel', requireAuth, limits.booking, bookings.cancelBooking);
 
 // Notifications (in-app inbox)
 api.get('/notifications', requireAuth, notifications.listMine);
 api.get('/notifications/unread-count', requireAuth, notifications.unreadCount);
 api.get('/notifications/push/public-key', notifications.pushPublicKey);
-api.post('/notifications/push/subscribe', requireAuth, notifications.pushSubscribe);
-api.post('/notifications/push/unsubscribe', requireAuth, notifications.pushUnsubscribe);
-api.post('/notifications/stream-token', requireAuth, notifications.streamToken);
-api.get('/notifications/stream', notifications.stream); // authenticated by the short-lived stream token
+api.post('/notifications/push/subscribe', requireAuth, limits.push, notifications.pushSubscribe);
+api.post('/notifications/push/unsubscribe', requireAuth, limits.push, notifications.pushUnsubscribe);
+api.post('/notifications/stream-token', requireAuth, limits.streamToken, notifications.streamToken);
+api.get('/notifications/stream', limits.stream, notifications.stream); // authenticated by the one-time stream token
 api.post('/notifications/read-all', requireAuth, notifications.markAllRead);
 api.post('/notifications/:id/read', requireAuth, notifications.markRead);
 

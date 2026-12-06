@@ -34,4 +34,12 @@ export const limits = {
   like: rateLimit('like', 120, 10 * MIN, byUser),
   report: rateLimit('report', 20, 60 * MIN, byUser),
   review: rateLimit('review', 10, 60 * MIN, byUser),
+  reviewEdit: rateLimit('review-edit', 20, 10 * MIN, byUser), // each edit recomputes the route's average
+  helpful: rateLimit('helpful', 60, 10 * MIN, byUser),
+  hold: rateLimit('hold', 30, 10 * MIN, byUser), // seat holds (POST /bookings)
+  booking: rateLimit('booking', 60, 10 * MIN, byUser), // passengers, payment, cancellation
+  saved: rateLimit('saved', 60, 10 * MIN, byUser), // saved routes
+  push: rateLimit('push', 20, 10 * MIN, byUser),
+  streamToken: rateLimit('stream-token', 60, 10 * MIN, byUser),
+  stream: rateLimit('stream', 60, 10 * MIN, byIp), // the stream itself has no session header, only its one-time token
 };

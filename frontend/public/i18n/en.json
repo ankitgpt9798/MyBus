@@ -728,7 +728,7 @@
     "CONTENT_GUIDELINES": "Please remove links, email addresses, phone numbers and abusive words.",
     "COMMUNITY_REPORT_OWN": "You cannot report your own post or comment.",
     "COMMUNITY_ALREADY_REPORTED": "You have already reported this.",
-    "RATE_LIMITED": "Too many requests. Please try again in a minute.",
+    "RATE_LIMITED": "Too many requests. Please wait a few minutes and try again.",
     "TOO_MANY_ATTEMPTS": "Too many attempts. Please wait a few minutes and try again.",
     "USER_NOT_FOUND": "This member could not be found.",
     "PLANNER_UNAVAILABLE": "Route planning is not available right now. Please try again later.",

@@ -20,6 +20,9 @@ import { MINUTE_MS } from '../utils/time';
 import { FieldError, Rule, isObjectId, validate } from '../utils/validate';
 import { MAX_SEATS_PER_BOOKING } from './trip.controller';
 
+/** Unpaid seat holds one account may have open at a time (across trips); older ones are released for a new one. */
+export const MAX_OPEN_HOLDS = 3;
+
 /*
  * Booking flow:
  *   1. POST /bookings               hold seats (status "pending", expires after SEAT_HOLD_MINUTES)
@@ -156,14 +159,18 @@ export async function createBooking(req: Request, res: Response) {
 
   // Free seats from expired holds, and drop this user's earlier unpaid hold on the same trip.
   await expireStaleHolds();
-  const previous = await Booking.find({ user: req.user!._id, trip: trip._id, status: 'pending' });
-  for (const p of previous) {
+  const releaseHold = async (p: { _id: Types.ObjectId; trip: Types.ObjectId; seats: string[] }) => {
     const released = await Booking.updateOne(
       { _id: p._id, status: 'pending' },
       { $set: { status: 'cancelled', cancellation: { cancelledAt: new Date(), by: 'user', reason: 'replaced', refundPercent: 0, refundAmount: 0 } } },
     );
-    if (released.modifiedCount) await releaseSeats(trip._id, p.seats);
-  }
+    if (released.modifiedCount) await releaseSeats(p.trip, p.seats);
+  };
+  for (const p of await Booking.find({ user: req.user!._id, trip: trip._id, status: 'pending' }).select('trip seats')) await releaseHold(p);
+  // At most MAX_OPEN_HOLDS unpaid holds per user across trips, so one account can't keep seats from everyone else.
+  // Going back to pick another bus still works: the oldest holds are released to make room for the new one.
+  const open = await Booking.find({ user: req.user!._id, status: 'pending' }).sort({ createdAt: 1, _id: 1 }).select('trip seats');
+  for (const p of open.slice(0, Math.max(0, open.length - (MAX_OPEN_HOLDS - 1)))) await releaseHold(p);
 
   // Atomic hold: succeeds only if none of the seats are already taken.
   const hold = await Trip.updateOne(
