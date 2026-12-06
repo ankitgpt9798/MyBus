@@ -133,8 +133,8 @@ export class NotificationService {
       if (gen !== this.generation || !this.auth.isLoggedIn()) return;
       const es = new EventSource(apiUrl(`/api/notifications/stream?token=${encodeURIComponent(token)}`));
       this.source = es;
-      // The token is only valid for a minute, so instead of letting EventSource retry with the same URL
-      // we close it and reconnect with a fresh token.
+      // The token is single-use, so instead of letting EventSource retry with the same URL we close it and
+      // reconnect with a fresh token.
       const drop = () => {
         if (this.source !== es) return;
         es.close();
@@ -174,6 +174,17 @@ export class NotificationService {
         const { id, deliveries } = JSON.parse((e as MessageEvent<string>).data) as { id: string; deliveries: AppNotification['deliveries'] };
         this.events.next({ kind: 'delivery', id, deliveries });
       });
+      // The server ended the stream on purpose: after a password change ("session") connect again with a fresh token;
+      // after logout or when too many tabs are open ("limit") stay closed (this tab keeps polling the count instead).
+      es.addEventListener('closed', (e) => {
+        const { reason } = JSON.parse((e as MessageEvent<string>).data) as { reason: string };
+        if (reason === 'session') return drop();
+        if (this.source !== es) return;
+        es.close();
+        this.source = null;
+        this.live.set(false);
+        this.clearWatchdog();
+      });
       es.onerror = drop;
     } catch {
       if (gen === this.generation) this.scheduleReconnect();
@@ -209,6 +220,11 @@ export class NotificationService {
   private clearWatchdog(): void {
     if (this.watchdog) clearTimeout(this.watchdog);
     this.watchdog = null;
+  }
+
+  /** Closes the live stream (e.g. right before logging out). */
+  stop(): void {
+    this.disconnect();
   }
 
   private disconnect(): void {

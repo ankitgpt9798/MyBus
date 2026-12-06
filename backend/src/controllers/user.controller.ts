@@ -52,7 +52,7 @@ export async function changePassword(req: Request, res: Response) {
     { returnDocument: 'after' },
   );
   if (!updated) throw badRequest('AUTH_WRONG_PASSWORD', 'Current password is incorrect');
-  closeStreams(String(updated._id)); // live streams opened by the old sessions
+  closeStreams(String(updated._id), { reason: 'session' }); // live streams of every session; this tab reconnects
   // A fresh token keeps this tab signed in.
   res.json({ token: sessionToken(updated) });
 }

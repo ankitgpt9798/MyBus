@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { LanguageService } from './language.service';
 import { readPendingPrefs } from './pending-prefs';
 import { PreferencesService } from './preferences.service';
+import { NotificationService } from './notification.service';
 import { PushService } from './push.service';
 import { AuthResponse, Lang, NotificationPreferences, Theme, User } from './models';
 import { STORAGE_KEYS, readStorage, writeStorage } from './storage';
@@ -57,6 +58,8 @@ export class AuthService {
       .get(PushService)
       .disable()
       .catch(() => undefined);
+    // Close the live notification stream before the session ends (the server also ends this session's streams).
+    this.injector.get(NotificationService).stop();
     try {
       await firstValueFrom(this.http.post(apiUrl('/api/auth/logout'), {}));
     } catch {

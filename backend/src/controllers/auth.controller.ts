@@ -5,6 +5,7 @@ import { SUPPORTED_LANGUAGES, t } from '../i18n';
 import { RevokedToken } from '../models/RevokedToken';
 import { THEMES, User, UserDoc, toPublicUser } from '../models/User';
 import { appEvents } from '../services/events';
+import { closeStreams } from '../services/realtime.service';
 import { mailTransport, renderEmail, sendMail } from '../services/mail.service';
 import { createOpaqueToken, hashToken, signAccessToken } from '../services/token.service';
 import { AppError, badRequest, conflict, unauthorized } from '../utils/AppError';
@@ -87,6 +88,8 @@ export async function logout(req: Request, res: Response) {
       { $setOnInsert: { jti: req.auth.jti, expiresAt: new Date(req.auth.exp * 1000) } },
       { upsert: true },
     );
+    // Live notification streams opened by this session end with it (other devices stay connected).
+    closeStreams(String(req.user!._id), { session: req.auth.jti, reason: 'logout' });
   }
   res.status(204).end();
 }

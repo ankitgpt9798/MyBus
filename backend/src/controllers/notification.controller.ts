@@ -1,9 +1,11 @@
+import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { CHANNELS, DELIVERY_STATUSES, NOTIFICATION_TYPES, Notification } from '../models/Notification';
 import { PushSubscription } from '../models/PushSubscription';
+import { RevokedToken } from '../models/RevokedToken';
 import { User } from '../models/User';
 import { countUnread, dispatch } from '../services/notification.service';
 import { NotificationLean, publicNotification } from '../services/notification.view';
@@ -99,27 +101,58 @@ export async function pushUnsubscribe(req: Request, res: Response) {
 // ---------- Real-time stream (Server-Sent Events)
 
 const STREAM_TOKEN_TTL_S = 60;
+const MAX_UNUSED_TOKENS = 20_000;
+/** Stream tokens handed out and not used yet (id → user, expiry): each one opens one stream, once. */
+const unusedTokens = new Map<string, { userId: string; expiresAt: number }>();
+const sweepTokens = (now = Date.now()) => {
+  for (const [id, t] of unusedTokens) if (t.expiresAt <= now) unusedTokens.delete(id);
+};
+setInterval(sweepTokens, 60_000).unref();
 
 /**
  * POST /notifications/stream-token: EventSource cannot send an Authorization header, so the app exchanges its
- * session for a short-lived, stream-only token and puts that (not the long-lived JWT) in the stream URL.
+ * session for a short-lived, single-use, stream-only token and puts that (not the long-lived JWT) in the stream URL.
+ * The token is tied to the session that asked for it and to the user's token version.
  */
 export function streamToken(req: Request, res: Response) {
-  const token = jwt.sign({ purpose: 'notification-stream' }, env.jwtSecret, { subject: String(req.user!._id), expiresIn: STREAM_TOKEN_TTL_S });
+  if (unusedTokens.size >= MAX_UNUSED_TOKENS) {
+    sweepTokens();
+    for (const id of unusedTokens.keys()) {
+      if (unusedTokens.size < MAX_UNUSED_TOKENS) break;
+      unusedTokens.delete(id); // oldest first
+    }
+  }
+  const id = crypto.randomUUID();
+  const userId = String(req.user!._id);
+  const token = jwt.sign({ purpose: 'notification-stream', sid: req.auth?.jti, tv: req.user!.tokenVersion ?? 0 }, env.jwtSecret, {
+    subject: userId,
+    jwtid: id,
+    expiresIn: STREAM_TOKEN_TTL_S,
+  });
+  unusedTokens.set(id, { userId, expiresAt: Date.now() + STREAM_TOKEN_TTL_S * 1000 });
   res.json({ token, expiresIn: STREAM_TOKEN_TTL_S });
 }
 
 /** GET /notifications/stream?token=…: live 'notification' and 'unread' events for the signed-in user. */
 export async function stream(req: Request, res: Response) {
-  let userId: string;
+  const invalid = (message = 'Stream token is invalid or expired') => unauthorized('STREAM_TOKEN_INVALID', message);
+  let payload: jwt.JwtPayload;
   try {
-    const payload = jwt.verify(String(req.query.token ?? ''), env.jwtSecret) as jwt.JwtPayload;
-    if (payload.purpose !== 'notification-stream' || !payload.sub) throw new Error('wrong token');
-    userId = payload.sub;
+    payload = jwt.verify(String(req.query.token ?? ''), env.jwtSecret) as jwt.JwtPayload;
   } catch {
-    throw unauthorized('STREAM_TOKEN_INVALID', 'Stream token is invalid or expired');
+    throw invalid();
   }
-  if (!(await User.exists({ _id: userId }))) throw unauthorized('STREAM_TOKEN_INVALID', 'Account no longer exists');
+  if (payload.purpose !== 'notification-stream' || !payload.sub || !payload.jti) throw invalid();
+  // Single use: the token is consumed before anything else, so a copied URL can't open a second stream.
+  const issued = unusedTokens.get(payload.jti);
+  unusedTokens.delete(payload.jti);
+  if (!issued || issued.userId !== payload.sub || issued.expiresAt <= Date.now()) throw invalid();
+  const userId = payload.sub;
+  const session = typeof payload.sid === 'string' ? payload.sid : null;
+  const [user, revoked] = await Promise.all([User.findById(userId).select('tokenVersion').lean(), session ? RevokedToken.exists({ jti: session }) : null]);
+  if (!user) throw invalid('Account no longer exists');
+  // The session that asked for the token must still be valid (not logged out, no password change since).
+  if (revoked || (payload.tv ?? 0) !== (user.tokenVersion ?? 0)) throw invalid('Session has ended');
 
   const unread = await countUnread(userId);
   if (req.destroyed) return; // the client left while we were reading the count
@@ -131,7 +164,7 @@ export async function stream(req: Request, res: Response) {
   });
   res.write('retry: 5000\n\n');
   res.write(`event: ready\ndata: ${JSON.stringify({ unread, heartbeatMs: HEARTBEAT_MS })}\n\n`);
-  addStream(userId, res);
+  addStream(userId, res, session);
 }
 
 // ---------- Admin delivery log
