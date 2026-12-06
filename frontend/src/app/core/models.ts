@@ -402,6 +402,8 @@ export interface MyReview {
   routeId: string;
   from?: string;
   to?: string;
+  /** When the reviewed journey departed (null if the booking is gone). */
+  departureTime: string | null;
   rating: number;
   text: string;
   status: ReviewStatus;

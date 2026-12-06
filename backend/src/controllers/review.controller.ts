@@ -188,6 +188,9 @@ export async function eligible(req: Request, res: Response) {
     Booking.find({ user: userId, status: 'completed' }).sort({ 'journey.departureTime': -1 }).limit(100).lean(),
     Review.find({ user: userId }).sort({ createdAt: -1 }).populate('route', 'from to').lean(),
   ]);
+  // The journey date of each review (shown on its edit page).
+  const reviewedJourneys = await Booking.find({ _id: { $in: mine.map((r) => r.booking) } }).select('journey.departureTime').lean();
+  const departureOf = (bookingId: unknown) => reviewedJourneys.find((b) => String(b._id) === String(bookingId))?.journey?.departureTime ?? null;
   const reviewedBookings = new Set(mine.map((r) => String(r.booking)));
   const reviewedTrips = new Set(mine.map((r) => String(r.trip)));
   const now = Date.now();
@@ -213,6 +216,7 @@ export async function eligible(req: Request, res: Response) {
         routeId: route ? String(route._id) : String(r.route),
         from: route?.from,
         to: route?.to,
+        departureTime: departureOf(r.booking),
         rating: r.rating,
         text: r.text,
         status: r.status,

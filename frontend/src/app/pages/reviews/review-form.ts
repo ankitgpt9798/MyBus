@@ -77,7 +77,11 @@ export class ReviewFormPage {
   protected readonly info = computed(() => {
     const j = this.journey();
     const r = this.existing();
-    return j ? { from: j.from, to: j.to, date: j.departureTime, routeId: j.routeId } : r ? { from: r.from ?? '', to: r.to ?? '', date: null, routeId: r.routeId } : null;
+    return j
+      ? { from: j.from, to: j.to, date: j.departureTime, routeId: j.routeId }
+      : r
+        ? { from: r.from ?? '', to: r.to ?? '', date: r.departureTime, routeId: r.routeId }
+        : null;
   });
 
   constructor() {
