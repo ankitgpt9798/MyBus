@@ -309,9 +309,11 @@
       "NETBANKING": "Net banking"
     },
     "UPI_ID": "UPI ID",
+    "UPI_PLACEHOLDER": "name@upi",
     "CARD_NUMBER": "Card number",
     "CARD_NAME": "Name on card",
     "EXPIRY": "Expiry (MM/YY)",
+    "EXPIRY_PLACEHOLDER": "MM/YY",
     "CVV": "CVV",
     "BANK": "Select your bank",
     "BANKS": {

@@ -309,9 +309,11 @@
       "NETBANKING": "नेट बैंकिंग"
     },
     "UPI_ID": "UPI आईडी",
+    "UPI_PLACEHOLDER": "rahul@upi",
     "CARD_NUMBER": "कार्ड नंबर",
     "CARD_NAME": "कार्ड पर नाम",
     "EXPIRY": "समाप्ति (MM/YY)",
+    "EXPIRY_PLACEHOLDER": "माह/वर्ष",
     "CVV": "CVV",
     "BANK": "अपना बैंक चुनें",
     "BANKS": {

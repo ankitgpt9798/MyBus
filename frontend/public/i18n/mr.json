@@ -309,9 +309,11 @@
       "NETBANKING": "नेट बँकिंग"
     },
     "UPI_ID": "UPI आयडी",
+    "UPI_PLACEHOLDER": "sneha@upi",
     "CARD_NUMBER": "कार्ड क्रमांक",
     "CARD_NAME": "कार्डवरील नाव",
     "EXPIRY": "मुदत (MM/YY)",
+    "EXPIRY_PLACEHOLDER": "महिना/वर्ष",
     "CVV": "CVV",
     "BANK": "तुमची बँक निवडा",
     "BANKS": {

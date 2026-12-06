@@ -309,9 +309,11 @@
       "NETBANKING": "নেট ব্যাংকিং"
     },
     "UPI_ID": "UPI আইডি",
+    "UPI_PLACEHOLDER": "arijit@upi",
     "CARD_NUMBER": "কার্ড নম্বর",
     "CARD_NAME": "কার্ডে থাকা নাম",
     "EXPIRY": "মেয়াদ (MM/YY)",
+    "EXPIRY_PLACEHOLDER": "মাস/বছর",
     "CVV": "CVV",
     "BANK": "আপনার ব্যাংক বেছে নিন",
     "BANKS": {

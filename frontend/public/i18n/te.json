@@ -309,9 +309,11 @@
       "NETBANKING": "నెట్ బ్యాంకింగ్"
     },
     "UPI_ID": "UPI ఐడీ",
+    "UPI_PLACEHOLDER": "ravi@upi",
     "CARD_NUMBER": "కార్డ్ నంబర్",
     "CARD_NAME": "కార్డ్‌పై పేరు",
     "EXPIRY": "గడువు (MM/YY)",
+    "EXPIRY_PLACEHOLDER": "నెల/సంవత్సరం",
     "CVV": "CVV",
     "BANK": "మీ బ్యాంక్‌ను ఎంచుకోండి",
     "BANKS": {

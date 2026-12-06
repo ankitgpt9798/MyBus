@@ -43,7 +43,7 @@
                 <form [formGroup]="upiForm" (ngSubmit)="pay()" novalidate>
                   <div class="form-field">
                     <label for="upi">{{ 'PAYMENT.UPI_ID' | translate }}</label>
-                    <input id="upi" formControlName="upiId" placeholder="name@upi" autocomplete="off" />
+                    <input id="upi" formControlName="upiId" [placeholder]="'PAYMENT.UPI_PLACEHOLDER' | translate" autocomplete="off" />
                     <app-field-error [control]="upiForm.controls.upiId" [submitted]="submitted()" />
                   </div>
                 </form>
@@ -62,7 +62,7 @@
                   </div>
                   <div class="form-field">
                     <label for="cexp">{{ 'PAYMENT.EXPIRY' | translate }}</label>
-                    <input id="cexp" formControlName="expiry" placeholder="MM/YY" maxlength="5" autocomplete="off" />
+                    <input id="cexp" formControlName="expiry" [placeholder]="'PAYMENT.EXPIRY_PLACEHOLDER' | translate" maxlength="5" autocomplete="off" />
                     <app-field-error [control]="cardForm.controls.expiry" [submitted]="submitted()" />
                   </div>
                   <div class="form-field">
