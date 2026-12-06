@@ -257,6 +257,8 @@ export class AdminReviewsPage implements OnInit {
     this.error.set(null);
     try {
       const res = await this.api.adminReviews({ filter: this.filter(), routeId: this.routeId(), page, limit: this.limit });
+      // Acting on the last item of the last page leaves the page empty (the item left the filter): show the new last page.
+      if (!res.reviews.length && page > 1 && res.total > 0) return await this.load(Math.ceil(res.total / this.limit));
       this.items.set(res.reviews);
       this.total.set(res.total);
       this.page.set(res.page);
