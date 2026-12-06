@@ -164,7 +164,7 @@ The API runs on [Render](https://render.com) (`render.yaml`) and the web app on 
 | --- | --- |
 | `NODE_ENV`, `NODE_VERSION`, `TRUST_PROXY`, `PHOTO_STORAGE`, `CLOUDINARY_FOLDER` | Set by `render.yaml` (`production`, `24`, `1`, `cloudinary`, `mybus/community`) |
 | `MONGODB_URI` | Atlas connection string for the MyBus database |
-| `JWT_SECRET` | A long random string (32+ characters) |
+| `JWT_SECRET` | A long random string (32+ characters). With `NODE_ENV=production` the API refuses to start if it is missing, shorter than 32 characters or the example value |
 | `FRONTEND_URL` | The Netlify site URL (email links, shared posts) |
 | `CORS_ORIGINS` | The Netlify site origin(s), comma-separated |
 | `BREVO_API_KEY` | Brevo API key (Brevo > SMTP & API > API keys, not the SMTP key). Render's free plan blocks SMTP ports, so email goes out over HTTPS |
