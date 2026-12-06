@@ -1316,6 +1316,7 @@
     "CLEAR_FIELD": "{{field}} साफ़ करें",
     "SEARCHING": "खोज रहे हैं…",
     "NO_SUGGESTIONS": "कोई मेल खाती जगह नहीं",
+    "NO_SUGGESTIONS_MAP": "या यह जगह चुनने के लिए मानचित्र पर क्लिक करें।",
     "SUGGESTION_COUNT": {
       "one": "{{count}} सुझाव",
       "other": "{{count}} सुझाव"

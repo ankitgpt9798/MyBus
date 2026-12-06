@@ -56,7 +56,12 @@ const DEBOUNCE_MS = 250;
               </span>
             </li>
           } @empty {
-            <li class="s-empty">{{ (loading() ? 'PLANNER.SEARCHING' : 'PLANNER.NO_SUGGESTIONS') | translate }}</li>
+            <li class="s-empty">
+              {{ (loading() ? 'PLANNER.SEARCHING' : 'PLANNER.NO_SUGGESTIONS') | translate }}
+              @if (!loading()) {
+                <span class="s-hint">{{ 'PLANNER.NO_SUGGESTIONS_MAP' | translate }}</span>
+              }
+            </li>
           }
         </ul>
       }
@@ -83,7 +88,8 @@ const DEBOUNCE_MS = 250;
     .suggestion app-icon { flex: none; margin-top: 0.15rem; color: var(--color-primary); }
     .suggestion.active, .suggestion:hover { background: var(--color-primary-soft); }
     .s-text { display: grid; min-width: 0; strong { font-weight: 600; overflow-wrap: anywhere; } small { color: var(--color-text-muted); overflow-wrap: anywhere; } }
-    .s-empty { padding: 0.5rem; color: var(--color-text-muted); font-size: 0.9rem; }
+    .s-empty { display: grid; gap: 0.15rem; padding: 0.5rem; color: var(--color-text-muted); font-size: 0.9rem; }
+    .s-hint { font-size: 0.82rem; }
   `,
 })
 export class PlaceInput {

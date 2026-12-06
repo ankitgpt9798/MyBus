@@ -1316,6 +1316,7 @@
     "CLEAR_FIELD": "{{field}} साफ करा",
     "SEARCHING": "शोधत आहोत…",
     "NO_SUGGESTIONS": "जुळणारी ठिकाणे नाहीत",
+    "NO_SUGGESTIONS_MAP": "किंवा हे ठिकाण निवडण्यासाठी नकाशावर क्लिक करा.",
     "SUGGESTION_COUNT": {
       "one": "{{count}} सूचना",
       "other": "{{count}} सूचना"

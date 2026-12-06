@@ -1316,6 +1316,7 @@
     "CLEAR_FIELD": "{{field}} తీసివేయండి",
     "SEARCHING": "వెతుకుతున్నాం…",
     "NO_SUGGESTIONS": "సరిపోయే ప్రదేశాలు లేవు",
+    "NO_SUGGESTIONS_MAP": "లేదా ఈ ప్రదేశాన్ని ఎంచుకోవడానికి మ్యాప్‌పై క్లిక్ చేయండి.",
     "SUGGESTION_COUNT": {
       "one": "{{count}} సూచన",
       "other": "{{count}} సూచనలు"

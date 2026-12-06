@@ -1316,6 +1316,7 @@
     "CLEAR_FIELD": "Clear {{field}}",
     "SEARCHING": "Searching…",
     "NO_SUGGESTIONS": "No matching places",
+    "NO_SUGGESTIONS_MAP": "Or click the map to set this point.",
     "SUGGESTION_COUNT": {
       "one": "{{count}} suggestion",
       "other": "{{count}} suggestions"

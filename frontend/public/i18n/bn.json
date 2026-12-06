@@ -1316,6 +1316,7 @@
     "CLEAR_FIELD": "{{field}} মুছুন",
     "SEARCHING": "খোঁজা হচ্ছে…",
     "NO_SUGGESTIONS": "মেলে এমন কোনো জায়গা নেই",
+    "NO_SUGGESTIONS_MAP": "অথবা জায়গাটি বেছে নিতে মানচিত্রে ক্লিক করুন।",
     "SUGGESTION_COUNT": {
       "one": "{{count}}টি প্রস্তাব",
       "other": "{{count}}টি প্রস্তাব"
