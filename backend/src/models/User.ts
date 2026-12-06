@@ -31,6 +31,12 @@ const userSchema = new Schema(
   { timestamps: true },
 );
 
+// A theme the app doesn't know (old or hand-edited data) becomes light on the next save, so it can't block saving
+// the profile, a password change or an email verification.
+userSchema.pre('validate', function () {
+  if (!(THEMES as readonly string[]).includes(this.theme)) this.theme = 'light';
+});
+
 export type UserAttrs = InferSchemaType<typeof userSchema>;
 export type UserDoc = HydratedDocument<UserAttrs>;
 export const User = model('User', userSchema);
@@ -45,7 +51,8 @@ export function toPublicUser(u: UserDoc | (UserAttrs & { _id: unknown })) {
     role: u.role,
     emailVerified: u.emailVerified,
     language: u.language,
-    theme: u.theme,
+    // Only the two themes the app knows; anything else stored (old or hand-edited data) is shown as light.
+    theme: u.theme === 'dark' ? 'dark' : 'light',
     notificationPreferences: {
       email: u.notificationPreferences?.email ?? true,
       push: u.notificationPreferences?.push ?? true,
