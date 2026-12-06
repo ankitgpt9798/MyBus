@@ -350,10 +350,14 @@ export async function updatePost(req: Request, res: Response) {
       list = null;
     }
     if (!Array.isArray(list)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'keep', rule: 'type' }]);
-    const wanted = list as { file?: string; alt?: string }[];
+    // Entries that aren't objects (null, numbers, strings) keep nothing.
+    const wanted = list.filter((w): w is { file?: unknown; alt?: unknown } => !!w && typeof w === 'object' && !Array.isArray(w));
     kept = kept
       .filter((p) => wanted.some((w) => w.file === photoKey(p)))
-      .map((p) => ({ ...p, alt: String(wanted.find((w) => w.file === photoKey(p))?.alt ?? p.alt).trim().slice(0, ALT_MAX) }));
+      .map((p) => {
+        const alt = wanted.find((w) => w.file === photoKey(p))?.alt;
+        return { ...p, alt: String(typeof alt === 'string' ? alt : p.alt).trim().slice(0, ALT_MAX) };
+      });
     kept.forEach((p, i) => checkGuidelines({ [`keep.${i}.alt`]: p.alt }));
   }
   if (kept.length + files.length > MAX_PHOTOS) {
