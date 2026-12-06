@@ -43,6 +43,8 @@ export class ReviewFormPage {
   readonly booking = input<string | undefined>(undefined);
   /** Route param when editing. */
   readonly id = input<string | undefined>(undefined);
+  /** Where the form was opened (?from=route|booking), for Cancel; My bookings otherwise. */
+  readonly from = input<string | undefined>(undefined);
 
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
@@ -82,6 +84,15 @@ export class ReviewFormPage {
       : r
         ? { from: r.from ?? '', to: r.to ?? '', date: r.departureTime, routeId: r.routeId }
         : null;
+  });
+
+  /** Cancel goes back where the form was opened: the route's reviews, the booking, or My bookings › Completed. */
+  protected readonly cancelLink = computed(() => {
+    const routeId = this.info()?.routeId;
+    const bookingId = this.booking() ?? this.existing()?.bookingId;
+    if (this.from() === 'route' && routeId) return { commands: ['/routes', routeId], queryParams: null, fragment: 'reviews' };
+    if (this.from() === 'booking' && bookingId) return { commands: ['/bookings', bookingId], queryParams: null, fragment: undefined };
+    return { commands: ['/bookings'], queryParams: { tab: 'completed' }, fragment: undefined };
   });
 
   constructor() {

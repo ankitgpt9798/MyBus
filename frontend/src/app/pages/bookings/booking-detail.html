@@ -148,7 +148,7 @@
         <button type="button" class="btn btn-outline" (click)="print()">{{ 'BOOKING.PRINT' | translate }}</button>
       }
       @if (canReview()) {
-        <a class="btn btn-primary rate-btn" [routerLink]="['/reviews/new']" [queryParams]="{ booking: b.id }">
+        <a class="btn btn-primary rate-btn" [routerLink]="['/reviews/new']" [queryParams]="{ booking: b.id, from: 'booking' }">
           <app-icon name="star" [size]="14" /> {{ 'REVIEWS.RATE' | translate }}
         </a>
       }

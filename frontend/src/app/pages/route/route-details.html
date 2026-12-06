@@ -178,7 +178,7 @@
                 @if (r.mine) {
                   <span class="small muted">{{ 'REVIEWS.HELPFUL_COUNT' | plural: r.helpfulCount : { count: (r.helpfulCount | num) } }}</span>
                   @if (r.editable) {
-                    <a class="btn btn-sm btn-ghost edit-own" [routerLink]="['/reviews', r.id, 'edit']"><app-icon name="settings" [size]="14" /> {{ 'REVIEWS.EDIT' | translate }}</a>
+                    <a class="btn btn-sm btn-ghost edit-own" [routerLink]="['/reviews', r.id, 'edit']" [queryParams]="{ from: 'route' }"><app-icon name="settings" [size]="14" /> {{ 'REVIEWS.EDIT' | translate }}</a>
                   }
                 } @else {
                   <button type="button" class="btn btn-sm btn-outline helpful-btn" [class.active]="r.helpfulByMe" [attr.aria-pressed]="r.helpfulByMe"

@@ -92,7 +92,7 @@
           <button type="submit" class="btn btn-primary submit-review" [disabled]="saving()">
             {{ (saving() ? 'COMMON.PLEASE_WAIT' : existing() ? 'REVIEWS.SAVE_CHANGES' : 'REVIEWS.SUBMIT') | translate }}
           </button>
-          <a class="btn btn-ghost" routerLink="/bookings" [queryParams]="{ tab: 'completed' }">{{ 'COMMON.CANCEL' | translate }}</a>
+          <a class="btn btn-ghost cancel-review" [routerLink]="cancelLink().commands" [queryParams]="cancelLink().queryParams" [fragment]="cancelLink().fragment">{{ 'COMMON.CANCEL' | translate }}</a>
         </div>
       </form>
     }
