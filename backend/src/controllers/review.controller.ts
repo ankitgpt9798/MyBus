@@ -154,7 +154,15 @@ export async function toggleHelpful(req: Request, res: Response) {
     helpful = false;
   }
   await recordReaction(userId, 'review_helpful', review._id, helpful);
-  res.json({ helpful, helpfulCount: updated?.helpfulCount ?? review.helpfulCount });
+  // A vote can make the author a trusted reviewer (or no longer one): return their new standing and the route's
+  // trusted-reviewer strip, so the page updates the badge and the strip without a reload.
+  const [stats, trustedReviewers] = await Promise.all([reviewerStats([review.user]), trustedReviewersOfRoute(review.route)]);
+  res.json({
+    helpful,
+    helpfulCount: updated?.helpfulCount ?? review.helpfulCount,
+    author: { id: String(review.user), isTrustedReviewer: stats.get(String(review.user))?.trusted ?? false },
+    trustedReviewers,
+  });
 }
 
 /** GET /reviews/eligible: completed journeys not reviewed yet, plus the user's reviews and time left to edit. */

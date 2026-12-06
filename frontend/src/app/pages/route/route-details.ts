@@ -159,7 +159,15 @@ export class RouteDetailsPage {
     this.busy.set(r.id);
     try {
       const res = await this.api.toggleHelpful(r.id);
-      this.reviews.update((list) => list.map((x) => (x.id === r.id ? { ...x, helpfulByMe: res.helpful, helpfulCount: res.helpfulCount } : x)));
+      // The vote can change the author's trusted-reviewer badge (on all their reviews here) and the route's strip.
+      this.reviews.update((list) =>
+        list.map((x) => ({
+          ...x,
+          ...(x.id === r.id && { helpfulByMe: res.helpful, helpfulCount: res.helpfulCount }),
+          ...(x.author.id === res.author.id && { author: { ...x.author, isTrustedReviewer: res.author.isTrustedReviewer } }),
+        })),
+      );
+      this.details.update((d) => (d ? { ...d, trustedReviewers: res.trustedReviewers } : d));
     } catch (err) {
       this.toast.error(errorKey(err));
     } finally {

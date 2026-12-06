@@ -211,7 +211,9 @@ export class ApiService {
     return this.post<{ reported: boolean; hidden: boolean }>(`/reviews/${id}/report`, body);
   }
   toggleHelpful(id: string) {
-    return this.post<{ helpful: boolean; helpfulCount: number }>(`/reviews/${id}/helpful`);
+    return this.post<{ helpful: boolean; helpfulCount: number; author: { id: string; isTrustedReviewer: boolean }; trustedReviewers: RouteDetails['trustedReviewers'] }>(
+      `/reviews/${id}/helpful`,
+    );
   }
 
   // Bookings: hold seats -> passenger details -> pay
