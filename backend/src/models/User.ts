@@ -18,6 +18,8 @@ const userSchema = new Schema(
     verificationExpires: { type: Date, select: false },
     language: { type: String, enum: SUPPORTED_LANGUAGES, default: 'en' },
     theme: { type: String, enum: THEMES, default: 'light' },
+    // Community reports of this user that moderators dismissed (see REPORTER_DISMISSED_LIMIT).
+    reportsDismissed: { type: Number, default: 0 },
     // Channels the user receives notifications on; promotional offers are opt-in.
     notificationPreferences: {
       email: { type: Boolean, default: true },

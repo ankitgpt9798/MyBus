@@ -2,6 +2,12 @@
 
 /** Distinct reports after which a post or comment is hidden automatically until an admin looks at it. */
 export const COMMUNITY_HIDE_THRESHOLD = 3;
+/**
+ * Against report brigading: reports from an account whose community reports moderators dismissed at least this
+ * many times (content restored or reports dismissed, clearing the reports) still count as reports and are shown to
+ * admins, but no longer count towards hiding content automatically. New accounts count like any other.
+ */
+export const REPORTER_DISMISSED_LIMIT = 2;
 export const COMMUNITY_REPORT_REASONS = ['spam', 'offensive', 'irrelevant', 'misleading', 'other'] as const;
 export const COMMUNITY_REMOVE_REASONS = ['spam', 'offensive', 'irrelevant', 'misleading', 'personal_info', 'other'] as const;
 

@@ -106,6 +106,9 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
                       – “{{ rep.note }}”
                     }
                     <span class="muted small rep-meta">· {{ rep.user ?? '—' }} · {{ rep.createdAt | appDate: 'datetime' }}</span>
+                    @if (rep.counted === false) {
+                      <span class="badge not-counted" [title]="'ADMIN.COMMUNITY.NOT_COUNTED_HINT' | translate">{{ 'ADMIN.COMMUNITY.NOT_COUNTED' | translate }}</span>
+                    }
                   </li>
                 }
               </ul>
@@ -187,6 +190,10 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
                 {{ 'ADMIN.REVIEWS.CLEAR_REPORTS' | translate }}
               </label>
               <p class="muted small">{{ 'ADMIN.REVIEWS.CLEAR_REPORTS_HINT' | translate }}</p>
+              <p class="muted small dismiss-note">{{ 'ADMIN.COMMUNITY.DISMISS_NOTE' | translate }}</p>
+            }
+            @case ('dismiss') {
+              <p class="muted small dismiss-note">{{ 'ADMIN.COMMUNITY.DISMISS_NOTE' | translate }}</p>
             }
           }
           @if (a.action === 'hide' || a.action === 'remove') {
@@ -227,6 +234,7 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
     .quote { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; padding: 0.5rem 0.75rem; border-left: 3px solid var(--color-border); font-size: 0.9rem; overflow-wrap: anywhere; max-height: 9em; overflow: hidden; }
     .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 0.5rem; }
     .clear-reports { font-weight: 600; }
+    .not-counted { margin-left: 0.35rem; font-size: 0.7rem; }
     .pager { display: flex; align-items: center; justify-content: center; gap: 0.75rem; margin-top: 1rem; }
   `,
 })

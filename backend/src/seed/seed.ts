@@ -97,7 +97,7 @@ async function upsertUser(data: { name: string; email: string; password: string;
   return User.findOneAndUpdate(
     { email: data.email },
     {
-      $set: { name: data.name, passwordHash, emailVerified: data.emailVerified, role: data.role ?? 'user' },
+      $set: { name: data.name, passwordHash, emailVerified: data.emailVerified, role: data.role ?? 'user', reportsDismissed: 0 },
       $setOnInsert: { language: data.language ?? 'en', theme: 'light' },
     },
     { upsert: true, returnDocument: 'after' },

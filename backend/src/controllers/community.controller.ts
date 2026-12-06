@@ -11,6 +11,7 @@ import {
   COMMUNITY_REMOVE_REASONS,
   COMMUNITY_REPORT_REASONS,
   CONTRIBUTOR_WEIGHTS,
+  REPORTER_DISMISSED_LIMIT,
   CONTRIBUTOR_WINDOW_DAYS,
   SHARE_BURST_PER_MINUTE,
   SHARE_DEDUPE_MS,
@@ -504,7 +505,7 @@ function readReport(body: unknown) {
 
 /**
  * Adds the user's report once (not on their own content) and hides the item automatically when it reaches
- * COMMUNITY_HIDE_THRESHOLD distinct reports. Returns whether this report hid it.
+ * COMMUNITY_HIDE_THRESHOLD distinct counted reports (see REPORTER_DISMISSED_LIMIT). Returns whether this report hid it.
  */
 async function addReport(model: typeof Post | typeof Comment, id: Id, authorId: Id, req: Request): Promise<boolean> {
   const M = model as typeof Post;
@@ -513,10 +514,12 @@ async function addReport(model: typeof Post | typeof Comment, id: Id, authorId: 
   if (String(authorId) === String(userId)) throw forbidden('COMMUNITY_REPORT_OWN', 'You cannot report your own content');
   const added = await M.updateOne({ _id: id, 'reports.user': { $ne: userId } }, { $push: { reports: { user: userId, ...report } }, $inc: { reportCount: 1 } });
   if (!added.modifiedCount) throw conflict('COMMUNITY_ALREADY_REPORTED', 'You already reported this');
-  const hidden = await M.updateOne(
-    { _id: id, status: 'visible', reportCount: { $gte: COMMUNITY_HIDE_THRESHOLD } },
-    { $set: { status: 'hidden', moderation: { reason: 'reports', auto: true, at: new Date() } } },
-  );
+  const doc = await M.findById(id).select('reports.user').lean();
+  const reporters = (doc?.reports ?? []).map((r) => r.user);
+  if (reporters.length < COMMUNITY_HIDE_THRESHOLD) return false;
+  const counted = await User.countDocuments({ _id: { $in: reporters }, reportsDismissed: { $not: { $gte: REPORTER_DISMISSED_LIMIT } } });
+  if (counted < COMMUNITY_HIDE_THRESHOLD) return false;
+  const hidden = await M.updateOne({ _id: id, status: 'visible' }, { $set: { status: 'hidden', moderation: { reason: 'reports', auto: true, at: new Date() } } });
   return hidden.modifiedCount > 0;
 }
 
@@ -568,10 +571,17 @@ export async function visitPost(req: Request, res: Response) {
 
 const ADMIN_FILTERS = ['reported', 'hidden', 'removed', 'all'] as const;
 const CONTENT_TYPES = ['post', 'comment'] as const;
-type Named = { _id: Id; name: string; email?: string } | null;
+type Named = { _id: Id; name: string; email?: string; reportsDismissed?: number } | null;
 
+/** `counted`: whether the report counts towards hiding the item automatically (REPORTER_DISMISSED_LIMIT). */
 function reportsView(reports: { user: unknown; reason: string; note?: string | null; createdAt?: Date | null }[]) {
-  return reports.map((r) => ({ user: (r.user as Named)?.name ?? null, reason: r.reason, note: r.note ?? null, createdAt: r.createdAt ?? null }));
+  return reports.map((r) => ({
+    user: (r.user as Named)?.name ?? null,
+    reason: r.reason,
+    note: r.note ?? null,
+    createdAt: r.createdAt ?? null,
+    counted: ((r.user as Named)?.reportsDismissed ?? 0) < REPORTER_DISMISSED_LIMIT,
+  }));
 }
 
 function moderationView(m: { reason?: string | null; note?: string | null; auto?: boolean | null; by?: unknown; at?: Date | null } | null | undefined) {
@@ -594,7 +604,7 @@ export async function adminList(req: Request, res: Response) {
   const sort: Record<string, 1 | -1> = kind === 'reported' ? { reportCount: -1, createdAt: -1 } : { createdAt: -1 };
   const people = [
     { path: 'author', select: 'name email' },
-    { path: 'reports.user', select: 'name' },
+    { path: 'reports.user', select: 'name reportsDismissed' },
     { path: 'moderation.by', select: 'name' },
   ];
   let items;
@@ -716,9 +726,22 @@ async function notifyModerated(kind: 'post' | 'comment', id: Id | string, action
   }
 }
 
-/** POST /admin/community/:type/:id/restore { clearReports? = true }: restoring clears the reports unless told otherwise. */
+/**
+ * POST /admin/community/:type/:id/restore { clearReports? = true }: restoring (or dismissing the reports of a visible
+ * item) clears the reports unless told otherwise. Clearing them dismisses them: each reporter's dismissed count goes up.
+ */
 export async function adminRestore(req: Request, res: Response) {
   validate(req.body ?? {}, { clearReports: { type: 'boolean' } });
   const clear = req.body?.clearReports !== false;
-  res.json(await moderate(req, { status: 'visible', ...(clear && { reports: [], reportCount: 0 }) }, { moderation: 1 }));
+  const reporters = clear ? await reportersOf(req) : [];
+  const result = await moderate(req, { status: 'visible', ...(clear && { reports: [], reportCount: 0 }) }, { moderation: 1 });
+  if (reporters.length) await User.updateMany({ _id: { $in: reporters } }, { $inc: { reportsDismissed: 1 } });
+  res.json(result);
+}
+
+/** Users who reported the post or comment in the request. */
+async function reportersOf(req: Request): Promise<Id[]> {
+  if (!isObjectId(req.params.id)) return [];
+  const doc = req.params.type === 'comment' ? await Comment.findById(req.params.id).select('reports.user').lean() : await Post.findById(req.params.id).select('reports.user').lean();
+  return (doc?.reports ?? []).map((r) => r.user as Id);
 }

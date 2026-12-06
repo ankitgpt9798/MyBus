@@ -529,7 +529,8 @@ export interface AdminCommunityItem {
   shareCount?: number;
   visitCount?: number;
   reportCount: number;
-  reports: { user: string | null; reason: ContentReportReason; note: string | null; createdAt: string | null }[];
+  /** `counted`: false when the reporter's earlier reports were dismissed too often to hide content on their own. */
+  reports: { user: string | null; reason: ContentReportReason; note: string | null; createdAt: string | null; counted?: boolean }[];
   moderation: { reason: string | null; note: string | null; auto: boolean; by: string | null; at: string } | null;
 }
 

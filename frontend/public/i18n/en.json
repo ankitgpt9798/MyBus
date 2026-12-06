@@ -595,6 +595,9 @@
       "CONFIRM_DISMISS": "Dismiss the reports on this item?",
       "EFFECT_DISMISS": "It stays visible, its reports are cleared and it leaves the Reported list.",
       "DONE_DISMISS": "Reports dismissed",
+      "NOT_COUNTED": "Not counted",
+      "NOT_COUNTED_HINT": "This account’s earlier reports were dismissed at least twice, so its reports no longer hide content on their own.",
+      "DISMISS_NOTE": "Clearing the reports counts as a dismissed report for each person who reported it. Reports from someone with 2 or more dismissed reports are still listed but no longer hide content on their own.",
       "SHOW_MORE": "Show more",
       "SHOW_LESS": "Show less"
     }
