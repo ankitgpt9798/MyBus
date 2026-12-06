@@ -76,6 +76,7 @@ export class NotificationBell {
     this.open.set(false);
     await this.notifications.markRead(n).catch(() => undefined);
     if (n.bookingId) await this.router.navigate(['/bookings', n.bookingId]);
+    else if (n.params.postId) await this.router.navigate(['/community/posts', n.params.postId]);
   }
 
   protected async markAll(): Promise<void> {

@@ -31,6 +31,7 @@ import {
 } from '../services/community.service';
 import { guidelineViolation } from '../services/review.rules';
 import { displayName } from '../services/review.service';
+import { notify } from '../services/notification.service';
 import { StoredPhoto, photoKey, photoView, removePhotos, storeImages, syncPhotoAccessSoon } from '../services/photo-storage.service';
 import { MAX_PHOTOS, checkPhotos } from '../services/upload.service';
 import { AppError, badRequest, conflict, forbidden, notFound } from '../utils/AppError';
@@ -504,7 +505,10 @@ async function addReport(model: typeof Post | typeof Comment, id: Id, authorId: 
 export async function reportPost(req: Request, res: Response) {
   const post = await loadVisiblePost(req.params.id);
   const hidden = await addReport(Post, post._id, post.author, req);
-  if (hidden) await syncPhotoAccessSoon(post._id); // hidden automatically: its photos stop being public
+  if (hidden) {
+    await syncPhotoAccessSoon(post._id); // hidden automatically: its photos stop being public
+    await notifyModerated('post', post._id, 'hidden', 'reports');
+  }
   res.json({ reported: true, hidden });
 }
 
@@ -512,6 +516,7 @@ export async function reportPost(req: Request, res: Response) {
 export async function reportComment(req: Request, res: Response) {
   const comment = await loadVisibleComment(req.params.id);
   const hidden = await addReport(Comment, comment._id, comment.author, req);
+  if (hidden) await notifyModerated('comment', comment._id, 'hidden', 'reports');
   res.json({ reported: true, hidden, commentCount: await syncCommentCount(comment.post) });
 }
 
@@ -654,13 +659,42 @@ async function moderate(req: Request, set: Record<string, unknown>, unset: Recor
 /** POST /admin/community/:type/:id/hide { note? } */
 export async function adminHide(req: Request, res: Response) {
   validate(req.body ?? {}, { note: { type: 'string', max: 300 } });
-  res.json(await moderate(req, { status: 'hidden', moderation: { reason: 'moderator', note: req.body?.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } }));
+  const before = await statusOf(req);
+  const result = await moderate(req, { status: 'hidden', moderation: { reason: 'moderator', note: req.body?.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } });
+  if (before !== 'hidden') await notifyModerated(result.item.type, result.item.id, 'hidden', 'moderator');
+  res.json(result);
 }
 
 /** POST /admin/community/:type/:id/remove { reason, note? }: reason required. */
 export async function adminRemove(req: Request, res: Response) {
   validate(req.body ?? {}, { reason: { type: 'string', required: true, enum: COMMUNITY_REMOVE_REASONS }, note: { type: 'string', max: 300 } });
-  res.json(await moderate(req, { status: 'removed', moderation: { reason: req.body.reason, note: req.body.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } }));
+  const before = await statusOf(req);
+  const result = await moderate(req, { status: 'removed', moderation: { reason: req.body.reason, note: req.body.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } });
+  if (before !== 'removed') await notifyModerated(result.item.type, result.item.id, 'removed', req.body.reason);
+  res.json(result);
+}
+
+/** Status of the post or comment in the request before a moderation action (null when it doesn't exist). */
+async function statusOf(req: Request): Promise<string | null> {
+  if (!isObjectId(req.params.id)) return null;
+  const doc = req.params.type === 'comment' ? await Comment.findById(req.params.id).select('status').lean() : await Post.findById(req.params.id).select('status').lean();
+  return doc?.status ?? null;
+}
+
+/**
+ * Tells the author that their post or comment was hidden or removed, with the reason ('reports' when it was hidden
+ * automatically). In-app always; email and push follow the author's settings. A failure never undoes the moderation.
+ */
+async function notifyModerated(kind: 'post' | 'comment', id: Id | string, action: 'hidden' | 'removed', reason: string): Promise<void> {
+  try {
+    const comment = kind === 'comment' ? await Comment.findById(id).select('author post').lean() : null;
+    const post = await Post.findById(comment ? comment.post : id).select('author title').lean();
+    const author = comment ? comment.author : post?.author;
+    if (!author || !post) return;
+    await notify(author, 'content_moderated', { contentKind: kind, action, reason, postId: String(post._id), postTitle: post.title });
+  } catch (err) {
+    console.error('[community] moderation notice failed', err);
+  }
 }
 
 /** POST /admin/community/:type/:id/restore { clearReports? = true }: restoring clears the reports unless told otherwise. */

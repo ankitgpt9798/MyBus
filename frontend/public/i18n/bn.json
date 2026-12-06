@@ -797,7 +797,8 @@
       "booking_cancelled": "বুকিং বাতিল",
       "schedule_changed": "সময়সূচি বদলেছে",
       "journey_reminder": "যাত্রার রিমাইন্ডার",
-      "promotion": "অফার"
+      "promotion": "অফার",
+      "content_moderated": "কমিউনিটি মডারেশন"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -810,7 +811,13 @@
         "other": "{{route}} {{date}}-এ ছাড়বে · PNR {{pnr}} · সিট {{seats}} · ওঠার জায়গা {{boarding}}, {{boardingTime}}"
       },
       "schedule_changed_plain": "{{route}} এখন {{date}}-এ ছাড়বে",
-      "schedule_changed_arrival": "{{route}} এখন {{arrival}}-এ পৌঁছাবে"
+      "schedule_changed_arrival": "{{route}} এখন {{arrival}}-এ পৌঁছাবে",
+      "content_moderated_post_hidden": "একজন মডারেটর আপনার পোস্ট “{{title}}” লুকিয়ে দিয়েছেন। এখন শুধু আপনি এটি দেখতে পাবেন।",
+      "content_moderated_post_hidden_reports": "বেশ কয়েকটি রিপোর্টের পর আপনার পোস্ট “{{title}}” মডারেটরের পর্যালোচনা পর্যন্ত লুকানো হয়েছে।",
+      "content_moderated_post_removed": "একজন মডারেটর এই কারণে আপনার পোস্ট “{{title}}” সরিয়ে দিয়েছেন: {{reason}}।",
+      "content_moderated_comment_hidden": "একজন মডারেটর “{{title}}”-এ আপনার মন্তব্য লুকিয়ে দিয়েছেন।",
+      "content_moderated_comment_hidden_reports": "বেশ কয়েকটি রিপোর্টের পর “{{title}}”-এ আপনার মন্তব্য মডারেটরের পর্যালোচনা পর্যন্ত লুকানো হয়েছে।",
+      "content_moderated_comment_removed": "একজন মডারেটর এই কারণে “{{title}}”-এ আপনার মন্তব্য সরিয়ে দিয়েছেন: {{reason}}।"
     },
     "CHANNEL": {
       "in_app": "অ্যাপে",
@@ -885,7 +892,9 @@
       "CLEAR_FILTERS": "ফিল্টার সরান",
       "EMPTY_TITLE": "এখনও কোনো বিজ্ঞপ্তি নেই",
       "EMPTY_TEXT": "বুকিং নিশ্চিতকরণ, সময় পরিবর্তন ও যাত্রার রিমাইন্ডার এখানে দেখা যাবে।",
-      "FIND_BUSES": "বাস খুঁজুন"
+      "FIND_BUSES": "বাস খুঁজুন",
+      "COMMUNITY": "কমিউনিটি",
+      "VIEW_POST": "পোস্ট দেখুন"
     }
   },
   "ROUTE": {

@@ -20,6 +20,7 @@ const FILTERS: { type: NotificationType | ''; key: string }[] = [
   { type: 'schedule_changed', key: 'NOTIFY.HISTORY.SCHEDULE' },
   { type: 'journey_reminder', key: 'NOTIFY.HISTORY.REMINDERS' },
   { type: 'promotion', key: 'NOTIFY.HISTORY.OFFERS' },
+  { type: 'content_moderated', key: 'NOTIFY.HISTORY.COMMUNITY' },
 ];
 const STATUS_BADGE: Record<DeliveryStatus, string> = { sent: 'badge-success', pending: 'badge-info', failed: 'badge-danger', skipped: '' };
 
@@ -79,6 +80,10 @@ const STATUS_BADGE: Record<DeliveryStatus, string> = { sent: 'badge-success', pe
                   @if (n.bookingId) {
                     <a class="btn btn-sm btn-ghost view-booking" [routerLink]="['/bookings', n.bookingId]" (click)="markRead(n)">
                       <app-icon name="ticket" [size]="16" /> {{ 'NOTIFY.HISTORY.VIEW_BOOKING' | translate }}
+                    </a>
+                  } @else if (n.params.postId) {
+                    <a class="btn btn-sm btn-ghost view-post" [routerLink]="['/community/posts', n.params.postId]" (click)="markRead(n)">
+                      <app-icon name="comment" [size]="16" /> {{ 'NOTIFY.HISTORY.VIEW_POST' | translate }}
                     </a>
                   }
                   @if (!n.read) {

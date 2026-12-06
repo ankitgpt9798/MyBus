@@ -26,7 +26,9 @@ import { PluralPipe } from './plural.pipe';
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
           pnr: n().pnr,
-          refund: (n().params.refundAmount | inr)
+          refund: (n().params.refundAmount | inr),
+          title: n().params.postTitle ?? '',
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate)
         } }}
         } @else {
           {{ bodyKey() | translate: {
@@ -38,7 +40,9 @@ import { PluralPipe } from './plural.pipe';
           boardingTime: (n().params.boardingTime | appDate: 'time'),
           seats: (n().params.seats ?? []).join(', '),
           pnr: n().pnr,
-          refund: (n().params.refundAmount | inr)
+          refund: (n().params.refundAmount | inr),
+          title: n().params.postTitle ?? '',
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate)
         } }}
         }
       </span>
@@ -64,6 +68,10 @@ export class NotificationText {
 
   protected readonly bodyKey = computed(() => {
     const n = this.n();
+    if (n.type === 'content_moderated') {
+      const variant = n.params.action === 'removed' ? 'removed' : n.params.reason === 'reports' ? 'hidden_reports' : 'hidden';
+      return `NOTIFY.BODY.content_moderated_${n.params.contentKind === 'comment' ? 'comment' : 'post'}_${variant}`;
+    }
     if (n.type === 'booking_cancelled') {
       if (!n.pnr) return 'NOTIFY.BODY.booking_cancelled_hold'; // a seat hold: nothing was paid
       return n.params.paid && n.params.refundAmount ? 'NOTIFY.BODY.booking_cancelled' : 'NOTIFY.BODY.booking_cancelled_plain';

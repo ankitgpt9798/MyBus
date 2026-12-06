@@ -1,7 +1,14 @@
 import { HydratedDocument, InferSchemaType, Schema, model } from 'mongoose';
 import { SUPPORTED_LANGUAGES } from '../i18n';
 
-export const NOTIFICATION_TYPES = ['booking_confirmed', 'booking_cancelled', 'schedule_changed', 'journey_reminder', 'promotion'] as const;
+export const NOTIFICATION_TYPES = [
+  'booking_confirmed',
+  'booking_cancelled',
+  'schedule_changed',
+  'journey_reminder',
+  'promotion',
+  'content_moderated',
+] as const;
 export const CHANNELS = ['in_app', 'email', 'push'] as const;
 export const DELIVERY_STATUSES = ['pending', 'sent', 'failed', 'skipped'] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];

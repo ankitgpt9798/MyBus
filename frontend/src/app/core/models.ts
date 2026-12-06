@@ -201,7 +201,13 @@ export interface Page<T> {
 
 // Notifications
 
-export type NotificationType = 'booking_confirmed' | 'booking_cancelled' | 'schedule_changed' | 'journey_reminder' | 'promotion';
+export type NotificationType =
+  | 'booking_confirmed'
+  | 'booking_cancelled'
+  | 'schedule_changed'
+  | 'journey_reminder'
+  | 'promotion'
+  | 'content_moderated';
 export type NotificationChannel = 'in_app' | 'email' | 'push';
 export type DeliveryStatus = 'pending' | 'sent' | 'failed' | 'skipped';
 
@@ -225,6 +231,12 @@ export interface NotificationParams {
   refundPercent?: number;
   paid?: boolean;
   tripCancelled?: boolean;
+  /** Moderation notices. */
+  contentKind?: 'post' | 'comment';
+  action?: 'hidden' | 'removed';
+  reason?: string;
+  postId?: string;
+  postTitle?: string;
   title?: string;
   body?: string;
   /** Offers: versions per language; missing ones fall back to English (title/body). */

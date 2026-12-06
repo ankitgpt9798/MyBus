@@ -797,7 +797,8 @@
       "booking_cancelled": "బుకింగ్ రద్దయింది",
       "schedule_changed": "షెడ్యూల్ మారింది",
       "journey_reminder": "ప్రయాణ రిమైండర్",
-      "promotion": "ఆఫర్"
+      "promotion": "ఆఫర్",
+      "content_moderated": "కమ్యూనిటీ మోడరేషన్"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -810,7 +811,13 @@
         "other": "{{route}} {{date}} కి బయలుదేరుతుంది · PNR {{pnr}} · సీట్లు {{seats}} · ఎక్కే స్థలం {{boarding}}, {{boardingTime}}"
       },
       "schedule_changed_plain": "{{route}} ఇప్పుడు {{date}} కి బయలుదేరుతుంది",
-      "schedule_changed_arrival": "{{route}} ఇప్పుడు {{arrival}} కి చేరుతుంది"
+      "schedule_changed_arrival": "{{route}} ఇప్పుడు {{arrival}} కి చేరుతుంది",
+      "content_moderated_post_hidden": "ఒక మోడరేటర్ మీ పోస్ట్ “{{title}}”ను దాచారు. ఇప్పుడు అది మీకు మాత్రమే కనిపిస్తుంది.",
+      "content_moderated_post_hidden_reports": "అనేక ఫిర్యాదుల తర్వాత మీ పోస్ట్ “{{title}}” మోడరేటర్ సమీక్ష వరకు దాచబడింది.",
+      "content_moderated_post_removed": "ఒక మోడరేటర్ ఈ కారణంగా మీ పోస్ట్ “{{title}}”ను తొలగించారు: {{reason}}.",
+      "content_moderated_comment_hidden": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ దాచారు.",
+      "content_moderated_comment_hidden_reports": "అనేక ఫిర్యాదుల తర్వాత “{{title}}” పై మీ వ్యాఖ్య మోడరేటర్ సమీక్ష వరకు దాచబడింది.",
+      "content_moderated_comment_removed": "“{{title}}” పై మీ వ్యాఖ్యను ఒక మోడరేటర్ ఈ కారణంగా తొలగించారు: {{reason}}."
     },
     "CHANNEL": {
       "in_app": "యాప్‌లో",
@@ -885,7 +892,9 @@
       "CLEAR_FILTERS": "ఫిల్టర్లు తీసివేయండి",
       "EMPTY_TITLE": "ఇంకా నోటిఫికేషన్లు లేవు",
       "EMPTY_TEXT": "బుకింగ్ నిర్ధారణలు, సమయ మార్పులు మరియు ప్రయాణ రిమైండర్లు ఇక్కడ కనిపిస్తాయి.",
-      "FIND_BUSES": "బస్సులు వెతకండి"
+      "FIND_BUSES": "బస్సులు వెతకండి",
+      "COMMUNITY": "కమ్యూనిటీ",
+      "VIEW_POST": "పోస్ట్ చూడండి"
     }
   },
   "ROUTE": {

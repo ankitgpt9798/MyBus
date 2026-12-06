@@ -44,7 +44,7 @@ const SENDERS: Record<Channel, Sender> = {
     const result = await sendPushToUser(n.user, {
       title: n.title,
       body: n.body,
-      url: params.bookingId ? `/bookings/${params.bookingId}` : '/notifications',
+      url: params.bookingId ? `/bookings/${params.bookingId}` : params.postId ? `/community/posts/${params.postId}` : '/notifications',
       tag: `mybus-${n.type}-${params.pnr ?? String(n._id)}`,
       lang: n.language,
     });
@@ -53,7 +53,14 @@ const SENDERS: Record<Channel, Sender> = {
 };
 
 /** Booking, schedule and reminder messages are the traveller's record and safety information: always kept in-app. */
-export const CRITICAL_TYPES: readonly NotificationType[] = ['booking_confirmed', 'booking_cancelled', 'schedule_changed', 'journey_reminder'];
+export const CRITICAL_TYPES: readonly NotificationType[] = [
+  'booking_confirmed',
+  'booking_cancelled',
+  'schedule_changed',
+  'journey_reminder',
+  // Moderation notices are about the user's own content: also always in-app.
+  'content_moderated',
+];
 
 export interface NotifyOptions {
   bookingId?: Types.ObjectId | string;

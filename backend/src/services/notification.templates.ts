@@ -23,6 +23,12 @@ export interface NotificationParams {
   refundPercent?: number;
   paid?: boolean;
   tripCancelled?: boolean;
+  /** Moderation notices: what was moderated, what happened, why ('reports' = hidden automatically), and the post. */
+  contentKind?: 'post' | 'comment';
+  action?: 'hidden' | 'removed';
+  reason?: string;
+  postId?: string;
+  postTitle?: string;
   title?: string; // promotions: admin-written text (English)
   body?: string;
   /** Promotions: optional versions per language; missing ones fall back to the English title/body. */
@@ -125,15 +131,26 @@ export function renderNotification(type: NotificationType, lang: string, params:
       break;
     case 'promotion':
       break;
+    case 'content_moderated':
+      intro = moderationText(k, params, lang);
+      break;
   }
 
   const { html, text } = renderEmail(lang, {
     name: userName,
     paragraphs: [intro],
     details,
-    action: params.bookingId ? { label: label('view_booking'), url: `${env.frontendUrl}/bookings/${params.bookingId}` } : undefined,
+    action: params.bookingId
+      ? { label: label('view_booking'), url: `${env.frontendUrl}/bookings/${params.bookingId}` }
+      : params.postId
+        ? { label: label('view_post'), url: `${env.frontendUrl}/community/posts/${params.postId}` }
+        : undefined,
     note: t(lang, 'notify.prefs_note'),
   });
+  if (type === 'content_moderated') {
+    const title = k(`title_${params.contentKind === 'comment' ? 'comment' : 'post'}_${params.action === 'removed' ? 'removed' : 'hidden'}`);
+    return { title, body: intro, email: { subject: title, html, text } };
+  }
   const body =
     type === 'journey_reminder'
       ? tp(lang, `notify.${type}.body`, seatCount, vars)
@@ -141,4 +158,13 @@ export function renderNotification(type: NotificationType, lang: string, params:
         ? k('body_arrival')
         : k('body');
   return { title: k('title'), body, email: { subject: k('subject'), html, text } };
+}
+
+/** Moderation notice text: post or comment, hidden (by a moderator or after reports) or removed (with the reason). */
+function moderationText(k: (key: string, extra?: Record<string, string | number>) => string, params: NotificationParams, lang: string): string {
+  const kind = params.contentKind === 'comment' ? 'comment' : 'post';
+  const variant = params.action === 'removed' ? 'removed' : params.reason === 'reports' ? 'hidden_reports' : 'hidden';
+  const reasonKey = `notify.content_moderated.reasons.${params.reason ?? 'other'}`;
+  const reason = t(lang, reasonKey) === reasonKey ? t(lang, 'notify.content_moderated.reasons.other') : t(lang, reasonKey);
+  return k(`body_${kind}_${variant}`, { title: params.postTitle ?? '', reason });
 }

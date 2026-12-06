@@ -797,7 +797,8 @@
       "booking_cancelled": "Booking cancelled",
       "schedule_changed": "Schedule changed",
       "journey_reminder": "Journey reminder",
-      "promotion": "Offer"
+      "promotion": "Offer",
+      "content_moderated": "Community moderation"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -810,7 +811,13 @@
         "other": "{{route}} departs {{date}} · PNR {{pnr}} · Seats {{seats}} · Board at {{boarding}}, {{boardingTime}}"
       },
       "schedule_changed_plain": "{{route}} now departs {{date}}",
-      "schedule_changed_arrival": "{{route}} now arrives {{arrival}}"
+      "schedule_changed_arrival": "{{route}} now arrives {{arrival}}",
+      "content_moderated_post_hidden": "A moderator hid your post “{{title}}”. Only you can see it now.",
+      "content_moderated_post_hidden_reports": "Your post “{{title}}” was hidden after several reports, until a moderator reviews it.",
+      "content_moderated_post_removed": "A moderator removed your post “{{title}}” for {{reason}}.",
+      "content_moderated_comment_hidden": "A moderator hid your comment on “{{title}}”.",
+      "content_moderated_comment_hidden_reports": "Your comment on “{{title}}” was hidden after several reports, until a moderator reviews it.",
+      "content_moderated_comment_removed": "A moderator removed your comment on “{{title}}” for {{reason}}."
     },
     "CHANNEL": {
       "in_app": "In-app",
@@ -885,7 +892,9 @@
       "CLEAR_FILTERS": "Clear filters",
       "EMPTY_TITLE": "No notifications yet",
       "EMPTY_TEXT": "Booking confirmations, schedule changes and journey reminders will appear here.",
-      "FIND_BUSES": "Find buses"
+      "FIND_BUSES": "Find buses",
+      "COMMUNITY": "Community",
+      "VIEW_POST": "View post"
     }
   },
   "ROUTE": {

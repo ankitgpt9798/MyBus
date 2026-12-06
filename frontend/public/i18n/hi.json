@@ -797,7 +797,8 @@
       "booking_cancelled": "बुकिंग रद्द",
       "schedule_changed": "समय-सारिणी बदली",
       "journey_reminder": "यात्रा की याद",
-      "promotion": "ऑफ़र"
+      "promotion": "ऑफ़र",
+      "content_moderated": "समुदाय मॉडरेशन"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -810,7 +811,13 @@
         "other": "{{route}} {{date}} को रवाना होगी · PNR {{pnr}} · सीटें {{seats}} · बोर्डिंग {{boarding}}, {{boardingTime}}"
       },
       "schedule_changed_plain": "{{route}} अब {{date}} को रवाना होगी",
-      "schedule_changed_arrival": "{{route}} अब {{arrival}} पर पहुँचेगी"
+      "schedule_changed_arrival": "{{route}} अब {{arrival}} पर पहुँचेगी",
+      "content_moderated_post_hidden": "एक मॉडरेटर ने आपकी पोस्ट “{{title}}” छिपा दी है। अब इसे सिर्फ़ आप देख सकते हैं।",
+      "content_moderated_post_hidden_reports": "कई रिपोर्ट के बाद आपकी पोस्ट “{{title}}” मॉडरेटर की समीक्षा तक छिपा दी गई है।",
+      "content_moderated_post_removed": "एक मॉडरेटर ने आपकी पोस्ट “{{title}}” इस कारण से हटा दी: {{reason}}।",
+      "content_moderated_comment_hidden": "एक मॉडरेटर ने “{{title}}” पर आपकी टिप्पणी छिपा दी है।",
+      "content_moderated_comment_hidden_reports": "कई रिपोर्ट के बाद “{{title}}” पर आपकी टिप्पणी मॉडरेटर की समीक्षा तक छिपा दी गई है।",
+      "content_moderated_comment_removed": "एक मॉडरेटर ने “{{title}}” पर आपकी टिप्पणी इस कारण से हटा दी: {{reason}}।"
     },
     "CHANNEL": {
       "in_app": "ऐप में",
@@ -885,7 +892,9 @@
       "CLEAR_FILTERS": "फ़िल्टर हटाएँ",
       "EMPTY_TITLE": "अभी कोई सूचना नहीं",
       "EMPTY_TEXT": "बुकिंग की पुष्टि, समय में बदलाव और यात्रा रिमाइंडर यहाँ दिखेंगे।",
-      "FIND_BUSES": "बसें खोजें"
+      "FIND_BUSES": "बसें खोजें",
+      "COMMUNITY": "समुदाय",
+      "VIEW_POST": "पोस्ट देखें"
     }
   },
   "ROUTE": {

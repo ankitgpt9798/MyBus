@@ -797,7 +797,8 @@
       "booking_cancelled": "बुकिंग रद्द",
       "schedule_changed": "वेळापत्रक बदलले",
       "journey_reminder": "प्रवासाची आठवण",
-      "promotion": "ऑफर"
+      "promotion": "ऑफर",
+      "content_moderated": "समुदाय मॉडरेशन"
     },
     "BODY": {
       "booking_confirmed": "{{route}} · {{date}} · PNR {{pnr}}",
@@ -810,7 +811,13 @@
         "other": "{{route}} {{date}} ला सुटेल · PNR {{pnr}} · सीट {{seats}} · चढण्याचे ठिकाण {{boarding}}, {{boardingTime}}"
       },
       "schedule_changed_plain": "{{route}} आता {{date}} ला सुटेल",
-      "schedule_changed_arrival": "{{route}} आता {{arrival}} ला पोहोचेल"
+      "schedule_changed_arrival": "{{route}} आता {{arrival}} ला पोहोचेल",
+      "content_moderated_post_hidden": "एका मॉडरेटरने तुमची पोस्ट “{{title}}” लपवली आहे. आता ती फक्त तुम्हाला दिसते.",
+      "content_moderated_post_hidden_reports": "अनेक तक्रारींनंतर तुमची पोस्ट “{{title}}” मॉडरेटरच्या पुनरावलोकनापर्यंत लपवली आहे.",
+      "content_moderated_post_removed": "एका मॉडरेटरने तुमची पोस्ट “{{title}}” या कारणाने काढून टाकली: {{reason}}.",
+      "content_moderated_comment_hidden": "एका मॉडरेटरने “{{title}}” वरील तुमची टिप्पणी लपवली आहे.",
+      "content_moderated_comment_hidden_reports": "अनेक तक्रारींनंतर “{{title}}” वरील तुमची टिप्पणी मॉडरेटरच्या पुनरावलोकनापर्यंत लपवली आहे.",
+      "content_moderated_comment_removed": "एका मॉडरेटरने “{{title}}” वरील तुमची टिप्पणी या कारणाने काढून टाकली: {{reason}}."
     },
     "CHANNEL": {
       "in_app": "अ‍ॅपमध्ये",
@@ -885,7 +892,9 @@
       "CLEAR_FILTERS": "फिल्टर काढा",
       "EMPTY_TITLE": "अजून कोणतीही सूचना नाही",
       "EMPTY_TEXT": "बुकिंगची पुष्टी, वेळेतील बदल आणि प्रवासाच्या आठवणी इथे दिसतील.",
-      "FIND_BUSES": "बस शोधा"
+      "FIND_BUSES": "बस शोधा",
+      "COMMUNITY": "समुदाय",
+      "VIEW_POST": "पोस्ट पहा"
     }
   },
   "ROUTE": {

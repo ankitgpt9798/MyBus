@@ -143,7 +143,14 @@ const STATUS_BADGE: Record<DeliveryStatus, string> = {
 export class AdminNotificationsPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
-  protected readonly types: NotificationType[] = ['booking_confirmed', 'booking_cancelled', 'schedule_changed', 'journey_reminder', 'promotion'];
+  protected readonly types: NotificationType[] = [
+    'booking_confirmed',
+    'booking_cancelled',
+    'schedule_changed',
+    'journey_reminder',
+    'promotion',
+    'content_moderated',
+  ];
   protected readonly channels: NotificationChannel[] = ['in_app', 'email', 'push'];
   protected readonly statuses: DeliveryStatus[] = ['pending', 'sent', 'failed', 'skipped'];
   protected readonly filters = inject(FormBuilder).nonNullable.group({ type: [''], channel: [''], status: [''] });
