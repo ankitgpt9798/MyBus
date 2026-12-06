@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ViewportScroller } from '@angular/common';
+import { Component, Injector, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink, TitleStrategy } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -37,6 +38,8 @@ export class RouteDetailsPage {
 
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly scroller = inject(ViewportScroller);
+  private readonly injector = inject(Injector);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
@@ -91,6 +94,11 @@ export class RouteDetailsPage {
       this.error.set(errorKey(err));
     } finally {
       this.loading.set(false);
+    }
+    // Links to "#reviews" (after posting or editing a review, from My bookings, the rating in the header) arrive before
+    // the reviews do, so Angular's own anchor scrolling finds nothing: scroll once they are on the page.
+    if (this.details() && this.router.parseUrl(this.router.url).fragment === 'reviews') {
+      afterNextRender(() => this.scroller.scrollToAnchor('reviews'), { injector: this.injector });
     }
   }
 
