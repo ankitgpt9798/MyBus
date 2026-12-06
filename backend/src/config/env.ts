@@ -124,6 +124,14 @@ export const env = {
     privateKey: str('VAPID_PRIVATE_KEY'),
     subject: str('VAPID_SUBJECT'),
   },
+  // Extra push service hosts ("host" or "host:port") for local tests only; ignored when NODE_ENV=production.
+  pushTestHosts:
+    str('NODE_ENV') === 'production'
+      ? []
+      : str('PUSH_TEST_HOSTS')
+          .split(',')
+          .map((h) => h.trim().toLowerCase())
+          .filter(Boolean),
   notifications: {
     // Wait after the 1st, 2nd, 3rd failed attempt (1 min, 5 min, 15 min). Tests may compress this, e.g. "2000,4000,6000".
     retryDelaysMs: str('NOTIFY_RETRY_DELAYS_MS', '60000,300000,900000')

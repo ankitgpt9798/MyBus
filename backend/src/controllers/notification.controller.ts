@@ -7,6 +7,7 @@ import { PushSubscription } from '../models/PushSubscription';
 import { User } from '../models/User';
 import { countUnread, dispatch } from '../services/notification.service';
 import { NotificationLean, publicNotification } from '../services/notification.view';
+import { isAllowedPushEndpoint } from '../services/push-endpoint';
 import { vapidKeys } from '../services/push.service';
 import { HEARTBEAT_MS, addStream, publish } from '../services/realtime.service';
 import { badRequest, notFound, unauthorized } from '../utils/AppError';
@@ -67,6 +68,9 @@ export function pushPublicKey(_req: Request, res: Response) {
 export async function pushSubscribe(req: Request, res: Response) {
   validate(req.body, { endpoint: { type: 'string', required: true, max: 1000, pattern: /^https:\/\// }, keys: { type: 'object', required: true } });
   validate(req.body.keys, { p256dh: { type: 'string', required: true, max: 200 }, auth: { type: 'string', required: true, max: 100 } });
+  if (!isAllowedPushEndpoint(req.body.endpoint)) {
+    throw badRequest('PUSH_ENDPOINT_NOT_ALLOWED', 'This push service is not supported', [{ field: 'endpoint', rule: 'pushService' }]);
+  }
   // An endpoint belongs to one browser; re-subscribing (e.g. another account on the same browser) moves it.
   await PushSubscription.updateOne(
     { endpoint: req.body.endpoint },

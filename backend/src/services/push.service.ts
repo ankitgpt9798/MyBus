@@ -4,6 +4,7 @@ import webpush from 'web-push';
 import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { PushSubscription } from '../models/PushSubscription';
+import { isAllowedPushEndpoint } from './push-endpoint';
 
 const KEY_FILE = path.resolve(__dirname, '../../.vapid-keys.json');
 let vapid: { publicKey: string; privateKey: string; subject: string } | null = null;
@@ -52,6 +53,11 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
   let delivered = 0;
   const errors: string[] = [];
   for (const sub of subs) {
+    // Checked again at send time: a subscription stored before the check existed is dropped, never sent to.
+    if (!isAllowedPushEndpoint(sub.endpoint)) {
+      await PushSubscription.deleteOne({ _id: sub._id });
+      continue;
+    }
     try {
       await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.keys!.p256dh, auth: sub.keys!.auth } }, JSON.stringify(payload), {
         TTL: 24 * 60 * 60,
