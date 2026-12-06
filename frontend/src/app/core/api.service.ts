@@ -190,8 +190,12 @@ export class ApiService {
   userReviews(id: string, page = 1) {
     return this.get<{ reviews: ProfileReview[]; total: number; page: number; limit: number }>(`/users/${id}/reviews`, { page });
   }
-  userActivity(id: string, before?: string) {
-    return this.get<{ items: ActivityItem[]; next: string | null }>(`/users/${id}/activity`, before ? { before } : {});
+  /** `before` is the previous page's cursor (`next` and `nextId`). */
+  userActivity(id: string, before?: { next: string; nextId: string | null }) {
+    return this.get<{ items: ActivityItem[]; next: string | null; nextId: string | null }>(
+      `/users/${id}/activity`,
+      before ? { before: before.next, ...(before.nextId && { beforeId: before.nextId }) } : {},
+    );
   }
 
   // Reviews

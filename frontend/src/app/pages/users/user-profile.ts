@@ -23,6 +23,12 @@ const ACTIVITY_ICONS: Record<ActivityItem['type'], string> = {
   helpful: 'check',
 };
 
+/** Adds a page to a list, leaving out items already shown (new posts arriving between pages shift the next page). */
+function append<T>(list: T[], more: T[], id: (x: T) => string): T[] {
+  const seen = new Set(list.map(id));
+  return [...list, ...more.filter((x) => !seen.has(id(x)))];
+}
+
 /** Public profile (/users/:id?tab=): header with badges and stats, then tabs for the activity timeline, posts, comments and reviews. */
 @Component({
   selector: 'app-user-profile',
@@ -46,7 +52,8 @@ export class UserProfilePage {
   protected readonly activeTab = computed<Tab>(() => (TABS.includes(this.tab() as Tab) ? (this.tab() as Tab) : 'activity'));
 
   protected readonly activity = signal<ActivityItem[]>([]);
-  protected readonly nextActivity = signal<string | null>(null);
+  /** Cursor of the next activity page (time and id of the last item read), null when there is no more. */
+  protected readonly nextActivity = signal<{ next: string; nextId: string | null } | null>(null);
   protected readonly posts = signal<CommunityPost[]>([]);
   protected readonly comments = signal<ProfileComment[]>([]);
   protected readonly reviews = signal<ProfileReview[]>([]);
@@ -87,19 +94,19 @@ export class UserProfilePage {
     try {
       if (tab === 'activity') {
         const res = await this.api.userActivity(id, reset ? undefined : (this.nextActivity() ?? undefined));
-        this.activity.update((list) => (reset ? res.items : [...list, ...res.items.filter((i) => !list.some((x) => x.key === i.key))]));
-        this.nextActivity.set(res.next);
+        this.activity.update((list) => (reset ? res.items : append(list, res.items, (i) => i.key)));
+        this.nextActivity.set(res.next ? { next: res.next, nextId: res.nextId } : null);
       } else if (tab === 'posts') {
         const res = await this.api.userPosts(id, page);
-        this.posts.update((list) => (reset ? res.posts : [...list, ...res.posts]));
+        this.posts.update((list) => (reset ? res.posts : append(list, res.posts, (p) => p.id)));
         this.total.set(res.total);
       } else if (tab === 'comments') {
         const res = await this.api.userComments(id, page);
-        this.comments.update((list) => (reset ? res.comments : [...list, ...res.comments]));
+        this.comments.update((list) => (reset ? res.comments : append(list, res.comments, (c) => c.id)));
         this.total.set(res.total);
       } else {
         const res = await this.api.userReviews(id, page);
-        this.reviews.update((list) => (reset ? res.reviews : [...list, ...res.reviews]));
+        this.reviews.update((list) => (reset ? res.reviews : append(list, res.reviews, (r) => r.id)));
         this.total.set(res.total);
       }
       this.page.set(page);
