@@ -91,8 +91,11 @@ export class AuthService {
     if (user) this.user.set({ ...user, notificationPreferences: { ...user.notificationPreferences, ...patch } });
   }
 
+  /** Changing the password ends every other session; the API returns a fresh token that keeps this tab signed in. */
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await firstValueFrom(this.http.post(apiUrl('/api/users/me/password'), { currentPassword, newPassword }));
+    const { token } = await firstValueFrom(this.http.post<{ token: string }>(apiUrl('/api/users/me/password'), { currentPassword, newPassword }));
+    this.token.set(token);
+    writeStorage(STORAGE_KEYS.token, token);
   }
 
   clearSession(): void {

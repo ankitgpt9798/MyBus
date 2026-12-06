@@ -26,6 +26,15 @@ export function addStream(userId: string, res: Response): void {
   });
 }
 
+/** Ends every open stream of the user (e.g. after a password change); returns how many were closed. */
+export function closeStreams(userId: string): number {
+  const set = streams.get(userId);
+  if (!set) return 0;
+  const open = [...set];
+  for (const res of open) res.end();
+  return open.length;
+}
+
 /** Sends a named event with JSON data to every open stream of the user. */
 export function publish(userId: string, event: string, data: unknown): void {
   const set = streams.get(userId);

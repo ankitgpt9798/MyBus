@@ -7,10 +7,13 @@ export interface JwtPayload {
   role: string;
   jti: string;
   exp: number;
+  /** The user's token version when signed; tokens without it (issued before versions existed) count as 0. */
+  tv?: number;
 }
 
-export function signAccessToken(userId: string, role: string): string {
-  return jwt.sign({ role }, env.jwtSecret, {
+/** A session token for the user, tied to their current token version (a password change ends older sessions). */
+export function signAccessToken(userId: string, role: string, tokenVersion = 0): string {
+  return jwt.sign({ role, tv: tokenVersion }, env.jwtSecret, {
     subject: userId,
     jwtid: crypto.randomUUID(),
     expiresIn: env.jwtExpiresIn as SignOptions['expiresIn'],

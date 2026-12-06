@@ -4,7 +4,8 @@ import { SUPPORTED_LANGUAGES } from '../i18n';
 import { THEMES, User, toPublicUser } from '../models/User';
 import { badRequest } from '../utils/AppError';
 import { validate } from '../utils/validate';
-import { PASSWORD_RULE } from './auth.controller';
+import { closeStreams } from '../services/realtime.service';
+import { PASSWORD_RULE, sessionToken } from './auth.controller';
 
 export async function getMe(req: Request, res: Response) {
   res.json({ user: toPublicUser(req.user!) });
@@ -44,7 +45,14 @@ export async function changePassword(req: Request, res: Response) {
   if (!user || !(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) {
     throw badRequest('AUTH_WRONG_PASSWORD', 'Current password is incorrect');
   }
-  user.passwordHash = await bcrypt.hash(req.body.newPassword, 10);
-  await user.save();
-  res.status(204).end();
+  // The new hash and a new token version in one write: every session signed before this one stops working.
+  const updated = await User.findByIdAndUpdate(
+    user._id,
+    { $set: { passwordHash: await bcrypt.hash(req.body.newPassword, 10) }, $inc: { tokenVersion: 1 } },
+    { returnDocument: 'after' },
+  );
+  if (!updated) throw badRequest('AUTH_WRONG_PASSWORD', 'Current password is incorrect');
+  closeStreams(String(updated._id)); // live streams opened by the old sessions
+  // A fresh token keeps this tab signed in.
+  res.json({ token: sessionToken(updated) });
 }

@@ -626,7 +626,7 @@
     "CURRENT_PASSWORD": "Current password",
     "NEW_PASSWORD": "New password",
     "UPDATE_PASSWORD": "Update password",
-    "PASSWORD_CHANGED": "Your password has been changed.",
+    "PASSWORD_CHANGED": "Your password has been changed. You've been signed out on your other devices.",
     "PREFERENCES": "Preferences",
     "PREFS_HINT": "Your choices apply instantly and are saved to your account, so they follow you on every device.",
     "LANGUAGE": "Language",

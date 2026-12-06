@@ -12,6 +12,8 @@ const userSchema = new Schema(
     phone: { type: String, trim: true, default: '' },
     role: { type: String, enum: ROLES, default: 'user' },
     emailVerified: { type: Boolean, default: false },
+    // Increased when the password changes: tokens signed with an older version stop working (other sessions end).
+    tokenVersion: { type: Number, default: 0 },
     verificationTokenHash: { type: String, select: false },
     verificationExpires: { type: Date, select: false },
     language: { type: String, enum: SUPPORTED_LANGUAGES, default: 'en' },

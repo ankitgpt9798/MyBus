@@ -20,6 +20,8 @@ async function authenticate(req: Request): Promise<void> {
   }
   const user = await User.findById(payload.sub);
   if (!user) throw unauthorized('AUTH_TOKEN_INVALID', 'Account no longer exists');
+  // A password change ends every session signed before it (a token without a version counts as version 0).
+  if ((payload.tv ?? 0) !== (user.tokenVersion ?? 0)) throw unauthorized('AUTH_TOKEN_INVALID', 'Session ended after a password change');
   req.user = user;
   req.auth = { jti: payload.jti, exp: payload.exp };
 }

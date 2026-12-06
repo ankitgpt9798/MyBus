@@ -13,7 +13,8 @@ import { validate } from '../utils/validate';
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 export const PASSWORD_RULE = { type: 'string', required: true, min: 8, max: 72, pattern: /^(?=.*[A-Za-z])(?=.*\d)/ } as const;
 
-const authResponse = (user: UserDoc) => ({ token: signAccessToken(String(user._id), user.role), user: toPublicUser(user) });
+export const sessionToken = (user: UserDoc) => signAccessToken(String(user._id), user.role, user.tokenVersion ?? 0);
+const authResponse = (user: UserDoc) => ({ token: sessionToken(user), user: toPublicUser(user) });
 
 async function sendVerificationEmail(user: UserDoc): Promise<void> {
   const { token, hash } = createOpaqueToken();
