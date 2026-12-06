@@ -10,9 +10,13 @@ export const isRepetitive = (text: string) => /^(.)\1*$/su.test(text.replace(/\s
 export const REVIEW_EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Distinct reports after which a review is hidden automatically until an admin looks at it. */
 export const REVIEW_HIDE_THRESHOLD = 3;
-/** Trusted reviewer: at least this many helpful votes in total, across at least this many visible reviews. */
+/**
+ * Trusted reviewer: at least TRUSTED_MIN_HELPFUL helpful votes in total, across at least TRUSTED_MIN_REVIEWS visible
+ * reviews, of which at least TRUSTED_MIN_VOTED_REVIEWS got a helpful vote each (one popular review is not enough).
+ */
 export const TRUSTED_MIN_HELPFUL = 10;
 export const TRUSTED_MIN_REVIEWS = 3;
+export const TRUSTED_MIN_VOTED_REVIEWS = 3;
 
 export const REPORT_REASONS = ['spam', 'offensive', 'irrelevant', 'fake', 'other'] as const;
 export const REMOVE_REASONS = ['spam', 'offensive', 'irrelevant', 'fake', 'personal_info', 'other'] as const;

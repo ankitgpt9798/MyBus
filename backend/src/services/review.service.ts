@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { Review, ReviewAttrs } from '../models/Review';
 import { Route } from '../models/Route';
 import { User } from '../models/User';
-import { TRUSTED_MIN_HELPFUL, TRUSTED_MIN_REVIEWS } from './review.rules';
+import { TRUSTED_MIN_HELPFUL, TRUSTED_MIN_REVIEWS, TRUSTED_MIN_VOTED_REVIEWS } from './review.rules';
 
 export type Distribution = Record<'1' | '2' | '3' | '4' | '5', number>;
 export interface RatingSummary {
@@ -46,18 +46,26 @@ export interface ReviewerStats {
   trusted: boolean;
 }
 
-/** Visible-review totals per user; trusted = TRUSTED_MIN_HELPFUL votes across TRUSTED_MIN_REVIEWS reviews. */
+/** Visible-review totals per user; trusted: see TRUSTED_MIN_HELPFUL (votes in total, reviews, reviews with a vote). */
 export async function reviewerStats(userIds: Id[]): Promise<Map<string, ReviewerStats>> {
   const ids = [...new Set(userIds.map(String))].map((id) => new Types.ObjectId(id));
-  const rows: { _id: Types.ObjectId; reviews: number; helpful: number }[] = ids.length
+  const rows: { _id: Types.ObjectId; reviews: number; helpful: number; voted: number }[] = ids.length
     ? await Review.aggregate([
         { $match: { user: { $in: ids }, status: 'visible' } },
-        { $group: { _id: '$user', reviews: { $sum: 1 }, helpful: { $sum: '$helpfulCount' } } },
+        {
+          $group: {
+            _id: '$user',
+            reviews: { $sum: 1 },
+            helpful: { $sum: '$helpfulCount' },
+            voted: { $sum: { $cond: [{ $gte: ['$helpfulCount', 1] }, 1, 0] } },
+          },
+        },
       ])
     : [];
   const map = new Map<string, ReviewerStats>();
   for (const r of rows) {
-    map.set(String(r._id), { reviews: r.reviews, helpful: r.helpful, trusted: r.helpful >= TRUSTED_MIN_HELPFUL && r.reviews >= TRUSTED_MIN_REVIEWS });
+    const trusted = r.helpful >= TRUSTED_MIN_HELPFUL && r.reviews >= TRUSTED_MIN_REVIEWS && r.voted >= TRUSTED_MIN_VOTED_REVIEWS;
+    map.set(String(r._id), { reviews: r.reviews, helpful: r.helpful, trusted });
   }
   return map;
 }
