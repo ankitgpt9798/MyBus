@@ -73,11 +73,13 @@ const TABS: Tab[] = ['upcoming', 'completed', 'cancelled'];
                   <span class="small your-review">{{ 'REVIEWS.YOUR_REVIEW' | translate }}</span>
                   <app-stars [value]="r.rating" [size]="15" />
                   @if (r.status !== 'visible') {
-                    <span class="badge badge-warning">{{ 'REVIEWS.STATUS.' + r.status | translate }}</span>
+                    <!-- same colours as in admin: hidden = warning, removed = danger -->
+                    <span class="badge review-status" [class.badge-warning]="r.status === 'hidden'" [class.badge-danger]="r.status === 'removed'">{{ 'REVIEWS.STATUS.' + r.status | translate }}</span>
                   }
                   @if (r.editable) {
                     <a class="btn btn-sm btn-outline edit-review" [routerLink]="['/reviews', r.id, 'edit']">{{ 'REVIEWS.EDIT_LEFT' | plural: hoursLeft(r) : { h: (hoursLeft(r) | num) } }}</a>
-                  } @else {
+                  } @else if (r.status === 'visible') {
+                    <!-- "Locked" = the 24 h edit window is over; a hidden or removed review shows its status instead -->
                     <span class="badge locked">{{ 'REVIEWS.LOCKED' | translate }}</span>
                   }
                   <a class="btn btn-sm btn-ghost" [routerLink]="['/routes', r.routeId]" fragment="reviews">{{ 'REVIEWS.SEE_ROUTE' | translate }}</a>
