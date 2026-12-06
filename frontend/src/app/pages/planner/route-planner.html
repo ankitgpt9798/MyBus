@@ -97,6 +97,9 @@
             {{ 'PLANNER.PROVIDER_LIVE' | translate }}
           }
         </p>
+        @if (noAlternatives()) {
+          <p class="small muted no-alternatives">{{ 'PLANNER.NO_ALTERNATIVES_STOPS' | translate }}</p>
+        }
 
         @if (r.liveTraffic && !r.departAt) {
           <div class="live-row small" [attr.data-updates]="updates()" [class.stale]="stale()">

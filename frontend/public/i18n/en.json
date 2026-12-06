@@ -1344,6 +1344,7 @@
     "PROVIDER_LIVE": "Bus travel times with live traffic.",
     "PROVIDER_TYPICAL": "Bus travel times with the typical traffic for {{time}}.",
     "PROVIDER_FALLBACK": "Estimated car travel times without traffic: a bus usually takes longer.",
+    "NO_ALTERNATIVES_STOPS": "Alternative routes aren't available for plans with stops while live traffic is unavailable.",
     "FASTEST": "Fastest route",
     "ALTERNATIVE": "Alternative {{n}}",
     "KM": "{{km}} km",

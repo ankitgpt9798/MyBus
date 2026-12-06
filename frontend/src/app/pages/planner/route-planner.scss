@@ -26,7 +26,7 @@
 .routes-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .live-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; .link { margin-left: auto; font-weight: 600; } }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-muted); &.on { background: var(--color-success); } }
-.live-unavailable { margin: 0; }
+.live-unavailable, .no-alternatives { margin: 0; }
 .stale-note { display: flex; align-items: flex-start; gap: 0.5rem; margin: 0; app-icon { flex: none; margin-top: 0.1rem; } }
 .traffic-pick { display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; app-icon { flex: none; margin-top: 0.1rem; color: var(--color-info); } }
 .suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; margin: 0; background: var(--color-info-soft); color: var(--color-text); border-color: transparent;

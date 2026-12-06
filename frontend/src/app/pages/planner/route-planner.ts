@@ -131,6 +131,11 @@ export class RoutePlannerPage {
   private readonly refreshMs = computed(() => this.status()?.refreshMs ?? DEFAULT_REFRESH_MS);
   /** A plan for a later departure: times use the typical traffic for then, and there are no live updates. */
   protected readonly later = computed(() => !!this.result()?.departAt);
+  /** Fallback routing with stops gives a single route (the fallback router offers alternatives only from A to B). */
+  protected readonly noAlternatives = computed(() => {
+    const r = this.result();
+    return !!r && !r.liveTraffic && r.routes.length === 1 && r.routes[0].legs.length > 1;
+  });
   /** Id of the quickest suggested route (labelled "Fastest"); the others are numbered alternatives. */
   protected readonly fastestId = computed(() => {
     const routes = this.result()?.routes ?? [];
