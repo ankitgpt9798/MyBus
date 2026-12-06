@@ -187,7 +187,8 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string 
   `,
   styleUrl: './admin.scss',
   styles: `
-    .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; }
+    /* The shared admin filter bar expects form fields with their own bottom margin; these have none. */
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem; padding-bottom: 1.25rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .route-filter { margin: 0; min-width: 220px; }
     .found { margin: 0.75rem 0; }

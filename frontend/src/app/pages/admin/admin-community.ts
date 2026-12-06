@@ -213,7 +213,8 @@ const ACTION_KEYS: Record<Action, { title: string; button: string; done: string;
   `,
   styleUrl: './admin.scss',
   styles: `
-    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+    /* The shared admin filter bar expects form fields with their own bottom margin; the chips have none. */
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding-bottom: 1.25rem; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
     .found { margin: 0.75rem 0; }
     .cards { display: grid; gap: 0.75rem; &.dim { opacity: 0.6; } }
