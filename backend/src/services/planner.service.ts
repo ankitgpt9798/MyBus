@@ -1,6 +1,6 @@
 import { env } from '../config/env';
 import { CITY_COORDS } from '../data/places';
-import { cityName } from '../i18n';
+import { SUPPORTED_LANGUAGES, cityName } from '../i18n';
 import { Route } from '../models/Route';
 import { AppError } from '../utils/AppError';
 import { MAX_ROUTE_POINTS, Point, bbox, distanceM, inIndia, simplify } from './planner.geo';
@@ -114,8 +114,11 @@ export interface Place {
 
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const searchCache = new Map<string, { at: number; results: Place[] }>();
-/** TomTom label languages for the app languages it covers; the others get English names. */
-const TOMTOM_LANGUAGES: Record<string, string> = { en: 'en-GB', hi: 'hi-IN' };
+/**
+ * TomTom labels are asked for in English: it refuses hi-IN and offers none of the other app languages. Cities typed in an
+ * Indian script are found by the app's own search instead, which knows their translated names.
+ */
+const TOMTOM_LANGUAGE = 'en-GB';
 
 interface TomtomResult {
   id: string;
@@ -139,25 +142,9 @@ function fromTomtom(r: TomtomResult): Place | null {
   return { id: `tt:${r.id}`, label: label ?? a.freeformAddress ?? '', address: a.freeformAddress ?? '', lat: r.position.lat, lon: r.position.lon, type };
 }
 
-async function tomtomSearch(q: string, near: Point | null, lang: string): Promise<Place[]> {
-  const params = (language: string) => ({
-    typeahead: true,
-    limit: 8,
-    countrySet: 'IN',
-    view: 'IN',
-    language,
-    ...(near && { lat: near.lat, lon: near.lon }),
-  });
-  const language = TOMTOM_LANGUAGES[lang] ?? 'en-GB';
-  const path = `/search/2/search/${encodeURIComponent(q)}.json`;
-  let data: { results?: TomtomResult[] };
-  try {
-    data = await tomtomGet(path, params(language), 'json');
-  } catch (err) {
-    // A language TomTom does not know: ask again in English.
-    if (err instanceof ProviderError && err.reason === 'bad_request' && language !== 'en-GB') data = await tomtomGet(path, params('en-GB'), 'json');
-    else throw err;
-  }
+async function tomtomSearch(q: string, near: Point | null): Promise<Place[]> {
+  const params = { typeahead: true, limit: 8, countrySet: 'IN', view: 'IN', language: TOMTOM_LANGUAGE, ...(near && { lat: near.lat, lon: near.lon }) };
+  const data = (await tomtomGet(`/search/2/search/${encodeURIComponent(q)}.json`, params, 'json')) as { results?: TomtomResult[] };
   return (data.results ?? []).map(fromTomtom).filter((p): p is Place => !!p);
 }
 
@@ -185,12 +172,15 @@ async function mybusPlaces(): Promise<LocalPlace[]> {
 
 const fold = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** A city's name in every app language, so "কলকাতা" or "मुंबई" finds it whatever language the page is in. */
+const allNames = (city: string) => [...new Set(SUPPORTED_LANGUAGES.map((l) => cityName(l, city)))];
+
 async function localSearch(q: string, near: Point | null, lang: string): Promise<Place[]> {
   const query = fold(q.trim());
   const scored: { place: Place; score: number; dist: number }[] = [];
   for (const p of await mybusPlaces()) {
     const label = p.type === 'city' ? cityName(lang, p.name) : p.name;
-    const names = [p.name, label, ...(p.type === 'stop' && p.city ? [`${p.name} ${p.city}`, cityName(lang, p.city)] : [])].map(fold);
+    const names = [p.name, ...(p.type === 'city' ? allNames(p.name) : [`${p.name} ${p.city}`, ...(p.city ? allNames(p.city) : [])])].map(fold);
     const score = names.some((n) => n.startsWith(query)) ? 0 : names.some((n) => n.split(/[\s,]+/).some((w) => w.startsWith(query))) ? 1 : names.some((n) => n.includes(query)) ? 2 : -1;
     if (score < 0) continue;
     const address = p.type === 'stop' && p.city ? `${p.name}, ${cityName(lang, p.city)}` : label;
@@ -202,21 +192,26 @@ async function localSearch(q: string, near: Point | null, lang: string): Promise
     .map((s) => s.place);
 }
 
-/** Typeahead search: TomTom when available (cached 10 min), otherwise the app's own places. */
+/**
+ * Typeahead search: TomTom when available (cached 10 min). The app's own places are used when TomTom is not available
+ * or finds nothing (e.g. a city typed in Bengali or Devanagari script); they are labelled in the user's language.
+ */
 export async function searchPlaces(q: string, near: Point | null, lang: string): Promise<{ results: Place[]; provider: 'tomtom' | 'mybus' }> {
   if (tomtomUsable()) {
-    const key = `${lang}|${q.trim().toLowerCase()}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`;
+    const key = `${q.trim().toLowerCase()}|${near ? `${near.lat.toFixed(2)},${near.lon.toFixed(2)}` : ''}`;
     const hit = searchCache.get(key);
-    if (hit && Date.now() - hit.at < SEARCH_TTL_MS) return { results: hit.results, provider: 'tomtom' };
-    try {
-      const results = await tomtomSearch(q.trim(), near, lang);
-      if (searchCache.size > 500) searchCache.delete(searchCache.keys().next().value!);
-      searchCache.set(key, { at: Date.now(), results });
-      return { results, provider: 'tomtom' };
-    } catch (err) {
-      if (!(err instanceof ProviderError)) throw err;
-      warn('search', err.reason);
+    let results = hit && Date.now() - hit.at < SEARCH_TTL_MS ? hit.results : null;
+    if (!results) {
+      try {
+        results = await tomtomSearch(q.trim(), near);
+        if (searchCache.size > 500) searchCache.delete(searchCache.keys().next().value!);
+        searchCache.set(key, { at: Date.now(), results });
+      } catch (err) {
+        if (!(err instanceof ProviderError)) throw err;
+        warn('search', err.reason);
+      }
     }
+    if (results?.length) return { results, provider: 'tomtom' };
   }
   return { results: await localSearch(q, near, lang), provider: 'mybus' };
 }
