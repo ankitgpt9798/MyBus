@@ -99,14 +99,20 @@
         </p>
 
         @if (r.liveTraffic && !r.departAt) {
-          <div class="live-row small" [attr.data-updates]="updates()">
-            <span class="live-dot" [class.on]="updates() === 'live'" aria-hidden="true"></span>
+          <div class="live-row small" [attr.data-updates]="updates()" [class.stale]="stale()">
+            <span class="live-dot" [class.on]="updates() === 'live' && !stale()" aria-hidden="true"></span>
             <span class="last-updated">{{ 'PLANNER.LAST_UPDATED' | translate: { time: (lastUpdated() | appDate: 'time') } }}</span>
-            <span class="muted update-state">· {{ 'PLANNER.UPDATES.' + updates() | translate }}</span>
+            <span class="muted update-state">· {{ (stale() ? 'PLANNER.UPDATES.stale' : 'PLANNER.UPDATES.' + updates()) | translate }}</span>
             <button type="button" class="link refresh-now" [disabled]="refreshing()" (click)="refresh(true)">
               {{ (refreshing() ? 'PLANNER.REFRESHING' : 'PLANNER.REFRESH_NOW') | translate }}
             </button>
           </div>
+          @if (stale()) {
+            <div class="alert alert-warning stale-note" role="status">
+              <app-icon name="alert" [size]="16" />
+              <span>{{ 'PLANNER.STALE' | translate: { time: (lastUpdated() | appDate: 'time') } }}</span>
+            </div>
+          }
         } @else if (r.liveTraffic) {
           <p class="small muted live-unavailable later-note">{{ 'PLANNER.NO_UPDATES_LATER' | translate }}</p>
         } @else {

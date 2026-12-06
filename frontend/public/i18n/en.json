@@ -1422,12 +1422,14 @@
       "paused": "updates paused while the page is hidden",
       "offline": "updates paused while you're offline",
       "stopped": "updates paused after inactivity",
-      "off": "live updates off"
+      "off": "live updates off",
+      "stale": "live traffic unavailable, trying again"
     },
     "REFRESH_NOW": "Refresh now",
     "REFRESHING": "Refreshing…",
     "LIVE_UPDATES_UNAVAILABLE": "Live updates unavailable",
     "NO_UPDATES_LATER": "Live updates are only for leaving now.",
+    "STALE": "Live traffic is unavailable right now. These times are from {{time}} and may be out of date; trying again automatically.",
     "UPDATE_SLOWER": {
       "one": "Traffic update: your route is now {{count}} min slower",
       "other": "Traffic update: your route is now {{count}} min slower"

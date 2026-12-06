@@ -112,6 +112,8 @@ export class RoutePlannerPage {
   protected readonly updates = signal<'off' | 'live' | 'paused' | 'offline' | 'stopped'>('off');
   /** The last traffic change of the selected route worth mentioning (seconds, + slower / − faster). */
   protected readonly change = signal<number | null>(null);
+  /** Live traffic dropped out at the last refresh: the routes keep their last traffic figures until it is back. */
+  protected readonly stale = signal(false);
   private readonly dismissed = signal<{ routeId: string; savingS: number } | null>(null);
 
   // Saving
@@ -267,6 +269,7 @@ export class RoutePlannerPage {
     this.selectedId.set(null);
     this.change.set(null);
     this.dismissed.set(null);
+    this.stale.set(false);
     this.stopUpdates();
   }
 
@@ -350,6 +353,7 @@ export class RoutePlannerPage {
       this.selectedId.set(this.fastestId());
       this.change.set(null);
       this.dismissed.set(null);
+      this.stale.set(false);
       this.fitKey.update((k) => k + 1);
       this.lastUpdated.set(res.fetchedAt);
       // Live updates are for leaving now; a later departure already uses the typical traffic for that time.
@@ -431,12 +435,15 @@ export class RoutePlannerPage {
     try {
       const next = await this.api.planRoutes(body);
       if (this.destroyed || this.lastBody !== body || !this.result()) return; // left or plan changed meanwhile
+      // Live traffic dropped out (the answer is the fallback without traffic): comparing it with the last traffic times
+      // would report a false change. Keep the last figures, marked as out of date, and try again at the next interval.
+      this.stale.set(!next.liveTraffic);
+      if (!next.liveTraffic) return;
       const prev = res.routes.find((r) => r.id === this.selectedId());
       const same = prev ? matchRoute(prev, next.routes) : null;
       this.result.set(next);
       this.selectedId.set(same?.id ?? next.routes[0]?.id ?? null);
       this.lastUpdated.set(next.fetchedAt);
-      if (!next.liveTraffic) this.updates.set('off');
       if (prev && same) {
         const delta = same.summary.travelTimeS - prev.summary.travelTimeS;
         if (Math.abs(delta) >= CHANGE_THRESHOLD_S) {
