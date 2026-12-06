@@ -6,6 +6,8 @@ export const STORAGE_KEYS = {
   theme: 'mybus.theme',
   // A language / theme choice not saved to the account yet (sent again on the next visit).
   pendingPrefs: 'mybus.pendingPrefs',
+  // A language / theme picked before signing in during this visit (sessionStorage: this tab only).
+  visitPrefs: 'mybus.visitPrefs',
 } as const;
 
 export function readStorage(key: string): string | null {

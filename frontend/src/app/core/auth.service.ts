@@ -3,7 +3,7 @@ import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { LanguageService } from './language.service';
-import { readPendingPrefs } from './pending-prefs';
+import { readPendingPrefs, takeVisitPrefs, writePendingPrefs } from './pending-prefs';
 import { PreferencesService } from './preferences.service';
 import { NotificationService } from './notification.service';
 import { PushService } from './push.service';
@@ -39,7 +39,7 @@ export class AuthService {
 
   async login(email: string, password: string): Promise<User> {
     const res = await firstValueFrom(this.http.post<AuthResponse>(apiUrl('/api/auth/login'), { email, password }));
-    await this.setSession(res.token, res.user);
+    await this.setSession(res.token, res.user, true);
     return res.user;
   }
 
@@ -48,7 +48,7 @@ export class AuthService {
     const res = await firstValueFrom(
       this.http.post<AuthResponse>(apiUrl('/api/auth/register'), { ...data, language: this.language.current(), theme: this.theme.current() }),
     );
-    await this.setSession(res.token, res.user);
+    await this.setSession(res.token, res.user, true);
     return res.user;
   }
 
@@ -109,12 +109,22 @@ export class AuthService {
 
   /**
    * The profile's saved preferences win on login and on revisit, so they follow the user across devices. A choice this
-   * browser couldn't save to the account yet wins over it instead, and is sent again now.
+   * browser couldn't save to the account yet wins over it instead, and is sent again now. So does a language or theme
+   * picked before signing in during this visit (`signedIn`: a login or registration in this tab); values merely left in
+   * the browser, possibly by another account, never override the profile.
    */
-  private async setSession(token: string, user: User): Promise<void> {
+  private async setSession(token: string, user: User, signedIn = false): Promise<void> {
     this.token.set(token);
     writeStorage(STORAGE_KEYS.token, token);
     this.user.set(user);
+    if (signedIn) {
+      const visit = takeVisitPrefs();
+      const changed = {
+        ...(visit.language && visit.language !== user.language && { language: visit.language }),
+        ...(visit.theme && visit.theme !== user.theme && { theme: visit.theme }),
+      };
+      if (changed.language || changed.theme) writePendingPrefs(user.id, { ...readPendingPrefs(user.id), ...changed });
+    }
     const pending = readPendingPrefs(user.id);
     this.theme.apply(pending.theme ?? user.theme);
     await this.language.use(pending.language ?? user.language);

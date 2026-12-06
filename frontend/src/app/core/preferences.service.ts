@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { AuthService } from './auth.service';
 import { LanguageService } from './language.service';
 import { Lang, Theme } from './models';
-import { PendingPrefs, readPendingPrefs, writePendingPrefs } from './pending-prefs';
+import { PendingPrefs, noteVisitPrefs, readPendingPrefs, writePendingPrefs } from './pending-prefs';
 import { ThemeService } from './theme.service';
 import { ToastService } from './toast.service';
 
@@ -51,7 +51,10 @@ export class PreferencesService {
 
   private async save(patch: PendingPrefs): Promise<SaveResult> {
     const user = this.auth.user();
-    if (!user) return 'local';
+    if (!user) {
+      noteVisitPrefs(patch); // carried over to the account at the next sign-in in this tab
+      return 'local';
+    }
     if (this.pending?.user !== user.id) this.pending = { user: user.id, prefs: readPendingPrefs(user.id) };
     Object.assign(this.pending.prefs, patch);
     writePendingPrefs(user.id, this.pending.prefs);
