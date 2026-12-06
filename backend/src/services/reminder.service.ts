@@ -17,12 +17,15 @@ const LEAD_MS: Record<ReminderKind, number> = {
 /**
  * Reminder schedule for a booking confirmed at `confirmedAt`: a reminder is due `lead` before departure and is
  * only kept if that moment was still ahead when the booking was made (a booking 10 h before departure gets the
- * 2 h reminder only).
+ * 2 h reminder only). A booking made less than 2 h before departure gets its "departing soon" (2 h) reminder right
+ * away instead: it is the same single reminder, so it is never sent twice.
  */
 export function initialReminders(departure: Date, confirmedAt: Date): Reminder[] {
   return REMINDER_KINDS.map((kind) => {
     const dueAt = new Date(departure.getTime() - LEAD_MS[kind]);
-    return { kind, dueAt, status: dueAt > confirmedAt ? 'pending' : 'skipped' };
+    if (dueAt > confirmedAt) return { kind, dueAt, status: 'pending' };
+    const late = kind === '2h' && departure > confirmedAt;
+    return late ? { kind, dueAt: confirmedAt, status: 'pending' } : { kind, dueAt, status: 'skipped' };
   });
 }
 
@@ -39,12 +42,17 @@ export function retimedReminders(existing: Reminder[] | undefined, departure: Da
   });
 }
 
-/** Sets up reminders for a newly confirmed booking (no-op if it already has them). */
+/**
+ * Sets up reminders for a newly confirmed booking (no-op if it already has them). A reminder already due (a booking
+ * made less than 2 h before departure) is sent now rather than at the next scheduler tick; its dedupe key keeps it to
+ * one, and if the server stops first, the next tick after the restart sends it.
+ */
 export async function scheduleReminders(bookingId: Types.ObjectId | string): Promise<void> {
   const b = await Booking.findById(bookingId).select('status journey.departureTime payment.paidAt reminders').lean<BookingLean>();
   if (!b || b.status !== 'confirmed' || b.reminders?.length) return;
   const reminders = initialReminders(new Date(b.journey.departureTime), b.payment?.paidAt ?? new Date());
-  await Booking.updateOne({ _id: b._id, reminders: { $exists: false } }, { $set: { reminders } });
+  const saved = await Booking.updateOne({ _id: b._id, reminders: { $exists: false } }, { $set: { reminders } });
+  if (saved.modifiedCount && reminders.some((r) => r.status === 'pending' && r.dueAt <= new Date())) await processReminders();
 }
 
 /** Re-times the reminders of every confirmed booking on a rescheduled trip. */
