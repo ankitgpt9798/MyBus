@@ -46,6 +46,7 @@
   &:disabled { opacity: 0.6; }
 }
 .c-report:hover { color: var(--color-danger); }
+.c-own-likes { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 28px; font-weight: 600; }
 .replies { margin: 0.6rem 0 0 calc(36px + 0.7rem); padding-left: 1rem; border-left: 2px solid var(--color-border); }
 .reply { padding: 0.6rem 0; border-top: 0; }
 .reply-composer { margin: 0.5rem 0 0; }

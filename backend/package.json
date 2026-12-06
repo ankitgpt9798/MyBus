@@ -13,6 +13,7 @@
     "seed": "tsx src/seed/seed.ts",
     "migrate:photos": "tsx src/scripts/migrate-photos.ts",
     "photos:sync-visibility": "tsx src/scripts/sync-photo-visibility.ts",
+    "community:remove-self-likes": "tsx src/scripts/remove-self-likes.ts",
     "trips:extend": "tsx src/scripts/extend-trips.ts",
     "typecheck": "tsc --noEmit"
   },

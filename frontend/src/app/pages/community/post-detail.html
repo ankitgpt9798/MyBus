@@ -66,11 +66,14 @@
           }
           <div class="post-body">{{ p.body }}</div>
           <div class="post-actions">
-            @if (visible()) {
+            @if (visible() && !p.mine) {
               <button type="button" class="btn btn-sm btn-outline like-btn" [class.active]="p.likedByMe" [attr.aria-pressed]="p.likedByMe" [disabled]="busy() === 'post'" (click)="likePost()">
                 <app-icon name="heart" [size]="16" /> {{ (p.likedByMe ? 'COMMUNITY.LIKED' : 'COMMUNITY.LIKE') | translate }}
                 <span class="like-count cm-count">{{ p.likeCount | num }}</span>
               </button>
+            } @else if (p.mine) {
+              <!-- your own post: no Like button, just the count -->
+              <span class="small muted cm-stat own-likes"><app-icon name="heart" [size]="15" /> {{ 'COMMUNITY.LIKES' | plural: p.likeCount : { count: (p.likeCount | num) } }}</span>
             }
             <a class="btn btn-sm btn-ghost comments-link" [routerLink]="[]" fragment="comments" queryParamsHandling="preserve"><app-icon name="comment" [size]="16" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: p.commentCount : { count: (p.commentCount | num) } }}</a>
             <span class="small muted cm-stat share-count"><app-icon name="share" [size]="15" /> {{ 'COMMUNITY.SHARES' | plural: p.shareCount : { count: (p.shareCount | num) } }}</span>
@@ -230,10 +233,12 @@
       </div>
       <p class="c-body">{{ c.body }}</p>
       <div class="c-actions small">
-        @if (visible()) {
+        @if (visible() && !c.mine) {
           <button type="button" class="c-btn c-like" [class.active]="c.likedByMe" [attr.aria-pressed]="c.likedByMe" [disabled]="busy() === c.id" (click)="likeComment(c)">
             <app-icon name="heart" [size]="14" /> {{ (c.likedByMe ? 'COMMUNITY.LIKED' : 'COMMUNITY.LIKE') | translate }} · {{ c.likeCount | num }}
           </button>
+        } @else if (c.mine) {
+          <span class="c-own-likes muted"><app-icon name="heart" [size]="14" /> {{ 'COMMUNITY.LIKES' | plural: c.likeCount : { count: (c.likeCount | num) } }}</span>
         }
         @if (!reply && visible()) {
           <button type="button" class="c-btn c-reply" (click)="startReply(c)"><app-icon name="reply" [size]="14" /> {{ 'COMMUNITY.REPLY' | translate }}</button>

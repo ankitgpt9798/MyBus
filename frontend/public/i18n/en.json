@@ -726,6 +726,7 @@
     "COMMUNITY_PHOTO_TYPE": "Photos must be JPEG, PNG or WebP images.",
     "COMMUNITY_PHOTO_METADATA": "We couldn't safely remove the location and camera details from one of the photos, so it wasn't uploaded. Please choose another photo or save it again and retry.",
     "PUSH_ENDPOINT_NOT_ALLOWED": "This browser's push service isn't supported, so notifications can't be turned on here.",
+    "COMMUNITY_LIKE_OWN": "You can't like your own posts or comments.",
     "COMMUNITY_PHOTO_TOO_LARGE": "Each photo can be at most 5 MB.",
     "CONTENT_GUIDELINES": "Please remove links, email addresses, phone numbers and abusive words.",
     "COMMUNITY_REPORT_OWN": "You cannot report your own post or comment.",

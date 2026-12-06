@@ -412,6 +412,8 @@ async function toggleLike(model: typeof Post | typeof Comment, id: Id, userId: I
 /** POST /community/posts/:id/like */
 export async function likePost(req: Request, res: Response) {
   const post = await loadVisiblePost(req.params.id);
+  // Likes count towards Popular, Trending and Top contributors, so your own don't.
+  if (String(post.author) === String(req.user!._id)) throw forbidden('COMMUNITY_LIKE_OWN', 'You cannot like your own post');
   const result = await toggleLike(Post, post._id, req.user!._id);
   await recordReaction(req.user!._id, 'post_like', post._id, result.liked);
   res.json(result);
@@ -466,6 +468,7 @@ export async function deleteComment(req: Request, res: Response) {
 /** POST /community/comments/:id/like */
 export async function likeComment(req: Request, res: Response) {
   const comment = await loadVisibleComment(req.params.id);
+  if (String(comment.author) === String(req.user!._id)) throw forbidden('COMMUNITY_LIKE_OWN', 'You cannot like your own comment');
   const result = await toggleLike(Comment, comment._id, req.user!._id);
   await recordReaction(req.user!._id, 'comment_like', comment._id, result.liked, comment.post);
   res.json(result);
