@@ -965,7 +965,8 @@
       "other": "{{n}} stars"
     },
     "EMPTY_TITLE": "No reviews yet",
-    "EMPTY_TEXT": "Reviews come only from travellers who completed a journey on this route. Travelled with us? Rate your trip from My bookings.",
+    "EMPTY_TEXT": "Reviews come only from travellers who completed a journey on this route. Travelled with us?",
+    "EMPTY_RATE_LINK": "Rate your trip from My bookings.",
     "TRUSTED_TITLE": "Trusted reviewers",
     "TRUSTED_HINT": "Travellers whose reviews others often find helpful.",
     "VERIFY_TO_ACT": "Please verify your email to vote on or report reviews.",

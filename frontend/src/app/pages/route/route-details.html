@@ -109,7 +109,10 @@
           <div class="empty-reviews">
             <app-icon name="star" [size]="32" />
             <p><strong>{{ 'REVIEWS.EMPTY_TITLE' | translate }}</strong></p>
-            <p class="muted small">{{ 'REVIEWS.EMPTY_TEXT' | translate }}</p>
+            <p class="muted small">
+              {{ 'REVIEWS.EMPTY_TEXT' | translate }}
+              <a class="rate-link" routerLink="/bookings" [queryParams]="{ tab: 'completed' }">{{ 'REVIEWS.EMPTY_RATE_LINK' | translate }}</a>
+            </p>
           </div>
         }
       }
