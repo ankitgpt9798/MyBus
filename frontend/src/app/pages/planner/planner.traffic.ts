@@ -29,7 +29,20 @@ export function trafficLevel(s: TrafficSection): Exclude<TrafficLevel, 'free'> {
 /** A faster route is suggested when it saves at least 5 minutes or 10 % (and at least 1 minute) of the selected route's travel time. */
 export const SUGGEST_RULE = { minSavingS: 5 * 60, minSavingRatio: 0.1, minRatioSavingS: 60 } as const;
 
-/** The best alternative to the selected route when live traffic makes it clearly faster, or null. */
+/**
+ * Why the selected route comes first: it is the quickest with traffic, while another route would be quicker on free-flowing
+ * roads. Returns that other route and the time the selected one saves over it with traffic (at least a minute), or null.
+ */
+export function trafficPick(routes: PlannedRoute[], selectedId: string | null): { route: PlannedRoute; savingS: number } | null {
+  const selected = routes.find((r) => r.id === selectedId);
+  if (!selected || routes.length < 2) return null;
+  const quickest = routes.reduce((a, b) => (b.summary.travelTimeS < a.summary.travelTimeS ? b : a));
+  const freeFlow = routes.reduce((a, b) => (b.summary.noTrafficTimeS < a.summary.noTrafficTimeS ? b : a));
+  const saving = freeFlow.summary.travelTimeS - selected.summary.travelTimeS;
+  return quickest.id === selected.id && freeFlow.id !== selected.id && saving >= SUGGEST_RULE.minRatioSavingS ? { route: freeFlow, savingS: saving } : null;
+}
+
+/** The best alternative to the selected route when traffic makes it clearly faster, or null. */
 export function fasterAlternative(routes: PlannedRoute[], selectedId: string | null): { route: PlannedRoute; savingS: number } | null {
   const selected = routes.find((r) => r.id === selectedId);
   if (!selected) return null;

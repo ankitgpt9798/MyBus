@@ -132,6 +132,13 @@
           </div>
         }
 
+        @if (trafficPick(); as p) {
+          <p class="small traffic-pick" role="status">
+            <app-icon name="trending" [size]="16" />
+            <span>{{ (later() ? 'PLANNER.TRAFFIC_PICK_TYPICAL' : 'PLANNER.TRAFFIC_PICK') | plural: minutes(p.savingS) : { count: minutes(p.savingS), route: titleFor(p.route) } }}</span>
+          </p>
+        }
+
         <div class="view-tabs" role="tablist" [attr.aria-label]="'PLANNER.VIEW_LABEL' | translate">
           <button type="button" role="tab" class="tab view-list" [class.active]="view() === 'list'" [attr.aria-selected]="view() === 'list'" (click)="view.set('list')">{{ 'PLANNER.VIEW_LIST' | translate }}</button>
           <button type="button" role="tab" class="tab view-compare" [class.active]="view() === 'compare'" [attr.aria-selected]="view() === 'compare'" (click)="view.set('compare')">{{ 'PLANNER.VIEW_COMPARE' | translate }}</button>

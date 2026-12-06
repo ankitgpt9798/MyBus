@@ -19,7 +19,7 @@ import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 import { CompareTable } from './compare-table';
 import { PlaceInput } from './place-input';
 import { MapStop, PlannerMap } from './planner-map';
-import { CHANGE_THRESHOLD_S, DEFAULT_REFRESH_MS, IDLE_STOP_MS, fasterAlternative, matchRoute, trafficLevel } from './planner.traffic';
+import { CHANGE_THRESHOLD_S, DEFAULT_REFRESH_MS, IDLE_STOP_MS, fasterAlternative, matchRoute, trafficLevel, trafficPick } from './planner.traffic';
 import { SAVED_NAME_MAX, SavedRoutesPanel } from './saved-routes';
 
 type Field = 'start' | 'end' | number; // a number is a waypoint key
@@ -135,6 +135,11 @@ export class RoutePlannerPage {
     return routes.length ? routes.reduce((best, r) => (r.summary.travelTimeS < best.summary.travelTimeS ? r : best)).id : null;
   });
   protected readonly selectedRoute = computed(() => this.result()?.routes.find((r) => r.id === this.selectedId()) ?? null);
+  /** The selected route is first because of traffic: another route would be quicker without it. */
+  protected readonly trafficPick = computed(() => {
+    const res = this.result();
+    return res?.liveTraffic ? trafficPick(res.routes, this.selectedId()) : null;
+  });
   /** Traffic-based suggestion: a clearly faster alternative, unless dismissed and not significantly better since. */
   protected readonly suggestion = computed(() => {
     const res = this.result();

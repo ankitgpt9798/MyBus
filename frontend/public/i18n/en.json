@@ -1406,6 +1406,14 @@
       "one": "{{route}} saves {{count}} min with typical traffic",
       "other": "{{route}} saves {{count}} min with typical traffic"
     },
+    "TRAFFIC_PICK": {
+      "one": "Suggested because of traffic: saves {{count}} min over {{route}} with current traffic",
+      "other": "Suggested because of traffic: saves {{count}} min over {{route}} with current traffic"
+    },
+    "TRAFFIC_PICK_TYPICAL": {
+      "one": "Suggested because of traffic: saves {{count}} min over {{route}} with typical traffic",
+      "other": "Suggested because of traffic: saves {{count}} min over {{route}} with typical traffic"
+    },
     "SWITCH": "Switch",
     "DISMISS": "Dismiss",
     "LAST_UPDATED": "Last updated {{time}}",
