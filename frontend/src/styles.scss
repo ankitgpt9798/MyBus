@@ -312,3 +312,11 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.n
   .form-grid.two, .form-grid.three { grid-template-columns: 1fr; }
   .page-title { font-size: 1.35rem; }
 }
+
+/* Printing (e.g. a ticket): only the page's own content, on one sheet where it fits. */
+@media print {
+  @page { margin: 12mm; }
+  .site-header, .site-footer, .verify-banner, .toasts, .skip-link { display: none !important; }
+  .section { padding-top: 0; padding-bottom: 0; }
+  .card { box-shadow: none; }
+}

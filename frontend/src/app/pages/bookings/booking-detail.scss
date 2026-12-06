@@ -58,6 +58,13 @@
   .kv { grid-template-columns: 1fr; dd { margin-bottom: 0.4rem; } }
   .time { font-size: 1.2rem; }
 }
+.print-brand { display: none; }
 @media print {
   .no-print { display: none !important; }
+  /* The site header isn't printed, so the ticket carries the logo: drawn in colour, it shows without backgrounds too. */
+  .print-brand { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.75rem; font-size: 1.2rem; color: var(--color-primary); strong { font-weight: 800; } }
+  /* Compact enough for a full booking (6 passengers) on one A4 or Letter sheet, also with the "Booking confirmed" banner. */
+  .success-banner { padding: 0.6rem 0.9rem; margin-bottom: 0.6rem; h1 { font-size: 1.1rem; } }
+  .success-icon { width: 36px; height: 36px; }
+  .table th, .table td { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 }
