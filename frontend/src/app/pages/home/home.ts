@@ -78,7 +78,7 @@ import { SearchForm } from '../../shared/search-form';
             <a class="card fc-card saved-quick" [routerLink]="['/route-planner']" [queryParams]="{ saved: s.id }" [attr.data-saved]="s.id">
               <span class="badge"><app-icon name="map" [size]="12" /> {{ 'PLANNER.USED_TIMES' | plural: s.useCount : { count: (s.useCount | num) } }}</span>
               <strong class="fc-title">{{ s.name }}</strong>
-              <span class="small muted fc-meta">{{ s.start.label }} → {{ s.end.label }}</span>
+              <span class="small muted fc-meta">{{ s.start.label | city }} → {{ s.end.label | city }}</span>
             </a>
           }
         </div>

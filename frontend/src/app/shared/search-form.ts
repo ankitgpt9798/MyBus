@@ -6,13 +6,13 @@ import { ApiService } from '../core/api.service';
 import { istDate } from '../core/time';
 import { FieldError } from './field-error';
 import { Icon } from './icons';
-import { CityPipe } from './pipes';
+import { AppDatePipe, CityPipe } from './pipes';
 
 let citiesCache: string[] | null = null;
 
 @Component({
   selector: 'app-search-form',
-  imports: [ReactiveFormsModule, TranslatePipe, FieldError, Icon, CityPipe],
+  imports: [ReactiveFormsModule, TranslatePipe, FieldError, Icon, AppDatePipe, CityPipe],
   template: `
     <form class="search-form" [class.compact]="compact()" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="sf-field">
@@ -44,6 +44,9 @@ let citiesCache: string[] | null = null;
       <div class="sf-field">
         <label for="sf-date"><app-icon name="calendar" [size]="16" /> {{ 'SEARCH.DATE' | translate }}</label>
         <input id="sf-date" type="date" formControlName="date" [min]="today" />
+        @if (form.value.date) {
+          <span class="date-preview small muted" aria-live="polite">{{ form.value.date | appDate: 'date' }}</span>
+        }
         <div class="quick-dates">
           <button type="button" class="chip" [class.active]="form.value.date === today" (click)="setDate(today)">{{ 'SEARCH.TODAY' | translate }}</button>
           <button type="button" class="chip" [class.active]="form.value.date === tomorrow" (click)="setDate(tomorrow)">{{ 'SEARCH.TOMORROW' | translate }}</button>

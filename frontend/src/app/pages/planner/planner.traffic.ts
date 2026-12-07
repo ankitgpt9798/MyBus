@@ -1,7 +1,7 @@
 import { PlannedRoute, TrafficSection } from '../../core/models';
 
 /** Traffic levels drawn on the selected route (legend order). */
-export const TRAFFIC_LEVELS = ['free', 'slow', 'queuing', 'stationary', 'closed'] as const;
+export const TRAFFIC_LEVELS = ['free', 'slow', 'queuing', 'stationary', 'closed', 'roadworks'] as const;
 export type TrafficLevel = (typeof TRAFFIC_LEVELS)[number];
 
 /** Route line colours: free-flowing parts keep the route colour; congested sections are drawn over it. */
@@ -11,14 +11,17 @@ export const TRAFFIC_COLORS: Record<TrafficLevel, string> = {
   queuing: '#f76707',
   stationary: '#d6336c',
   closed: '#868e96',
+  roadworks: '#5c7080',
 };
 
 /**
- * Level of a traffic section: road closures are "closed"; otherwise TomTom's magnitude of delay (1 minor → slow,
- * 2 moderate → queuing, 3 major → stationary). Unknown magnitudes (0, 4) are judged by the effective speed.
+ * Level of a traffic section: road closures are "closed"; road works without a delay get a neutral "roadworks" style;
+ * otherwise TomTom's magnitude of delay (1 minor → slow, 2 moderate → queuing, 3 major → stationary), with unknown
+ * magnitudes (0, 4) judged by effective speed.
  */
 export function trafficLevel(s: TrafficSection): Exclude<TrafficLevel, 'free'> {
   if (s.simpleCategory === 'ROAD_CLOSURE') return 'closed';
+  if (s.simpleCategory === 'ROAD_WORK' && Math.round(s.delayS / 60) < 1) return 'roadworks';
   if (s.magnitude === 3) return 'stationary';
   if (s.magnitude === 2) return 'queuing';
   if (s.magnitude === 1) return 'slow';
@@ -42,15 +45,17 @@ export function trafficPick(routes: PlannedRoute[], selectedId: string | null): 
   return quickest.id === selected.id && freeFlow.id !== selected.id && saving >= SUGGEST_RULE.minRatioSavingS ? { route: freeFlow, savingS: saving } : null;
 }
 
-/** The best alternative to the selected route when traffic makes it clearly faster, or null. */
+/** The fastest alternative with less traffic delay than the selected route when traffic makes it clearly faster, or null. */
 export function fasterAlternative(routes: PlannedRoute[], selectedId: string | null): { route: PlannedRoute; savingS: number } | null {
   const selected = routes.find((r) => r.id === selectedId);
   if (!selected) return null;
-  const best = routes.reduce((a, b) => (b.summary.travelTimeS < a.summary.travelTimeS ? b : a));
+  // Consider every faster route that loses less time to traffic (not only the single fastest overall).
+  const candidates = routes.filter(
+    (r) => r.id !== selected.id && r.summary.travelTimeS < selected.summary.travelTimeS && r.summary.trafficDelayS < selected.summary.trafficDelayS,
+  );
+  if (!candidates.length) return null;
+  const best = candidates.reduce((a, b) => (b.summary.travelTimeS < a.summary.travelTimeS ? b : a));
   const saving = selected.summary.travelTimeS - best.summary.travelTimeS;
-  if (best.id === selected.id || saving <= 0) return null;
-  // Only traffic-driven suggestions: the selected route must be losing time to traffic that the other one avoids.
-  if (selected.summary.trafficDelayS <= best.summary.trafficDelayS) return null;
   return saving >= SUGGEST_RULE.minSavingS || (saving >= SUGGEST_RULE.minRatioSavingS && saving / selected.summary.travelTimeS >= SUGGEST_RULE.minSavingRatio)
     ? { route: best, savingS: saving }
     : null;
@@ -63,12 +68,23 @@ export const IDLE_STOP_MS = 60 * 60 * 1000;
 /** Used when the server does not say how often to refresh. */
 export const DEFAULT_REFRESH_MS = 60_000;
 
+const samplePoints = (r: PlannedRoute) => Array.from({ length: 12 }, (_, i) => r.points[Math.floor(((r.points.length - 1) * i) / 11)]);
+const routeGap = (a: [number, number][], b: [number, number][]) => a.reduce((sum, p, i) => sum + Math.hypot(p[0] - b[i][0], p[1] - b[i][1]), 0);
+
+/** True when two routes follow essentially the same road (used to remember dismissed suggestions across refreshes). */
+export function isSameRoad(a: PlannedRoute, b: PlannedRoute): boolean {
+  if (!a.points.length || !b.points.length) return a.id === b.id;
+  const distDiff = Math.abs(a.summary.distanceM - b.summary.distanceM);
+  const maxDistDiff = Math.max(1000, Math.max(a.summary.distanceM, b.summary.distanceM) * 0.05);
+  if (distDiff > maxDistDiff) return false;
+  return routeGap(samplePoints(a), samplePoints(b)) / 12 <= 0.03;
+}
+
 /** The route in a refreshed answer that is the same road as `prev` (closest geometry, preferring same id on near ties). */
 export function matchRoute(prev: PlannedRoute, next: PlannedRoute[]): PlannedRoute | null {
   if (!next.length) return null;
-  const sample = (r: PlannedRoute) => Array.from({ length: 12 }, (_, i) => r.points[Math.floor(((r.points.length - 1) * i) / 11)]);
-  const a = sample(prev);
-  const gap = (r: PlannedRoute) => sample(r).reduce((sum, p, i) => sum + Math.hypot(p[0] - a[i][0], p[1] - a[i][1]), 0);
+  const a = samplePoints(prev);
+  const gap = (r: PlannedRoute) => routeGap(a, samplePoints(r));
   const closest = next.reduce((best, r) => (gap(r) < gap(best) ? r : best));
   const sameId = next.find((r) => r.id === prev.id && Math.abs(r.summary.distanceM - prev.summary.distanceM) <= Math.max(500, prev.summary.distanceM * 0.02));
   return sameId && gap(sameId) <= gap(closest) * 1.05 ? sameId : closest;

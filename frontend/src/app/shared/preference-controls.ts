@@ -22,11 +22,11 @@ import { Icon } from './icons';
     </label>
     <button type="button" class="icon-btn theme-toggle" [attr.data-place]="place()" (click)="prefs.toggleTheme()"
       [attr.aria-pressed]="theme.current() === 'dark'"
-      [attr.aria-label]="'HEADER.DARK_MODE' | translate"
+      [attr.aria-label]="place() === 'header' ? ((theme.current() === 'dark' ? 'HEADER.SWITCH_TO_LIGHT' : 'HEADER.SWITCH_TO_DARK') | translate) : null"
       [title]="(theme.current() === 'dark' ? 'HEADER.SWITCH_TO_LIGHT' : 'HEADER.SWITCH_TO_DARK') | translate">
       <app-icon [name]="theme.current() === 'dark' ? 'sun' : 'moon'" />
       @if (place() === 'menu') {
-        <span class="toggle-text">{{ 'HEADER.DARK_MODE' | translate }}</span>
+        <span class="toggle-text">{{ (theme.current() === 'dark' ? 'HEADER.LIGHT_MODE' : 'HEADER.DARK_MODE') | translate }}</span>
       }
     </button>
   `,
@@ -54,7 +54,9 @@ export class PreferenceControls {
   protected readonly prefs = inject(PreferencesService);
   protected readonly languages = LANGUAGES;
 
-  protected setLanguage(event: Event): void {
-    void this.prefs.setLanguage((event.target as HTMLSelectElement).value as Lang);
+  protected async setLanguage(event: Event): Promise<void> {
+    const select = event.target as HTMLSelectElement;
+    await this.prefs.setLanguage(select.value as Lang);
+    select.value = this.language.current();
   }
 }

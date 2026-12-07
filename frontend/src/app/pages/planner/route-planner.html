@@ -64,11 +64,14 @@
 
       <fieldset class="depart">
         <legend class="small">{{ 'PLANNER.DEPART' | translate }}</legend>
-        <label class="check"><input type="radio" name="depart" [checked]="!departLater()" (change)="departLater.set(false)" /> {{ 'PLANNER.DEPART_NOW' | translate }}</label>
-        <label class="check"><input type="radio" name="depart" class="depart-later" [checked]="departLater()" (change)="departLater.set(true)" /> {{ 'PLANNER.DEPART_LATER' | translate }}</label>
+        <label class="check"><input type="radio" name="depart" [checked]="!departLater()" (change)="setDepartLater(false)" /> {{ 'PLANNER.DEPART_NOW' | translate }}</label>
+        <label class="check"><input type="radio" name="depart" class="depart-later" [checked]="departLater()" (change)="setDepartLater(true)" /> {{ 'PLANNER.DEPART_LATER' | translate }}</label>
         @if (departLater()) {
           <label class="sr-only" for="pl-depart">{{ 'PLANNER.DEPART_AT' | translate }}</label>
-          <input id="pl-depart" type="datetime-local" [min]="minDepart()" [value]="departAt()" (change)="departAt.set($any($event.target).value)" />
+          <input id="pl-depart" type="datetime-local" [min]="minDepart()" [max]="maxDepart()" [value]="departAt()" (change)="departAt.set($any($event.target).value)" />
+          @if (departAt()) {
+            <span class="small muted" aria-live="polite">{{ departAt() | appDate: 'datetime' }}</span>
+          }
         }
       </fieldset>
 
@@ -157,7 +160,7 @@
           <ul class="route-list" role="tabpanel">
             @for (rt of r.routes; track rt.id) {
               <li>
-                <button type="button" class="route-card" [class.selected]="rt.id === selectedId()" [attr.aria-pressed]="rt.id === selectedId()" [attr.data-route]="rt.id" (click)="selectedId.set(rt.id)">
+                <button type="button" class="route-card" [class.selected]="rt.id === selectedId()" [attr.aria-pressed]="rt.id === selectedId()" [attr.data-route]="rt.id" (click)="selectRoute(rt.id)">
                   <span class="rc-head">
                     @let title = routeTitle(rt);
                     <span class="rc-title">{{ title.key | translate: { n: title.n } }}</span>
@@ -171,9 +174,10 @@
                     <span class="rc-arrive">{{ 'PLANNER.ARRIVE' | translate: { time: (rt.summary.arrivalTime | appDate: arrivalStyle(rt)) } }}</span>
                   </span>
                   @if (r.liveTraffic) {
-                    <span class="rc-traffic small" [class.delayed]="rt.summary.trafficDelayS >= 60">
-                      @if (rt.summary.trafficDelayS >= 60) {
-                        {{ (later() ? 'PLANNER.TRAFFIC_DELAY_TYPICAL' : 'PLANNER.TRAFFIC_DELAY') | plural: minutes(rt.summary.trafficDelayS) : { count: minutes(rt.summary.trafficDelayS) } }}
+                    @let routeDelay = minutes(rt.summary.trafficDelayS);
+                    <span class="rc-traffic small" [class.delayed]="routeDelay >= 1">
+                      @if (routeDelay >= 1) {
+                        {{ (later() ? 'PLANNER.TRAFFIC_DELAY_TYPICAL' : 'PLANNER.TRAFFIC_DELAY') | plural: routeDelay : { count: routeDelay } }}
                       } @else {
                         {{ (later() ? 'PLANNER.NO_DELAY_TYPICAL' : 'PLANNER.NO_DELAY') | translate }}
                       }
@@ -189,12 +193,14 @@
                 @if (r.liveTraffic && rt.id === selectedId() && rt.trafficSections.length) {
                   <ul class="incidents small" [attr.aria-label]="'PLANNER.INCIDENTS_LABEL' | translate">
                     @for (s of rt.trafficSections; track $index) {
-                      <li [attr.data-level]="level(s)">
-                        <span [class]="'dot ' + level(s)" aria-hidden="true"></span>
-                        <strong>{{ s.delayS >= 60 ? ('PLANNER.DELAY_MIN' | plural: minutes(s.delayS) : { count: minutes(s.delayS) }) : ('PLANNER.NO_EXTRA_DELAY' | translate) }}</strong>
-                        · {{ category(s) | translate }} · {{ 'PLANNER.LEVELS.' + level(s) | translate }}
+                      @let secDelay = minutes(s.delayS);
+                      @let secLevel = level(s);
+                      <li [attr.data-level]="secLevel">
+                        <span [class]="'dot ' + secLevel" aria-hidden="true"></span>
+                        <strong>{{ secDelay >= 1 ? ('PLANNER.DELAY_MIN' | plural: secDelay : { count: secDelay }) : ('PLANNER.NO_EXTRA_DELAY' | translate) }}</strong>
+                        · {{ category(s) | translate }}@if (secLevel !== 'roadworks') { · {{ 'PLANNER.LEVELS.' + secLevel | translate }} }
                         @if (s.effectiveSpeedKmh !== null) {
-                          · {{ 'PLANNER.SPEED' | translate: { speed: s.effectiveSpeedKmh } }}
+                          · {{ 'PLANNER.SPEED' | translate: { speed: round(s.effectiveSpeedKmh) } }}
                         }
                       </li>
                     }
@@ -204,7 +210,7 @@
             }
           </ul>
         } @else {
-          <app-compare-table role="tabpanel" [routes]="r.routes" [selectedId]="selectedId()" [live]="r.liveTraffic" [typical]="later()" [title]="titleFor" (selected)="selectedId.set($event)" />
+          <app-compare-table role="tabpanel" [routes]="r.routes" [selectedId]="selectedId()" [live]="r.liveTraffic" [typical]="later()" [title]="titleFor" (selected)="selectRoute($event)" />
         }
       </section>
     } @else if (planning()) {
@@ -226,7 +232,8 @@
       [tiles]="tiles()"
       [liveTraffic]="!!result()?.liveTraffic"
       [fitKey]="fitKey()"
-      (routeSelected)="selectedId.set($event)"
+      [refreshKey]="lastUpdated()"
+      (routeSelected)="selectRoute($event)"
       (mapClicked)="onMapClick($event)"
       (tilesFellBack)="tilesFallback.set(true)"
     />

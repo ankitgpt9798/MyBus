@@ -12,6 +12,6 @@ export class TranslateOrPipe implements PipeTransform {
   transform(key: string | null | undefined, fallbackKey: string, params?: Record<string, unknown>): string {
     if (!key) return '';
     const value = this.translate.instant(key, params);
-    return value === key ? this.translate.instant(fallbackKey, params) : value;
+    return !value || value === key ? this.translate.instant(fallbackKey, params) : value;
   }
 }

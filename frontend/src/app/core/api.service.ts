@@ -157,7 +157,7 @@ export class ApiService {
   plannerSearch(q: string, lang: string, near?: { lat: number; lon: number } | null) {
     return this.get<{ results: PlannerPlace[]; provider: 'tomtom' | 'mybus' }>('/planner/search', { q, lang, near: near ? `${near.lat},${near.lon}` : undefined });
   }
-  planRoutes(body: { start: { lat: number; lon: number }; end: { lat: number; lon: number }; waypoints: { lat: number; lon: number }[]; departAt?: string }) {
+  planRoutes(body: { start: { lat: number; lon: number }; end: { lat: number; lon: number }; waypoints: { lat: number; lon: number }[]; departAt?: string; fresh?: boolean }) {
     return this.post<PlanResponse>('/planner/routes', body);
   }
 

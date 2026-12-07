@@ -15,7 +15,7 @@ const promotionSchema = new Schema(
       to: String,
       city: String,
     },
-    status: { type: String, enum: ['sending', 'sent'], default: 'sending' },
+    status: { type: String, enum: ['sending', 'sent', 'failed'], default: 'sending' },
     recipients: { type: Number, default: 0 },
     sent: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },

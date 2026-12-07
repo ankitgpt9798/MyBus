@@ -8,7 +8,7 @@ import { ToastService } from '../../core/toast.service';
 import { Dialog } from '../../shared/dialog';
 import { FieldError } from '../../shared/field-error';
 import { Icon } from '../../shared/icons';
-import { AppDatePipe, NumPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, NumPipe } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 
@@ -17,7 +17,7 @@ export const SAVED_NAME_MAX = 60;
 /** The signed-in user's saved routes: one click plans it again; rename and delete in place. */
 @Component({
   selector: 'app-saved-routes',
-  imports: [ReactiveFormsModule, TranslatePipe, Dialog, FieldError, Icon, AppDatePipe, NumPipe, PluralPipe, TranslateOrPipe],
+  imports: [ReactiveFormsModule, TranslatePipe, Dialog, FieldError, Icon, AppDatePipe, CityPipe, NumPipe, PluralPipe, TranslateOrPipe],
   template: `
     <section class="card saved" aria-labelledby="saved-title">
       <div class="saved-head">
@@ -39,7 +39,7 @@ export const SAVED_NAME_MAX = 60;
             <button type="button" class="saved-load" (click)="load.emit(s)">
               <strong class="saved-name">{{ s.name }}</strong>
               <span class="small muted">
-                {{ s.start.label }} → {{ s.end.label }}
+                {{ s.start.label | city }} → {{ s.end.label | city }}
                 @if (s.waypoints.length) {
                   · {{ 'PLANNER.VIA_STOPS' | plural: s.waypoints.length : { count: s.waypoints.length } }}
                 }

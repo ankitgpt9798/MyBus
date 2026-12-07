@@ -63,13 +63,13 @@
   &.booked {
     background: var(--seat-booked);
     border-color: var(--seat-booked);
-    color: var(--color-text-muted);
+    color: var(--seat-muted-text);
     cursor: not-allowed;
   }
   &.held {
     background: var(--seat-held);
     border-color: var(--seat-held);
-    color: var(--color-text-muted);
+    color: var(--seat-muted-text);
     cursor: not-allowed;
   }
   // Women-reserved seat: pink outline while free; a booked seat with a female passenger gets a pink fill.

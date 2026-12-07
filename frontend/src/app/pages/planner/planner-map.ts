@@ -40,6 +40,9 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
           @for (level of levels; track level) {
             <span class="legend-item" [attr.data-level]="level"><span [class]="'swatch ' + level" [style.background]="colors[level]"></span>{{ 'PLANNER.LEVELS.' + level | translate }}</span>
           }
+          @if (routes().length > 1) {
+            <span class="legend-item" data-level="other"><span class="swatch other"></span>{{ 'PLANNER.LEVELS.other' | translate }}</span>
+          }
         </div>
       }
     </div>
@@ -53,7 +56,10 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
     .planner-map .leaflet-control-attribution a { color: var(--color-primary); }
     .planner-map .leaflet-bar a { background: var(--color-surface); color: var(--color-text); border-color: var(--color-border); }
     .planner-map .leaflet-bar a:hover { background: var(--color-surface-2); }
+    .planner-map .leaflet-bar a.leaflet-disabled { background: var(--color-surface-2); color: var(--color-text-muted); opacity: 0.45; cursor: not-allowed; }
     .planner-map .leaflet-popup-content-wrapper, .planner-map .leaflet-popup-tip { background: var(--color-surface); color: var(--color-text); }
+    .planner-map.leaflet-container a.leaflet-popup-close-button { color: var(--color-text-muted); }
+    .planner-map.leaflet-container a.leaflet-popup-close-button:hover { color: var(--color-text); }
     .map-control { position: absolute; z-index: 500; padding: 0.35rem 0.6rem; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); color: var(--color-text);
       box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); font-size: 0.8rem; }
     .traffic-toggle { top: 10px; right: 10px; display: flex; align-items: center; gap: 0.35rem; font-weight: 600; cursor: pointer; }
@@ -61,6 +67,9 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
     .legend-item { display: inline-flex; align-items: center; gap: 0.3rem; }
     .swatch { display: inline-block; width: 18px; height: 5px; border-radius: 3px; }
     .swatch.closed { background: repeating-linear-gradient(90deg, #868e96 0 5px, transparent 5px 8px) !important; }
+    .swatch.roadworks { background: repeating-linear-gradient(90deg, #5c7080 0 3px, transparent 3px 6px) !important; }
+    .swatch.other { background: #8aa8cf; }
+    html[data-theme='dark'] .swatch.other { background: #6c8ebf; }
     .map-pin { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
       color: #fff; font: 800 12px/1 system-ui, sans-serif; }
     .map-pin.start { background: #1e7a46; }
@@ -80,6 +89,8 @@ export class PlannerMap implements OnDestroy {
   readonly liveTraffic = input(false);
   /** Changes when a new plan arrives: the view is fitted to it (refreshes keep the user's view). */
   readonly fitKey = input(0);
+  /** Updated on each live traffic refresh so the optional traffic flow tile overlay redraws with fresh tiles. */
+  readonly refreshKey = input<string | null>(null);
   readonly routeSelected = output<string>();
   readonly mapClicked = output<{ lat: number; lon: number }>();
   readonly tilesFellBack = output<void>();
@@ -138,8 +149,9 @@ export class PlannerMap implements OnDestroy {
     effect(() => {
       const show = this.showTraffic() && this.liveTraffic() && this.activeTiles() === 'tomtom';
       const dark = this.dark();
+      const version = this.refreshKey();
       if (!this.ready()) return;
-      untracked(() => this.setTrafficLayer(show, dark));
+      untracked(() => this.setTrafficLayer(show, dark, version));
     });
     effect(() => {
       const routes = this.routes();
@@ -188,11 +200,19 @@ export class PlannerMap implements OnDestroy {
     this.tileLayer.bringToBack();
   }
 
-  private setTrafficLayer(show: boolean, dark: boolean): void {
-    this.trafficLayer?.remove();
-    this.trafficLayer = undefined;
-    if (!show || !this.map) return;
-    this.trafficLayer = L.tileLayer(apiUrl(`/api/planner/traffic-tiles/{z}/{x}/{y}.png?style=${dark ? 'relative0-dark' : 'relative0'}`), {
+  private setTrafficLayer(show: boolean, dark: boolean, version: string | null): void {
+    if (!show || !this.map) {
+      this.trafficLayer?.remove();
+      this.trafficLayer = undefined;
+      return;
+    }
+    const qs = `style=${dark ? 'relative0-dark' : 'relative0'}${version ? `&v=${encodeURIComponent(version)}` : ''}`;
+    const url = apiUrl(`/api/planner/traffic-tiles/{z}/{x}/{y}.png?${qs}`);
+    if (this.trafficLayer) {
+      this.trafficLayer.setUrl(url);
+      return;
+    }
+    this.trafficLayer = L.tileLayer(url, {
       maxZoom: 19,
       opacity: 0.8,
       zIndex: 5,
@@ -211,7 +231,9 @@ export class PlannerMap implements OnDestroy {
     title.textContent = minutes >= 1 ? t(`PLANNER.DELAY_MIN.${form}`, { count: minutes }) : t('PLANNER.NO_EXTRA_DELAY');
     const what = document.createElement('span');
     const key = `PLANNER.CATEGORY.${s.simpleCategory}`;
-    what.textContent = `${t(key) === key ? t('PLANNER.CATEGORY.OTHER') : t(key)} · ${t(`PLANNER.LEVELS.${trafficLevel(s)}`)}`;
+    const cat = t(key) === key ? t('PLANNER.CATEGORY.OTHER') : t(key);
+    const lvl = trafficLevel(s);
+    what.textContent = lvl === 'roadworks' ? cat : `${cat} · ${t(`PLANNER.LEVELS.${lvl}`)}`;
     box.append(title, what);
     if (s.effectiveSpeedKmh !== null) {
       const speed = document.createElement('span');
@@ -231,9 +253,9 @@ export class PlannerMap implements OnDestroy {
       const selected = r.id === selectedId;
       if (selected) L.polyline(latlngs, { color: dark ? '#1f2329' : '#ffffff', weight: 10, opacity: 0.9, interactive: false }).addTo(this.routeLayer);
       const line = L.polyline(latlngs, {
-        color: selected ? TRAFFIC_COLORS.free : dark ? '#aeb6c6' : '#6b7385',
+        color: selected ? TRAFFIC_COLORS.free : dark ? '#6c8ebf' : '#8aa8cf',
         weight: selected ? 6 : 5,
-        opacity: selected ? 0.95 : 0.6,
+        opacity: selected ? 0.95 : 0.7,
         className: `route-line ${selected ? 'route-selected' : 'route-alt'}`,
       });
       line.on('click', (e) => {
@@ -252,7 +274,7 @@ export class PlannerMap implements OnDestroy {
           color: TRAFFIC_COLORS[level],
           weight: 6,
           opacity: 1,
-          dashArray: level === 'closed' ? '6 5' : undefined,
+          dashArray: level === 'closed' ? '6 5' : level === 'roadworks' ? '3 5' : undefined,
           className: `traffic-section traffic-${level}`,
           interactive: false,
         }).addTo(this.routeLayer);

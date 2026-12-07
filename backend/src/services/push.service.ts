@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import webpush from 'web-push';
@@ -41,6 +42,11 @@ export interface PushPayload {
 
 export type PushResult = { outcome: 'sent'; delivered: number } | { outcome: 'no_subscription' };
 
+/** Web Push Topic header (RFC 8030, max 32 URL-safe chars). Hash the tag so long tags (e.g. same-second offers) never collide. */
+export function pushTopic(tag: string): string {
+  return crypto.createHash('sha256').update(tag).digest('base64url').slice(0, 32);
+}
+
 /**
  * Sends an encrypted push to every subscription of the user. Subscriptions the push service reports as
  * gone (404/410) are deleted. Throws when nothing could be delivered because of another error.
@@ -51,7 +57,9 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
   if (!subs.length) return { outcome: 'no_subscription' };
 
   let delivered = 0;
+  let transient = false;
   const errors: string[] = [];
+  const topic = pushTopic(payload.tag);
   for (const sub of subs) {
     // Checked again at send time: a subscription stored before the check existed is dropped, never sent to.
     if (!isAllowedPushEndpoint(sub.endpoint)) {
@@ -62,7 +70,7 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
       await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.keys!.p256dh, auth: sub.keys!.auth } }, JSON.stringify(payload), {
         TTL: 24 * 60 * 60,
         urgency: 'normal',
-        topic: payload.tag.slice(0, 32),
+        topic,
         timeout: 10_000,
       });
       delivered++;
@@ -72,11 +80,17 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
       if (status === 404 || status === 410) {
         await PushSubscription.deleteOne({ _id: sub._id }); // expired / unsubscribed in the browser
       } else {
+        const permanent = typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+        if (!permanent) transient = true;
         errors.push(status ? `push service returned ${status}` : err instanceof Error ? err.message : String(err));
       }
     }
   }
   if (delivered) return { outcome: 'sent', delivered };
-  if (errors.length) throw new Error(errors.join('; '));
+  if (errors.length) {
+    const error = new Error(errors.join('; ')) as Error & { permanent?: boolean };
+    if (!transient) error.permanent = true;
+    throw error;
+  }
   return { outcome: 'no_subscription' }; // every subscription was gone
 }

@@ -37,10 +37,11 @@ export interface NotificationParams {
   translations?: Partial<Record<string, { title: string; body: string }>>;
 }
 
-/** Offer text in a language, falling back to English. */
-export function promotionText(params: NotificationParams, lang: string): { title: string; body: string } {
+/** Offer text in a language, falling back to English (with `fallback: true` when non-English fell back). */
+export function promotionText(params: NotificationParams, lang: string): { title: string; body: string; fallback: boolean } {
   const tr = params.translations?.[lang];
-  return tr?.title?.trim() && tr.body?.trim() ? { title: tr.title, body: tr.body } : { title: params.title ?? '', body: params.body ?? '' };
+  if (tr?.title?.trim() && tr.body?.trim()) return { title: tr.title, body: tr.body, fallback: false };
+  return { title: params.title ?? '', body: params.body ?? '', fallback: lang !== 'en' };
 }
 
 export interface RenderedNotification {
@@ -57,7 +58,8 @@ export function renderNotification(type: NotificationType, lang: string, params:
   const k = (key: string, extra: Record<string, string | number> = {}) => t(lang, `notify.${type}.${key}`, { ...vars, ...extra });
   const label = (key: string) => t(lang, `notify.labels.${key}`);
   const seatCount = params.seats?.length ?? 0;
-  const promo = type === 'promotion' ? promotionText(params, lang) : { title: '', body: '' };
+  const promo = type === 'promotion' ? promotionText(params, lang) : { title: '', body: '', fallback: false };
+  const arriveBy = params.boardingTime ? formatTime(lang, new Date(new Date(params.boardingTime).getTime() - 15 * 60_000)) : '';
   const vars: Record<string, string | number> = {
     pnr: params.pnr ?? '',
     from: params.from ? cityName(lang, params.from) : '',
@@ -68,6 +70,7 @@ export function renderNotification(type: NotificationType, lang: string, params:
     oldArrival: params.oldArrivalTime ? formatDateTime(lang, params.oldArrivalTime) : '',
     boarding: params.boardingPoint ? stopName(lang, params.boardingPoint) : '',
     boardingTime: params.boardingTime ? formatTime(lang, params.boardingTime) : '',
+    arriveBy,
     seats: (params.seats ?? []).join(', '),
     title: promo.title,
     body: promo.body,
@@ -99,8 +102,10 @@ export function renderNotification(type: NotificationType, lang: string, params:
       add('amount', params.amount !== undefined ? formatMoney(lang, params.amount) : undefined);
       break;
     case 'booking_cancelled': {
-      if (params.tripCancelled) intro = k('trip_cancelled');
-      const refund = !params.paid
+      const hold = !params.paid;
+      if (params.tripCancelled) intro = k(hold ? 'trip_cancelled_hold' : 'trip_cancelled');
+      else if (hold) intro = k('intro_hold');
+      const refund = hold
         ? k('nothing_charged')
         : params.refundAmount
           ? k('refund_value', { amount: formatMoney(lang, params.refundAmount), percent: params.refundPercent ?? 0 })
@@ -154,6 +159,7 @@ export function renderNotification(type: NotificationType, lang: string, params:
   const { html, text } = renderEmail(lang, {
     name: userName,
     paragraphs: [intro],
+    ...(promo.fallback && { paragraphLang: 'en' }),
     details,
     action: params.bookingId
       ? { label: label('view_booking'), url: `${env.frontendUrl}/bookings/${params.bookingId}` }
@@ -166,14 +172,19 @@ export function renderNotification(type: NotificationType, lang: string, params:
     const title = k(`title_${params.contentKind === 'comment' ? 'comment' : 'post'}_${params.action === 'removed' ? 'removed' : 'hidden'}`);
     return { title, body: intro, email: { subject: title, html, text } };
   }
+  const hold = type === 'booking_cancelled' && !params.paid;
   let body: string;
   if (type === 'journey_reminder') body = tp(lang, `notify.${type}.body`, seatCount, vars);
   else if (type === 'schedule_changed' && !params.oldDepartureTime) body = k('body_arrival');
   // Cancelled by the operator: say so in the app and in push too (with the full refund, or that nothing was charged).
   else if (type === 'booking_cancelled' && params.tripCancelled) {
-    body = params.paid ? k('body_trip', { refund: params.refundAmount ? formatMoney(lang, params.refundAmount) : '' }) : k('body_trip_hold');
+    body = hold ? k('body_trip_hold') : k('body_trip', { refund: params.refundAmount ? formatMoney(lang, params.refundAmount) : '' });
+  } else if (hold) {
+    body = k('body_hold');
   } else body = k('body');
-  return { title: k('title'), body, email: { subject: k('subject'), html, text } };
+  const title = hold ? k('title_hold') : k('title');
+  const subject = hold || (type === 'booking_cancelled' && !params.pnr) ? k('subject_hold') : k('subject');
+  return { title, body, email: { subject, html, text } };
 }
 
 /** Moderation notice text: post or comment, hidden (by a moderator or after reports) or removed (with the reason). */

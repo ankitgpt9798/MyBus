@@ -3,7 +3,7 @@ import type { Request, Response } from 'express';
 import { SUPPORTED_LANGUAGES } from '../i18n';
 import { THEMES, User, toPublicUser } from '../models/User';
 import { badRequest } from '../utils/AppError';
-import { validate } from '../utils/validate';
+import { PHONE_RE, validate } from '../utils/validate';
 import { closeStreams } from '../services/realtime.service';
 import { PASSWORD_RULE, sessionToken } from './auth.controller';
 
@@ -12,22 +12,24 @@ export async function getMe(req: Request, res: Response) {
 }
 
 export async function updateMe(req: Request, res: Response) {
-  const { name, phone, language, theme, notificationPreferences } = req.body;
-  validate(req.body, {
+  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, unknown>;
+  const { name, phone, language, theme, notificationPreferences } = body;
+  validate(body, {
     name: { type: 'string', required: name !== undefined, min: 2, max: 80 }, // can't be cleared
-    phone: { type: 'string', max: 15, pattern: /^[0-9+\-\s]{7,15}$/ },
+    phone: { type: 'string', nullable: true, max: 16, pattern: PHONE_RE },
     language: { type: 'string', required: language !== undefined, enum: SUPPORTED_LANGUAGES },
     theme: { type: 'string', required: theme !== undefined, enum: THEMES },
     notificationPreferences: { type: 'object' },
   });
   const user = req.user!;
-  if (name !== undefined) user.name = name.trim();
+  if (typeof name === 'string') user.name = name.trim();
   if (phone !== undefined) user.phone = phone ? String(phone).trim() : ''; // null / "" clears the phone
-  if (language !== undefined) user.language = language;
-  if (theme !== undefined) user.theme = theme;
-  if (notificationPreferences) {
+  if (typeof language === 'string') user.language = language as typeof user.language;
+  if (typeof theme === 'string') user.theme = theme as typeof user.theme;
+  if (notificationPreferences && typeof notificationPreferences === 'object') {
+    const np = notificationPreferences as Record<string, unknown>;
     for (const key of ['email', 'push', 'inApp', 'promotional'] as const) {
-      const value = notificationPreferences[key];
+      const value = np[key];
       if (value === undefined) continue;
       if (typeof value !== 'boolean') {
         throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: `notificationPreferences.${key}`, rule: 'type' }]);

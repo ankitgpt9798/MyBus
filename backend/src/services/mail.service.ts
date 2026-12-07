@@ -130,6 +130,8 @@ export function renderEmail(
   opts: {
     name: string;
     paragraphs: string[];
+    /** Set when `paragraphs` fell back to another language (e.g. 'en' for an untranslated offer) for screen readers. */
+    paragraphLang?: string;
     details?: { label: string; value: string }[];
     action?: { label: string; url: string };
     note?: string;
@@ -138,7 +140,8 @@ export function renderEmail(
   const greeting = t(lang, 'email.greeting', { name: opts.name });
   const signature = t(lang, 'email.signature');
   const footer = t(lang, 'email.footer');
-  const body = opts.paragraphs.map((p) => `<p style="margin:0 0 14px">${escapeHtml(p)}</p>`).join('');
+  const pLang = opts.paragraphLang ? ` lang="${escapeHtml(opts.paragraphLang)}"` : '';
+  const body = opts.paragraphs.map((p) => `<p${pLang} style="margin:0 0 14px">${escapeHtml(p)}</p>`).join('');
   // Key/value table (booking details). Rows stack nicely on narrow mail clients.
   const details = opts.details?.length
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 18px;border-collapse:collapse;font-size:14px">${opts.details

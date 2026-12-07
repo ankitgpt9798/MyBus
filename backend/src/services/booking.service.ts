@@ -51,23 +51,48 @@ export async function completeArrivedBookings(now = new Date(), filter: Record<s
   return res.modifiedCount;
 }
 
-/** Cancels every active booking of a trip with a full refund (used when the operator/admin cancels the trip). */
+/**
+ * Cancels every active booking of a trip with a full refund (used when the operator/admin cancels the trip).
+ * Updates each booking conditionally on its current status so a hold paid concurrently is never overwritten with a
+ * 0% refund and is cancelled with a full refund on the next pass instead.
+ */
 export async function cancelTripBookings(tripId: Types.ObjectId | string): Promise<number> {
-  const bookings = await Booking.find({ trip: tripId, status: { $in: ['pending', 'confirmed'] } });
-  for (const b of bookings) {
-    const paid = b.status === 'confirmed';
-    b.status = 'cancelled';
-    b.cancellation = {
-      cancelledAt: new Date(),
-      by: 'admin',
-      reason: 'trip_cancelled',
-      refundPercent: paid ? 100 : 0,
-      refundAmount: paid ? b.totalAmount : 0,
-    };
-    if (paid) b.payment!.status = 'refunded';
-    await b.save();
-    await releaseSeats(b.trip, b.seats);
-    appEvents.emit('booking.cancelled', { bookingId: String(b._id), by: 'admin' });
+  let cancelledCount = 0;
+  let retries = 0;
+  for (;;) {
+    const bookings = await Booking.find({ trip: tripId, status: { $in: ['pending', 'confirmed'] } })
+      .select('_id trip status seats totalAmount')
+      .lean();
+    if (!bookings.length) break;
+    let progressed = 0;
+    for (const b of bookings) {
+      const paid = b.status === 'confirmed';
+      const updated = await Booking.findOneAndUpdate(
+        { _id: b._id, status: b.status },
+        {
+          $set: {
+            status: 'cancelled',
+            cancellation: {
+              cancelledAt: new Date(),
+              by: 'admin',
+              reason: 'trip_cancelled',
+              refundPercent: paid ? 100 : 0,
+              refundAmount: paid ? b.totalAmount : 0,
+            },
+            ...(paid && { 'payment.status': 'refunded' }),
+          },
+          $unset: { holdExpiresAt: 1 },
+        },
+        { returnDocument: 'after' },
+      );
+      if (!updated) continue; // status changed concurrently (e.g. pending → confirmed); next pass handles it
+      progressed++;
+      cancelledCount++;
+      await releaseSeats(b.trip, b.seats);
+      appEvents.emit('booking.cancelled', { bookingId: String(b._id), by: 'admin' });
+    }
+    if (progressed) retries = 0;
+    else if (++retries >= 3) break;
   }
-  return bookings.length;
+  return cancelledCount;
 }

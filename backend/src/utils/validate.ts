@@ -2,9 +2,14 @@ import { badRequest } from './AppError';
 
 type RuleType = 'string' | 'email' | 'number' | 'boolean' | 'date' | 'array' | 'object';
 
+/** Shared phone number rule (matches frontend/src/app/shared/validators.ts): 9-15 digits/spaces/hyphens, optional leading +. */
+export const PHONE_RE = /^\+?[0-9][0-9\s-]{8,14}$/;
+
 export interface Rule {
   type: RuleType;
   required?: boolean;
+  /** True only for optional fields that callers are allowed to clear with null or "". */
+  nullable?: boolean;
   min?: number; // string length / number value / array length
   max?: number;
   enum?: readonly (string | number)[];
@@ -21,15 +26,23 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 function check(field: string, value: unknown, rule: Rule): FieldError | null {
   const err = (r: string, params?: Record<string, unknown>) => ({ field, rule: r, params });
-  if (value === undefined || value === null || value === '') {
+  if (value === undefined) {
     return rule.required ? err('required') : null;
+  }
+  if (value === null || value === '') {
+    if (rule.nullable && !rule.required) return null;
+    if (value === null) return rule.required ? err('required') : err('type');
+    if (rule.min !== undefined && (rule.type === 'string' || rule.type === 'email') && !rule.required) {
+      return err('minlength', { min: rule.min });
+    }
+    return err('required');
   }
   switch (rule.type) {
     case 'string':
     case 'email': {
       if (typeof value !== 'string') return err('type');
       const v = value.trim();
-      if (rule.required && !v) return err('required');
+      if (!v) return rule.nullable && !rule.required ? null : err('required');
       if (rule.type === 'email' && !EMAIL_RE.test(v)) return err('email');
       if (rule.min !== undefined && v.length < rule.min) return err('minlength', { min: rule.min });
       if (rule.max !== undefined && v.length > rule.max) return err('maxlength', { max: rule.max });
@@ -37,17 +50,16 @@ function check(field: string, value: unknown, rule: Rule): FieldError | null {
       break;
     }
     case 'number': {
-      const n = typeof value === 'number' ? value : Number(value);
-      if (!Number.isFinite(n)) return err('type');
-      if (rule.min !== undefined && n < rule.min) return err('min', { min: rule.min });
-      if (rule.max !== undefined && n > rule.max) return err('max', { max: rule.max });
+      if (typeof value !== 'number' || !Number.isFinite(value)) return err('type');
+      if (rule.min !== undefined && value < rule.min) return err('min', { min: rule.min });
+      if (rule.max !== undefined && value > rule.max) return err('max', { max: rule.max });
       break;
     }
     case 'boolean':
       if (typeof value !== 'boolean') return err('type');
       break;
     case 'date':
-      if (Number.isNaN(new Date(value as string).getTime())) return err('date');
+      if ((typeof value !== 'string' && !(value instanceof Date)) || Number.isNaN(new Date(value).getTime())) return err('date');
       break;
     case 'array':
       if (!Array.isArray(value)) return err('type');

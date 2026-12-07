@@ -274,9 +274,10 @@ export type PromotionTarget = { kind: 'all' } | { kind: 'route'; from: string; t
 export interface AdminPromotion {
   id: string;
   title: string;
+  titles?: Partial<Record<Lang, string>>;
   target: PromotionTarget;
   languages: Lang[];
-  status: 'sending' | 'sent';
+  status: 'sending' | 'sent' | 'failed';
   recipients: number;
   sent: number;
   createdAt: string;

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, Injector, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -26,15 +26,50 @@ export class AuthService {
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
   readonly isVerified = computed(() => !!this.user()?.emailVerified);
 
-  /** Called once at startup: restores the session from a stored token. */
+  private restoreTimer: ReturnType<typeof setTimeout> | null = null;
+  private restoreDelayMs = 3_000;
+  private readonly onOnline = () => {
+    if (this.token() && !this.user()) void this.restore();
+  };
+
+  /**
+   * Called once at startup: restores the session from a stored token.
+   * Only clears the session on 401; transient errors (cold start, 502/503, offline) keep the token and retry in the background.
+   */
   async restore(): Promise<void> {
-    if (!this.token()) return;
+    const token = this.token();
+    if (!token) return;
+    this.cancelRestoreRetry();
     try {
       const { user } = await firstValueFrom(this.http.get<{ user: User }>(apiUrl('/api/users/me')));
-      await this.setSession(this.token()!, user);
-    } catch {
-      this.clearSession();
+      if (this.token() !== token) return; // signed out or switched account while the request was in flight
+      this.restoreDelayMs = 3_000;
+      await this.setSession(token, user);
+    } catch (err) {
+      if (this.token() !== token) return;
+      if (err instanceof HttpErrorResponse && err.status === 401) {
+        this.clearSession();
+      } else {
+        this.scheduleRestoreRetry();
+      }
     }
+  }
+
+  private scheduleRestoreRetry(): void {
+    if (!this.token() || this.user() || this.restoreTimer) return;
+    window.addEventListener('online', this.onOnline, { once: true });
+    const delay = this.restoreDelayMs;
+    this.restoreDelayMs = Math.min(this.restoreDelayMs * 2, 30_000);
+    this.restoreTimer = setTimeout(() => {
+      this.restoreTimer = null;
+      void this.restore();
+    }, delay);
+  }
+
+  private cancelRestoreRetry(): void {
+    if (this.restoreTimer) clearTimeout(this.restoreTimer);
+    this.restoreTimer = null;
+    window.removeEventListener('online', this.onOnline);
   }
 
   async login(email: string, password: string): Promise<User> {
@@ -102,6 +137,7 @@ export class AuthService {
   }
 
   clearSession(): void {
+    this.cancelRestoreRetry();
     this.token.set(null);
     this.user.set(null);
     writeStorage(STORAGE_KEYS.token, null);
@@ -114,6 +150,7 @@ export class AuthService {
    * the browser, possibly by another account, never override the profile.
    */
   private async setSession(token: string, user: User, signedIn = false): Promise<void> {
+    this.cancelRestoreRetry();
     this.token.set(token);
     writeStorage(STORAGE_KEYS.token, token);
     this.user.set(user);

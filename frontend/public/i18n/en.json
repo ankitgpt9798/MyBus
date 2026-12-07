@@ -10,6 +10,7 @@
     "PLEASE_WAIT": "Please wait…",
     "TRAVELLER": "Traveller",
     "DURATION": "{{h}}h {{m}}m",
+    "DURATION_MIN": "{{m}}m",
     "SELECT": "Select",
     "CANCEL": "Cancel"
   },
@@ -20,7 +21,8 @@
     "LANGUAGE": "Language",
     "SWITCH_TO_DARK": "Switch to dark mode",
     "SWITCH_TO_LIGHT": "Switch to light mode",
-    "DARK_MODE": "Dark mode"
+    "DARK_MODE": "Dark mode",
+    "LIGHT_MODE": "Light mode"
   },
   "NAV": {
     "BUS_TICKETS": "Bus tickets",
@@ -474,6 +476,7 @@
     "NO_NOTIFICATIONS": "No notifications match these filters.",
     "RETRY_NOW": "Retry now",
     "RETRY_SENT": "Delivered on retry",
+    "RETRY_PARTIAL": "Partly delivered. Another channel still failed — see the error in the log.",
     "RETRY_FAILED": "The retry failed again. See the error in the log.",
     "OFFERS": "Offers",
     "OFFER": {
@@ -508,6 +511,7 @@
       "LANGUAGES": "Languages",
       "STATUS_SENDING": "Sending",
       "STATUS_SENT": "Sent",
+      "STATUS_FAILED": "Failed",
       "PROGRESS": "{{sent}} of {{total}} sent",
       "NONE_YET": "No offers sent yet.",
       "AUDIENCE_ALL": "Everyone who opted in",
@@ -696,6 +700,7 @@
     "INVALID_JSON": "The request could not be read. Please try again.",
     "DUPLICATE": "This record already exists.",
     "NOT_FOUND": "The requested item could not be found.",
+    "METHOD_NOT_ALLOWED": "This action is not allowed for this address.",
     "AUTH_REQUIRED": "Please log in to continue.",
     "AUTH_TOKEN_INVALID": "Your session has expired. Please log in again.",
     "AUTH_FORBIDDEN": "You are not allowed to do this.",
@@ -764,6 +769,7 @@
     "PLANNER_NO_ROUTE": "No road route was found between these places.",
     "PLANNER_TOO_MANY_WAYPOINTS": "You can add at most 5 stops.",
     "PLANNER_OUTSIDE_INDIA": "Please choose places in India.",
+    "PLANNER_DEPART_RANGE": "Choose a departure time between now and 14 days from today.",
     "PLANNER_TILES_UNAVAILABLE": "Map tiles are not available right now.",
     "PLANNER_SAVED_LIMIT": "You can save up to 20 routes. Delete one to save another.",
     "PLANNER_SAVED_DUPLICATE": "This route is already saved.",
@@ -850,6 +856,16 @@
       "sent": "Sent",
       "failed": "Failed",
       "skipped": "Skipped"
+    },
+    "TRANSPORT": {
+      "inbox": "In-app inbox",
+      "console": "Server log",
+      "brevo-api": "Brevo",
+      "smtp": "SMTP",
+      "webpush": {
+        "one": "Web push ({{count}} device)",
+        "other": "Web push ({{count}} devices)"
+      }
     },
     "SKIP": {
       "preference_off": "Turned off by the user",
@@ -1388,7 +1404,9 @@
       "slow": "Slow",
       "queuing": "Queuing",
       "stationary": "Stationary",
-      "closed": "Closed"
+      "closed": "Closed",
+      "roadworks": "Road works",
+      "other": "Other routes"
     },
     "DELAY_MIN": {
       "one": "+{{count}} min delay",

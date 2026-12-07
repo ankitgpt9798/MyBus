@@ -51,6 +51,15 @@ async function tomtomGet(path: string, params: Record<string, string | number | 
     throw new ProviderError('auth');
   }
   if (!res.ok) {
+    if (res.status === 400 && as === 'json') {
+      const errBody = (await res.json().catch(() => null)) as { detailedError?: { code?: string }; error?: { description?: string } } | null;
+      const code = errBody?.detailedError?.code ?? '';
+      const desc = errBody?.error?.description ?? '';
+      if (code === 'NO_ROUTE_FOUND' || code === 'MAP_MATCHING_FAILURE' || /NO_ROUTE_FOUND/i.test(desc)) {
+        throw new AppError(404, 'PLANNER_NO_ROUTE', 'No road route was found between these places');
+      }
+      throw new ProviderError('bad_request');
+    }
     void res.body?.cancel();
     throw new ProviderError(res.status === 429 ? 'rate_limited' : res.status === 400 ? 'bad_request' : 'unreachable');
   }
@@ -142,10 +151,23 @@ function fromTomtom(r: TomtomResult): Place | null {
   return { id: `tt:${r.id}`, label: label ?? a.freeformAddress ?? '', address: a.freeformAddress ?? '', lat: r.position.lat, lon: r.position.lon, type };
 }
 
+const DUPLICATE_PLACE_M = 2_000;
+
+/** Drops duplicate place suggestions sharing the same label within ~2 km of an earlier result. */
+export function dedupePlaces(places: Place[]): Place[] {
+  const out: Place[] = [];
+  for (const p of places) {
+    const label = p.label.trim().toLowerCase();
+    if (out.some((e) => e.label.trim().toLowerCase() === label && distanceM(e, p) <= DUPLICATE_PLACE_M)) continue;
+    out.push(p);
+  }
+  return out;
+}
+
 async function tomtomSearch(q: string, near: Point | null): Promise<Place[]> {
   const params = { typeahead: true, limit: 8, countrySet: 'IN', view: 'IN', language: TOMTOM_LANGUAGE, ...(near && { lat: near.lat, lon: near.lon }) };
   const data = (await tomtomGet(`/search/2/search/${encodeURIComponent(q)}.json`, params, 'json')) as { results?: TomtomResult[] };
-  return (data.results ?? []).map(fromTomtom).filter((p): p is Place => !!p);
+  return dedupePlaces((data.results ?? []).map(fromTomtom).filter((p): p is Place => !!p));
 }
 
 type LocalPlace = { id: string; name: string; city: string; lat: number; lon: number; type: 'city' | 'stop' };
@@ -263,6 +285,8 @@ export interface PlanInput {
   end: Point;
   waypoints: Point[];
   departAt?: Date;
+  /** Skip the short route cache (used by the user's manual "Refresh now" button). */
+  fresh?: boolean;
 }
 
 export interface PlanResult {
@@ -382,6 +406,14 @@ interface OsrmRoute {
   legs: { distance: number; duration: number }[];
 }
 
+interface OsrmWaypoint {
+  location?: [number, number];
+  distance?: number;
+}
+
+/** Reject OSRM routes whose requested points were snapped farther than this onto a distant road network. */
+export const MAX_OSRM_SNAP_M = 5_000;
+
 async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
   const all = [input.start, ...input.waypoints, input.end];
   const coords = all.map((p) => `${p.lon},${p.lat}`).join(';');
@@ -393,12 +425,33 @@ async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
   } catch (err) {
     throw new ProviderError((err as Error).name === 'TimeoutError' ? 'timeout' : 'unreachable');
   }
-  const data = (await res.json().catch(() => null)) as { code?: string; routes?: OsrmRoute[] } | null;
+  const data = (await res.json().catch(() => null)) as { code?: string; routes?: OsrmRoute[]; waypoints?: OsrmWaypoint[] } | null;
   if (data?.code === 'NoRoute' || data?.code === 'NoSegment') throw new AppError(404, 'PLANNER_NO_ROUTE', 'No road route was found between these places');
   if (!res.ok || data?.code !== 'Ok' || !data.routes?.length) throw new ProviderError('unreachable');
+  if (data.waypoints?.length === all.length) {
+    const snappedTooFar = data.waypoints.some((w, i) => {
+      const dist =
+        typeof w.distance === 'number' && Number.isFinite(w.distance)
+          ? w.distance
+          : w.location
+            ? distanceM(all[i], { lat: w.location[1], lon: w.location[0] })
+            : 0;
+      return dist > MAX_OSRM_SNAP_M;
+    });
+    if (snappedTooFar) throw new AppError(404, 'PLANNER_NO_ROUTE', 'No road route was found between these places');
+  }
   const departure = input.departAt ?? new Date();
   return data.routes.slice(0, 3).map((r, i) => {
     const raw = r.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
+    const first = raw[0];
+    const last = raw[raw.length - 1];
+    if (
+      first &&
+      last &&
+      (distanceM(input.start, { lat: first[0], lon: first[1] }) > MAX_OSRM_SNAP_M || distanceM(input.end, { lat: last[0], lon: last[1] }) > MAX_OSRM_SNAP_M)
+    ) {
+      throw new AppError(404, 'PLANNER_NO_ROUTE', 'No road route was found between these places');
+    }
     // Leg boundaries: the point nearest to each waypoint.
     const legStarts = [0, ...input.waypoints.map((w) => nearestIndex(raw, w))];
     const { points, index } = simplify(raw, new Set(legStarts), MAX_ROUTE_POINTS);
@@ -455,7 +508,7 @@ const routeKey = (input: PlanInput) =>
  */
 export async function planRoutes(input: PlanInput): Promise<PlanResult> {
   const key = routeKey(input);
-  const hit = routeCache.get(key);
+  const hit = input.fresh ? undefined : routeCache.get(key);
   if (hit && Date.now() - hit.at < env.planner.routeCacheMs) return hit.result;
   let reason: FallbackReason;
   try {
@@ -500,7 +553,7 @@ export async function mapTile(style: 'main' | 'night', z: number, x: number, y: 
 // ---------- Traffic flow tiles
 
 export const TRAFFIC_STYLES = ['relative0', 'relative0-dark', 'absolute'] as const;
-const TRAFFIC_TILE_TTL_MS = 2 * 60 * 1000;
+const TRAFFIC_TILE_TTL_MS = 60 * 1000;
 const trafficTileCache = new Map<string, { at: number; png: Buffer }>();
 
 /** A TomTom Traffic Flow raster tile (transparent overlay), cached for two minutes because traffic changes. */

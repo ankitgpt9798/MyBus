@@ -82,16 +82,16 @@ async function readPostInput(body: Record<string, unknown>, partial: boolean) {
     board: { type: 'string', required: !partial, enum: BOARDS },
     title: { type: 'string', required: !partial, min: POST_TITLE.min, max: POST_TITLE.max },
     body: { type: 'string', required: !partial, min: POST_BODY.min, max: POST_BODY.max },
-    city: { type: 'string', enum: ['', ...cities] },
-    routeId: { type: 'string' },
+    city: { type: 'string', nullable: true, enum: ['', ...cities] },
+    routeId: { type: 'string', nullable: true },
   });
   const out: { board?: string; title?: string; body?: string; route?: Id | null; city?: string | null } = {};
   if (body.board !== undefined) out.board = String(body.board);
   if (body.title !== undefined) out.title = String(body.title).trim();
   if (body.body !== undefined) out.body = String(body.body).replace(/\r\n/g, '\n').trim();
-  if (body.city !== undefined) out.city = String(body.city) || null;
+  if (body.city !== undefined) out.city = body.city ? String(body.city) : null;
   if (body.routeId !== undefined) {
-    const id = String(body.routeId);
+    const id = body.routeId ? String(body.routeId) : '';
     if (!id) out.route = null;
     else {
       const route = isObjectId(id) ? await Route.findById(id).select('_id').lean() : null;
@@ -424,8 +424,8 @@ async function toggleLike(model: typeof Post | typeof Comment, id: Id, userId: I
   return withKeyLock(`like:${userId}:${id}`, async () => {
     const M = model as typeof Post;
     const doc =
-      (await M.findOneAndUpdate({ _id: id, likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { new: true })) ??
-      (await M.findOneAndUpdate({ _id: id, likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { new: true }));
+      (await M.findOneAndUpdate({ _id: id, likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { returnDocument: 'after' })) ??
+      (await M.findOneAndUpdate({ _id: id, likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { returnDocument: 'after' }));
     if (!doc) throw model === Comment ? notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found') : notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
     const liked = doc.likedBy.some((u) => String(u) === String(userId));
     await recordReaction(userId, kind, id, liked, post);
@@ -446,7 +446,7 @@ export async function likePost(req: Request, res: Response) {
 /** POST /community/posts/:id/comments { body, parentId? }: replies go one level deep. */
 export async function addComment(req: Request, res: Response) {
   const post = await loadVisiblePost(req.params.id);
-  validate(req.body, { body: { type: 'string', required: true, min: COMMENT_BODY.min, max: COMMENT_BODY.max }, parentId: { type: 'string' } });
+  validate(req.body, { body: { type: 'string', required: true, min: COMMENT_BODY.min, max: COMMENT_BODY.max }, parentId: { type: 'string', nullable: true } });
   const body = String(req.body.body).replace(/\r\n/g, '\n').trim();
   checkGuidelines({ body });
   let parent: Id | undefined;
@@ -498,7 +498,7 @@ export async function likeComment(req: Request, res: Response) {
 // ---------- Reports (verified users) and sharing (anyone)
 
 function readReport(body: unknown) {
-  validate(body ?? {}, { reason: { type: 'string', required: true, enum: COMMUNITY_REPORT_REASONS }, note: { type: 'string', max: 300 } });
+  validate(body ?? {}, { reason: { type: 'string', required: true, enum: COMMUNITY_REPORT_REASONS }, note: { type: 'string', nullable: true, max: 300 } });
   const b = body as { reason: string; note?: string };
   return { reason: b.reason, note: b.note?.trim() || undefined };
 }
@@ -555,7 +555,7 @@ export async function sharePost(req: Request, res: Response) {
   validate(req.body ?? {}, { network: { type: 'string', required: true, enum: SHARE_NETWORKS } });
   const post = await loadVisiblePost(req.params.id);
   const counted = counts(req, 'share', post._id);
-  const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`shares.${req.body.network}`]: 1, shareCount: 1 } }, { new: true }) : post;
+  const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`shares.${req.body.network}`]: 1, shareCount: 1 } }, { returnDocument: 'after' }) : post;
   res.json({ counted, shareCount: updated?.shareCount ?? 0 });
 }
 
@@ -564,7 +564,7 @@ export async function visitPost(req: Request, res: Response) {
   validate(req.body ?? {}, { source: { type: 'string', required: true, enum: SHARE_NETWORKS } });
   const post = await loadVisiblePost(req.params.id);
   const counted = counts(req, 'visit', post._id);
-  const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`visits.${req.body.source}`]: 1, visitCount: 1 } }, { new: true }) : post;
+  const updated = counted ? await Post.findByIdAndUpdate(post._id, { $inc: { [`visits.${req.body.source}`]: 1, visitCount: 1 } }, { returnDocument: 'after' }) : post;
   res.json({ counted, visitCount: updated?.visitCount ?? 0 });
 }
 
@@ -676,8 +676,8 @@ async function moderate(req: Request, set: Record<string, unknown>, unset: Recor
   const update = { $set: set, ...(Object.keys(unset).length && { $unset: unset }) };
   const doc =
     type === 'post'
-      ? await Post.findByIdAndUpdate(req.params.id, update, { new: true })
-      : await Comment.findByIdAndUpdate(req.params.id, update, { new: true });
+      ? await Post.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' })
+      : await Comment.findByIdAndUpdate(req.params.id, update, { returnDocument: 'after' });
   if (!doc) throw missing();
   const postId = type === 'post' ? doc._id : (doc as unknown as { post: Id }).post;
   // Hidden or removed: the post's photos stop being public; restored: they are public again.
@@ -688,7 +688,7 @@ async function moderate(req: Request, set: Record<string, unknown>, unset: Recor
 
 /** POST /admin/community/:type/:id/hide { note? } */
 export async function adminHide(req: Request, res: Response) {
-  validate(req.body ?? {}, { note: { type: 'string', max: 300 } });
+  validate(req.body ?? {}, { note: { type: 'string', nullable: true, max: 300 } });
   const before = await statusOf(req);
   const result = await moderate(req, { status: 'hidden', moderation: { reason: 'moderator', note: req.body?.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } });
   if (before !== 'hidden') await notifyModerated(result.item.type, result.item.id, 'hidden', 'moderator');
@@ -697,7 +697,7 @@ export async function adminHide(req: Request, res: Response) {
 
 /** POST /admin/community/:type/:id/remove { reason, note? }: reason required. */
 export async function adminRemove(req: Request, res: Response) {
-  validate(req.body ?? {}, { reason: { type: 'string', required: true, enum: COMMUNITY_REMOVE_REASONS }, note: { type: 'string', max: 300 } });
+  validate(req.body ?? {}, { reason: { type: 'string', required: true, enum: COMMUNITY_REMOVE_REASONS }, note: { type: 'string', nullable: true, max: 300 } });
   const before = await statusOf(req);
   const result = await moderate(req, { status: 'removed', moderation: { reason: req.body.reason, note: req.body.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } });
   if (before !== 'removed') await notifyModerated(result.item.type, result.item.id, 'removed', req.body.reason);

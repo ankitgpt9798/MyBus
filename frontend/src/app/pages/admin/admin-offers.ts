@@ -4,7 +4,7 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { TranslatePipe } from '@ngx-translate/core';
 import { ApiService } from '../../core/api.service';
 import { errorKey } from '../../core/api-error';
-import { LANGUAGES } from '../../core/language.service';
+import { LANGUAGES, LanguageService } from '../../core/language.service';
 import { AdminPromotion, Lang, PromotionDraft, PromotionTarget } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { FieldError } from '../../shared/field-error';
@@ -156,13 +156,14 @@ const requiredWithSibling =
             </thead>
             <tbody>
               @for (c of campaigns(); track c.id) {
+                @let t = campaignTitle(c);
                 <tr [attr.data-campaign]="c.id">
                   <td class="nowrap">{{ c.createdAt | appDate: 'datetime' }}</td>
-                  <td>{{ c.title }}</td>
+                  <td [attr.lang]="t.fallback ? 'en' : null">{{ t.text }}</td>
                   <td>{{ audienceKey(c.target) | translate: { from: ($any(c.target).from | city), to: ($any(c.target).to | city), city: ($any(c.target).city | city) } }}</td>
-                  <td class="nowrap">{{ c.languages.join(', ').toUpperCase() }}</td>
+                  <td>{{ languageNames(c.languages) }}</td>
                   <td class="nowrap">
-                    <span [class]="'badge ' + (c.status === 'sent' ? 'badge-success' : 'badge-info')">{{ (c.status === 'sent' ? 'ADMIN.OFFER.STATUS_SENT' : 'ADMIN.OFFER.STATUS_SENDING') | translate }}</span>
+                    <span [class]="'badge ' + statusBadge(c.status)">{{ 'ADMIN.OFFER.STATUS_' + c.status.toUpperCase() | translate }}</span>
                     <div class="muted small progress">{{ 'ADMIN.OFFER.PROGRESS' | translate: { sent: (c.sent | num), total: (c.recipients | num) } }}</div>
                   </td>
                 </tr>
@@ -193,6 +194,7 @@ const requiredWithSibling =
 export class AdminOffersPage implements OnInit {
   private readonly api = inject(ApiService);
   private readonly toast = inject(ToastService);
+  private readonly language = inject(LanguageService);
   private readonly fb = inject(FormBuilder).nonNullable;
   private readonly destroyRef = inject(DestroyRef);
   protected readonly otherLangs = LANGUAGES.filter((l) => OTHER_LANGS.includes(l.code));
@@ -329,5 +331,20 @@ export class AdminOffersPage implements OnInit {
 
   protected audienceKey(t: PromotionTarget): string {
     return t.kind === 'route' ? 'ADMIN.OFFER.AUDIENCE_ROUTE' : t.kind === 'city' ? 'ADMIN.OFFER.AUDIENCE_CITY' : 'ADMIN.OFFER.AUDIENCE_ALL';
+  }
+
+  protected campaignTitle(c: AdminPromotion): { text: string; fallback: boolean } {
+    const lang = this.language.current();
+    const localized = c.titles?.[lang]?.trim();
+    if (localized) return { text: localized, fallback: false };
+    return { text: c.title, fallback: lang !== 'en' };
+  }
+
+  protected languageNames(codes: Lang[]): string {
+    return codes.map((code) => LANGUAGES.find((l) => l.code === code)?.label ?? code.toUpperCase()).join(', ');
+  }
+
+  protected statusBadge(status: AdminPromotion['status']): string {
+    return status === 'sent' ? 'badge-success' : status === 'failed' ? 'badge-danger' : 'badge-info';
   }
 }

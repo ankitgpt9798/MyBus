@@ -11,8 +11,8 @@ import { PluralPipe } from './plural.pipe';
   imports: [TranslatePipe, AppDatePipe, CityPipe, StopPipe, InrPipe, PluralPipe],
   template: `
     @if (offer(); as o) {
-      <strong>{{ o.title }}</strong>
-      <span class="body">{{ o.body }}</span>
+      <strong [attr.lang]="o.fallback ? 'en' : null">{{ o.title }}</strong>
+      <span class="body" [attr.lang]="o.fallback ? 'en' : null">{{ o.body }}</span>
     } @else {
       <strong>{{ 'NOTIFY.TYPES.' + n().type | translate }}</strong>
       <span class="body">
@@ -59,13 +59,14 @@ export class NotificationText {
   private readonly language = inject(LanguageService);
   readonly n = input.required<AppNotification>();
 
-  /** Offers carry every language version; show the current UI language, falling back to English. */
+  /** Offers carry every language version; show the current UI language, falling back to English (marked lang="en"). */
   protected readonly offer = computed(() => {
     const n = this.n();
     if (n.type !== 'promotion') return null;
-    const tr = n.params.translations?.[this.language.current()];
-    if (tr?.title && tr.body) return tr;
-    return { title: n.params.title || n.title, body: n.params.body || n.body };
+    const lang = this.language.current();
+    const tr = n.params.translations?.[lang];
+    if (tr?.title?.trim() && tr.body?.trim()) return { title: tr.title, body: tr.body, fallback: false };
+    return { title: n.params.title || n.title, body: n.params.body || n.body, fallback: lang !== 'en' };
   });
 
   protected readonly bodyKey = computed(() => {

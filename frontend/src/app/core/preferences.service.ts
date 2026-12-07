@@ -27,7 +27,10 @@ export class PreferencesService {
   private reported: Promise<boolean> | null = null;
 
   async setLanguage(lang: Lang): Promise<SaveResult> {
-    await this.language.use(lang);
+    if (!(await this.language.use(lang))) {
+      this.toast.error('ERRORS.NETWORK');
+      return 'failed';
+    }
     return this.save({ language: lang });
   }
 

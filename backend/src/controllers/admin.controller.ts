@@ -119,7 +119,7 @@ export async function createTrip(req: Request, res: Response) {
     routeId: { type: 'string', required: true },
     busId: { type: 'string', required: true },
     departureTime: { type: 'date', required: true },
-    arrivalTime: { type: 'date' },
+    arrivalTime: { type: 'date', nullable: true },
     fare: { type: 'number', required: true, min: 1, max: 20000 },
   });
   const { routeId, busId, fare } = req.body;

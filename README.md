@@ -14,7 +14,7 @@ frontend/   Angular app (standalone components, SCSS)
 
 ## Prerequisites
 
-- Node.js 22.22+ or 24.15+ (npm 10+)
+- Node.js 22.22.3+ or 24.15+ (npm 10+)
 - MongoDB 7+ running locally (default `mongodb://127.0.0.1:27017`)
 - Git
 
@@ -124,7 +124,7 @@ This resets the catalogue, bookings, reviews and community content (posts, photo
 It also creates:
 
 - operators, buses and routes between 10 Indian cities
-- trips for the past 6 days and the next 14 days
+- trips for the past 6 days and the next 65 days
 
 ## Run (development)
 

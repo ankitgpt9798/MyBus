@@ -161,7 +161,7 @@ export class NotificationsPage implements OnInit {
   protected readonly filtered = computed(() => !!this.type() || this.unreadOnly());
 
   constructor() {
-    // New notifications arrive live; read state is synced from the user's other tabs.
+    // New notifications arrive live; read state is synced item by item from other tabs, and reconnects reload missed items.
     this.notifications.events.pipe(takeUntilDestroyed(inject(DestroyRef))).subscribe((e) => {
       if (e.kind === 'notification') {
         const n = e.notification;
@@ -170,9 +170,13 @@ export class NotificationsPage implements OnInit {
         this.total.update((t) => t + 1);
       } else if (e.kind === 'delivery') {
         this.items.update((list) => list.map((x) => (x.id === e.id ? { ...x, deliveries: e.deliveries } : x)));
+      } else if (e.kind === 'reconnected') {
+        if (!this.loading()) void this.load(1);
       } else if (e.unread === 0) {
         this.items.update((list) => (this.unreadOnly() ? [] : list.map((x) => ({ ...x, read: true }))));
         if (this.unreadOnly()) this.total.set(0);
+      } else if (e.readId) {
+        this.applyReadLocal(e.readId);
       }
     });
   }
@@ -222,11 +226,16 @@ export class NotificationsPage implements OnInit {
     if (n.read) return;
     try {
       await this.notifications.markRead(n);
-      this.items.update((list) => (this.unreadOnly() ? list.filter((x) => x.id !== n.id) : list.map((x) => (x.id === n.id ? { ...x, read: true } : x))));
-      if (this.unreadOnly()) this.total.update((t) => t - 1);
+      this.applyReadLocal(n.id);
     } catch (err) {
       this.error.set(errorKey(err));
     }
+  }
+
+  private applyReadLocal(id: string): void {
+    if (!this.items().some((x) => x.id === id && !x.read)) return;
+    this.items.update((list) => (this.unreadOnly() ? list.filter((x) => x.id !== id) : list.map((x) => (x.id === id ? { ...x, read: true } : x))));
+    if (this.unreadOnly()) this.total.update((t) => Math.max(0, t - 1));
   }
 
   protected async markAll(): Promise<void> {

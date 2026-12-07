@@ -35,7 +35,8 @@ export class NotificationService {
   readonly events = new Subject<
     | { kind: 'notification'; notification: AppNotification }
     | { kind: 'delivery'; id: string; deliveries: AppNotification['deliveries'] }
-    | { kind: 'unread'; unread: number }
+    | { kind: 'unread'; unread: number; readId?: string }
+    | { kind: 'reconnected' }
   >();
 
   private source: EventSource | null = null;
@@ -44,6 +45,8 @@ export class NotificationService {
   private heartbeatMs = 15_000;
   private reconnectDelay = RECONNECT_MIN_MS;
   private generation = 0;
+  private hasConnected = false;
+  private disconnectedOnce = false;
 
   constructor() {
     effect(() => {
@@ -54,6 +57,8 @@ export class NotificationService {
           void this.connect();
         } else {
           this.disconnect();
+          this.hasConnected = false;
+          this.disconnectedOnce = false;
           this.unread.set(0);
           this.latest.set([]);
         }
@@ -70,7 +75,10 @@ export class NotificationService {
     }, POLL_MS);
     const online = () => this.reconnectNow();
     // A page kept in the back/forward cache would otherwise hold its stream (and an HTTP/1.1 connection slot) open.
-    const pageHide = () => this.disconnect();
+    const pageHide = () => {
+      this.disconnectedOnce = true;
+      this.disconnect();
+    };
     const pageShow = (e: PageTransitionEvent) => {
       if (e.persisted) this.reconnectNow();
     };
@@ -137,6 +145,7 @@ export class NotificationService {
       // reconnect with a fresh token.
       const drop = () => {
         if (this.source !== es) return;
+        this.disconnectedOnce = true;
         es.close();
         this.source = null;
         this.live.set(false);
@@ -152,10 +161,17 @@ export class NotificationService {
       es.addEventListener('ready', (e) => {
         const data = JSON.parse((e as MessageEvent<string>).data) as { unread: number; heartbeatMs?: number };
         if (data.heartbeatMs) this.heartbeatMs = data.heartbeatMs;
+        const reconnected = this.hasConnected || this.disconnectedOnce;
+        this.hasConnected = true;
+        this.disconnectedOnce = false;
         this.live.set(true);
         this.reconnectDelay = RECONNECT_MIN_MS;
         this.unread.set(data.unread);
         alive();
+        if (reconnected) {
+          if (this.latest().length) void this.loadLatest();
+          this.events.next({ kind: 'reconnected' });
+        }
       });
       es.addEventListener('ping', alive);
       es.addEventListener('notification', (e) => {
@@ -164,10 +180,11 @@ export class NotificationService {
       });
       es.addEventListener('unread', (e) => {
         alive();
-        const { unread } = JSON.parse((e as MessageEvent<string>).data) as { unread: number };
+        const { unread, readId } = JSON.parse((e as MessageEvent<string>).data) as { unread: number; readId?: string };
         this.unread.set(unread);
+        if (readId) this.markOneLocal(readId);
         if (unread === 0) this.markAllLocal();
-        this.events.next({ kind: 'unread', unread });
+        this.events.next({ kind: 'unread', unread, readId });
       });
       es.addEventListener('delivery', (e) => {
         alive();
@@ -187,6 +204,7 @@ export class NotificationService {
       });
       es.onerror = drop;
     } catch {
+      this.disconnectedOnce = true;
       if (gen === this.generation) this.scheduleReconnect();
     }
   }
@@ -224,6 +242,8 @@ export class NotificationService {
 
   /** Closes the live stream (e.g. right before logging out). */
   stop(): void {
+    this.hasConnected = false;
+    this.disconnectedOnce = false;
     this.disconnect();
   }
 
@@ -235,6 +255,10 @@ export class NotificationService {
     this.source?.close();
     this.source = null;
     this.live.set(false);
+  }
+
+  private markOneLocal(id: string): void {
+    this.latest.update((list) => list.map((x) => (x.id === id && !x.read ? { ...x, read: true } : x)));
   }
 
   private markAllLocal(): void {

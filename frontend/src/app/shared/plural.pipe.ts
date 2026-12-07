@@ -19,7 +19,7 @@ export function translatePlural(translate: TranslateService, key: string, count:
   const lang = translate.currentLang() ?? 'en';
   const variant = `${key}.${category(lang, count)}`;
   const text = translate.instant(variant, params) as string;
-  return text === variant ? (translate.instant(`${key}.other`, params) as string) : text;
+  return !text || text === variant ? (translate.instant(`${key}.other`, params) as string) : text;
 }
 
 /** {{ 'SEARCH.RESULTS_COUNT' | plural: trips.length : { count: (trips.length | num) } }} */

@@ -42,6 +42,7 @@
   transition: transform 0.2s;
   &:hover { transform: rotate(180deg); }
 }
+.date-preview { line-height: 1.2; }
 .quick-dates { display: flex; gap: 0.4rem; }
 .sf-submit { margin-top: 1.4rem; min-height: 48px; }
 .compact {

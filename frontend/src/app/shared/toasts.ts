@@ -14,7 +14,7 @@ import { TranslateOrPipe } from './translate-or.pipe';
     <div class="toasts" aria-live="polite">
       @for (t of toast.toasts(); track t.id) {
         <div [class]="'toast toast-' + t.kind" role="status" [attr.data-toast]="t.notification ? 'notification' : t.key">
-          <app-icon [name]="t.kind === 'error' ? 'alert' : t.notification ? 'bell' : 'check'" [size]="18" />
+          <app-icon [name]="t.kind === 'error' ? 'alert' : t.notification ? 'bell' : t.kind === 'info' ? 'info' : 'check'" [size]="18" />
           @if (t.notification; as n) {
             <span class="sr-only">{{ t.key | translate }}</span>
             @if (n.bookingId) {

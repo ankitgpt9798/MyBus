@@ -18,7 +18,7 @@ import {
 import { appEvents } from '../services/events';
 import { AppError, badRequest, conflict, notFound } from '../utils/AppError';
 import { MINUTE_MS } from '../utils/time';
-import { FieldError, Rule, isObjectId, validate } from '../utils/validate';
+import { FieldError, PHONE_RE, Rule, isObjectId, validate } from '../utils/validate';
 import { MAX_SEATS_PER_BOOKING } from './trip.controller';
 
 /** Unpaid seat holds one account may have open at a time (across trips); older ones are released for a new one. */
@@ -32,7 +32,7 @@ export const MAX_OPEN_HOLDS = 3;
  * A pending booking can be cancelled at any time to release its seats.
  */
 
-export const PHONE_RE = /^\+?[0-9][0-9\s-]{8,14}$/;
+export { PHONE_RE };
 type BookingDoc = BookingAttrs & { _id: Types.ObjectId; createdAt?: Date };
 
 const pointWithTime = (p: { name: string; offsetMinutes: number }, departure: Date) => ({
@@ -158,34 +158,34 @@ export async function createBooking(req: Request, res: Response) {
   if (!boarding) throw badRequest('VALIDATION_ERROR', 'Invalid boarding point', [{ field: 'boardingPoint', rule: 'enum' }]);
   if (!dropping) throw badRequest('VALIDATION_ERROR', 'Invalid dropping point', [{ field: 'droppingPoint', rule: 'enum' }]);
 
-  // Free seats from expired holds, and drop this user's earlier unpaid hold on the same trip.
+  // Free seats from expired holds, then acquire any new seats BEFORE dropping the user's previous hold on this trip
+  // so a conflict on the new seats never loses both holds.
   await expireStaleHolds();
-  const releaseHold = async (p: { _id: Types.ObjectId; trip: Types.ObjectId; seats: string[] }) => {
-    const released = await Booking.updateOne(
-      { _id: p._id, status: 'pending' },
-      { $set: { status: 'cancelled', cancellation: { cancelledAt: new Date(), by: 'user', reason: 'replaced', refundPercent: 0, refundAmount: 0 } } },
-    );
-    if (released.modifiedCount) await releaseSeats(p.trip, p.seats);
-  };
-  for (const p of await Booking.find({ user: req.user!._id, trip: trip._id, status: 'pending' }).select('trip seats')) await releaseHold(p);
-  // At most MAX_OPEN_HOLDS unpaid holds per user across trips, so one account can't keep seats from everyone else.
-  // Going back to pick another bus still works: the oldest holds are released to make room for the new one.
-  const open = await Booking.find({ user: req.user!._id, status: 'pending' }).sort({ createdAt: 1, _id: 1 }).select('trip seats');
-  for (const p of open.slice(0, Math.max(0, open.length - (MAX_OPEN_HOLDS - 1)))) await releaseHold(p);
+  const sameTripHolds = await Booking.find({ user: req.user!._id, trip: trip._id, status: 'pending' }).select('_id trip seats');
+  const alreadyHeld = new Set(sameTripHolds.flatMap((h) => h.seats));
+  const seatsSet = new Set(seats);
+  const addedSeats = seats.filter((s) => !alreadyHeld.has(s));
 
-  // Atomic hold: succeeds only if none of the seats are already taken.
-  const hold = await Trip.updateOne(
-    { _id: trip._id, status: 'scheduled', bookedSeats: { $nin: seats } },
-    { $push: { bookedSeats: { $each: seats } } },
-  );
-  if (hold.modifiedCount !== 1) {
-    const fresh = await Trip.findById(trip._id).select('bookedSeats').lean();
-    const taken = seats.filter((s) => fresh?.bookedSeats.includes(s));
-    throw conflict('SEAT_UNAVAILABLE', 'Some selected seats were just booked by someone else', { seats: taken });
+  if (addedSeats.length) {
+    // Atomic hold for only the seats not already held by this user on this trip.
+    const hold = await Trip.updateOne(
+      { _id: trip._id, status: 'scheduled', bookedSeats: { $nin: addedSeats } },
+      { $push: { bookedSeats: { $each: addedSeats } } },
+    );
+    if (hold.modifiedCount !== 1) {
+      const fresh = await Trip.findById(trip._id).select('bookedSeats').lean();
+      const taken = addedSeats.filter((s) => fresh?.bookedSeats.includes(s));
+      throw conflict('SEAT_UNAVAILABLE', 'Some selected seats were just booked by someone else', { seats: taken });
+    }
+  } else {
+    // Re-selecting the same seats (or a subset): verify the trip is still scheduled and our held seats are still present.
+    const ok = await Trip.exists({ _id: trip._id, status: 'scheduled', bookedSeats: { $all: seats } });
+    if (!ok) throw conflict('SEAT_UNAVAILABLE', 'Some selected seats were just booked by someone else', { seats });
   }
 
+  let booking;
   try {
-    const booking = await Booking.create({
+    booking = await Booking.create({
       user: req.user!._id,
       trip: trip._id,
       route: trip.route._id,
@@ -211,11 +211,25 @@ export async function createBooking(req: Request, res: Response) {
       holdExpiresAt: new Date(Date.now() + env.seatHoldMinutes * MINUTE_MS),
       payment: { status: 'unpaid' },
     });
-    res.status(201).json({ booking: publicBooking(booking.toObject()) });
   } catch (err) {
-    await releaseSeats(trip._id, seats);
+    await releaseSeats(trip._id, addedSeats);
     throw err;
   }
+
+  // The new hold is saved: replace the earlier hold(s) on this trip, releasing only seats not kept in the new hold.
+  const replaceHold = async (p: { _id: Types.ObjectId; trip: Types.ObjectId; seats: string[] }, keep: Set<string>) => {
+    const released = await Booking.updateOne(
+      { _id: p._id, status: 'pending' },
+      { $set: { status: 'cancelled', cancellation: { cancelledAt: new Date(), by: 'user', reason: 'replaced', refundPercent: 0, refundAmount: 0 } } },
+    );
+    if (released.modifiedCount) await releaseSeats(p.trip, p.seats.filter((s) => !keep.has(s)));
+  };
+  for (const p of sameTripHolds) await replaceHold(p, seatsSet);
+  // At most MAX_OPEN_HOLDS unpaid holds per user across trips: release oldest holds on other trips if over the cap.
+  const others = await Booking.find({ user: req.user!._id, _id: { $ne: booking._id }, status: 'pending' }).sort({ createdAt: 1, _id: 1 }).select('trip seats');
+  for (const p of others.slice(0, Math.max(0, others.length - (MAX_OPEN_HOLDS - 1)))) await replaceHold(p, new Set());
+
+  res.status(201).json({ booking: publicBooking(booking.toObject()) });
 }
 
 async function findOwnBooking(req: Request) {
@@ -257,7 +271,10 @@ export async function payBooking(req: Request, res: Response) {
   const booking = await findActiveHold(req);
   if (booking.status === 'confirmed') return res.json({ booking: publicBooking(booking.toObject()) });
   if (booking.status !== 'pending') throw conflict('BOOKING_NOT_PAYABLE', 'This booking cannot be paid');
-  if (booking.journey.departureTime <= new Date()) throw conflict('TRIP_NOT_BOOKABLE', 'This trip is no longer available for booking');
+  const trip = await Trip.findById(booking.trip).select('status departureTime').lean();
+  if (!trip || trip.status !== 'scheduled' || trip.departureTime <= new Date() || booking.journey.departureTime <= new Date()) {
+    throw conflict('TRIP_NOT_BOOKABLE', 'This trip is no longer available for booking');
+  }
   if (!hasDetails(booking)) throw badRequest('BOOKING_DETAILS_MISSING', 'Add passenger and contact details before paying');
 
   if (req.body.simulateFailure === true) {
@@ -282,12 +299,37 @@ export async function payBooking(req: Request, res: Response) {
     { returnDocument: 'after' },
   );
   if (!confirmed) throw conflict('BOOKING_EXPIRED', 'Seat hold expired, please select seats again');
+  // Re-check that the trip was not cancelled while payment was committing; if it was, issue a full refund immediately.
+  if (!(await Trip.exists({ _id: confirmed.trip, status: 'scheduled' }))) {
+    const refunded = await Booking.findOneAndUpdate(
+      { _id: confirmed._id, status: 'confirmed' },
+      {
+        $set: {
+          status: 'cancelled',
+          'payment.status': 'refunded',
+          cancellation: {
+            cancelledAt: new Date(),
+            by: 'admin',
+            reason: 'trip_cancelled',
+            refundPercent: 100,
+            refundAmount: confirmed.totalAmount,
+          },
+        },
+      },
+      { returnDocument: 'after' },
+    );
+    if (refunded) {
+      await releaseSeats(refunded.trip, refunded.seats);
+      appEvents.emit('booking.cancelled', { bookingId: String(refunded._id), by: 'admin' });
+    }
+    throw conflict('TRIP_NOT_BOOKABLE', 'This trip is no longer available for booking');
+  }
   appEvents.emit('booking.confirmed', { bookingId: String(confirmed._id) });
   res.json({ booking: publicBooking(confirmed.toObject()) });
 }
 
 export async function cancelBooking(req: Request, res: Response) {
-  validate(req.body ?? {}, { reason: { type: 'string', max: 300 } });
+  validate(req.body ?? {}, { reason: { type: 'string', nullable: true, max: 300 } });
   const booking = await findOwnBooking(req);
   const by = String(booking.user) === String(req.user!._id) ? 'user' : 'admin';
   const reason = req.body?.reason ? String(req.body.reason).trim() : undefined;

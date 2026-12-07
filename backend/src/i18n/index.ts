@@ -1,5 +1,6 @@
 import bn from './bn';
 import en from './en';
+import { ERROR_MESSAGES } from './errors';
 import hi from './hi';
 import mr from './mr';
 import te from './te';
@@ -19,7 +20,7 @@ function lookup(dict: Dict, key: string): string | undefined {
     if (!node || typeof node === 'string') return undefined;
     node = node[part];
   }
-  return typeof node === 'string' ? node : undefined;
+  return typeof node === 'string' && node.trim() !== '' ? node : undefined;
 }
 
 const interpolate = (template: string, params: Record<string, string | number>) =>
@@ -93,4 +94,44 @@ export function stopName(lang: string | undefined, stop: string): string {
   const at = stop.lastIndexOf(', ');
   if (at < 0) return cityName(lang, stop);
   return `${stop.slice(0, at)}, ${cityName(lang, stop.slice(at + 2))}`;
+}
+
+/** First supported language from an HTTP Accept-Language header (respecting q-values), or null. */
+export function parseAcceptLanguage(header: string | string[] | undefined): Lang | null {
+  const raw = Array.isArray(header) ? header.join(',') : header;
+  if (!raw) return null;
+  const candidates = raw
+    .split(',')
+    .map((part, idx) => {
+      const [tagPart, ...params] = part.trim().split(';');
+      const primary = (tagPart ?? '').trim().toLowerCase().split('-')[0];
+      let q = 1;
+      for (const p of params) {
+        const m = /^\s*q\s*=\s*([0-9.]+)\s*$/i.exec(p);
+        if (m) q = Number(m[1]);
+      }
+      return { primary, q: Number.isFinite(q) ? q : 0, idx };
+    })
+    .filter((c) => c.q > 0 && isLang(c.primary))
+    .sort((a, b) => b.q - a.q || a.idx - b.idx);
+  return (candidates[0]?.primary as Lang | undefined) ?? null;
+}
+
+/** Resolves the language for an API response: ?lang=, Accept-Language header, signed-in user's preference, then English. */
+export function requestLanguage(req: { query?: Record<string, unknown>; headers?: Record<string, string | string[] | undefined>; user?: { language?: string } }): Lang {
+  if (isLang(req.query?.lang)) return req.query.lang;
+  const fromHeader = parseAcceptLanguage(req.headers?.['accept-language']);
+  if (fromHeader) return fromHeader;
+  if (isLang(req.user?.language)) return req.user.language;
+  return DEFAULT_LANGUAGE;
+}
+
+/** Localized API error message for `code` in `lang`, falling back to English / `fallback`. */
+export function errorMessage(lang: string | undefined, code: string, fallback: string): string {
+  const language = isLang(lang) ? lang : DEFAULT_LANGUAGE;
+  const direct = ERROR_MESSAGES[language]?.[code];
+  if (direct && direct.trim() !== '') return direct;
+  const english = ERROR_MESSAGES[DEFAULT_LANGUAGE]?.[code];
+  if (english && english.trim() !== '') return english;
+  return fallback;
 }

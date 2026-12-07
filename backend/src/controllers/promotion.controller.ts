@@ -70,11 +70,17 @@ export async function list(_req: Request, res: Response) {
 }
 
 function view(p: { _id: unknown; title: string; target?: unknown; status: string; recipients: number; sent: number; createdAt?: Date; translations?: unknown }) {
+  const translations = (p.translations && typeof p.translations === 'object' ? p.translations : {}) as Record<string, { title?: unknown }>;
+  const titles: Record<string, string> = {};
+  for (const [lang, entry] of Object.entries(translations)) {
+    if (typeof entry?.title === 'string' && entry.title.trim()) titles[lang] = entry.title.trim();
+  }
   return {
     id: String(p._id),
     title: p.title,
+    titles,
     target: p.target,
-    languages: ['en', ...Object.keys((p.translations as object) ?? {})],
+    languages: ['en', ...Object.keys(translations)],
     status: p.status,
     recipients: p.recipients,
     sent: p.sent,

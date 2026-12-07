@@ -1,5 +1,6 @@
 import { env } from '../config/env';
 import { completeArrivedBookings, expireStaleHolds } from '../services/booking.service';
+import { reconcileBookingNotifications } from '../services/notification.listeners';
 import { processDueRetries, resumePending } from '../services/notification.service';
 import { resumePromotions } from '../services/promotion.service';
 import { processReminders } from '../services/reminder.service';
@@ -75,10 +76,13 @@ async function tick() {
 export function startJobs() {
   void tick();
   timer = setInterval(tick, INTERVAL_MS);
-  // Deliveries interrupted by a restart are resumed, then failed ones are retried on schedule.
+  // Deliveries interrupted by a restart are resumed, missing recent booking notices are recreated, then failed ones retry.
   resumePending()
     .then((n) => n && console.log(`[jobs] resumed ${n} pending notification(s)`))
     .catch((err) => console.error('[jobs] resuming notifications failed', err));
+  reconcileBookingNotifications()
+    .then((n) => n && console.log(`[jobs] recovered ${n} missing booking notification(s)`))
+    .catch((err) => console.error('[jobs] reconciling booking notifications failed', err));
   retryTimer = setInterval(retryTick, env.notifications.retryIntervalMs);
   void reminderTick();
   reminderTimer = setInterval(reminderTick, env.reminders.intervalMs);

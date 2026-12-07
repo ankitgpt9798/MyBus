@@ -66,6 +66,7 @@ const notificationSchema = new Schema(
 notificationSchema.index({ user: 1, createdAt: -1 });
 notificationSchema.index({ user: 1, read: 1 });
 notificationSchema.index({ user: 1, type: 1, createdAt: -1 });
+notificationSchema.index({ booking: 1, type: 1 });
 notificationSchema.index({ 'deliveries.status': 1, 'deliveries.nextAttemptAt': 1 });
 notificationSchema.index({ type: 1, createdAt: -1 });
 

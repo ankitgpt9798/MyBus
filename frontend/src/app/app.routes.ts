@@ -107,8 +107,6 @@ export const routes: Routes = [
     title: 'TITLES.NOTIFICATIONS',
   },
   { path: 'forbidden', loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.ForbiddenPage), title: 'TITLES.FORBIDDEN' },
-
-  // Placeholders: each section is replaced by its real page as it is built.
   { path: 'route-planner', loadComponent: () => import('./pages/planner/route-planner').then((m) => m.RoutePlannerPage), title: 'TITLES.ROUTE_PLANNER' },
   { path: '**', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage), title: 'TITLES.NOT_FOUND' },
 ];

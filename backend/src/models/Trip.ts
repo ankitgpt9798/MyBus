@@ -9,7 +9,7 @@ const tripSchema = new Schema(
     operator: { type: Schema.Types.ObjectId, ref: 'Operator', required: true },
     departureTime: { type: Date, required: true },
     arrivalTime: { type: Date, required: true },
-    fare: { type: Number, required: true, min: 0 },
+    fare: { type: Number, required: true, min: 1 },
     status: { type: String, enum: TRIP_STATUSES, default: 'scheduled' },
     // Seats held by pending bookings or sold to confirmed ones. Updated atomically to prevent double booking.
     bookedSeats: { type: [String], default: [] },

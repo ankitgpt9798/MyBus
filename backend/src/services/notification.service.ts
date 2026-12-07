@@ -14,8 +14,20 @@ import { issueVerificationLink } from './verification.service';
 /** Wait before the next attempt after the 1st, 2nd, 3rd failure (default 1 min → 5 min → 15 min). */
 export const RETRY_DELAYS_MS = env.notifications.retryDelaysMs;
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
+const RESUME_BATCH = 200;
 /** Notifications created after this are dispatched by notify() itself, so startup resume leaves them alone. */
 const STARTED_AT = new Date();
+
+/** True for errors that retrying cannot fix (e.g. HTTP 4xx other than 408/429, SMTP 5xx permanent rejects). */
+export function isPermanentDeliveryError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  if ('permanent' in err && (err as { permanent?: boolean }).permanent === true) return true;
+  const status = (err as { status?: number; statusCode?: number }).status ?? (err as { statusCode?: number }).statusCode;
+  if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) return true;
+  const smtpCode = (err as { responseCode?: number }).responseCode;
+  if (typeof smtpCode === 'number' && smtpCode >= 500 && smtpCode < 600) return true;
+  return false;
+}
 
 type SkipReason = 'no_subscription' | 'undeliverable_address' | 'email_not_verified' | 'no_mail_provider' | 'already_verified' | 'not_available';
 
@@ -193,12 +205,15 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
 
     const where = { _id: n._id, 'deliveries.channel': d.channel };
     const prefs = (user.notificationPreferences ?? {}) as Record<string, boolean | undefined>;
-    if (d.status === 'failed' && d.channel !== 'in_app' && (prefs[d.channel] === false || (n.type === 'promotion' && prefs.promotional === false))) {
-      await Notification.updateOne(where, {
-        $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': 'preference_off' },
-        $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
-      });
-      continue;
+    if (d.status === 'failed' && d.channel !== 'in_app') {
+      const skipReason = n.type === 'promotion' && !prefs.promotional ? 'promotions_opt_out' : prefs[d.channel] === false ? 'preference_off' : null;
+      if (skipReason) {
+        await Notification.updateOne(where, {
+          $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': skipReason },
+          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
+        });
+        continue;
+      }
     }
     try {
       const result = await SENDERS[d.channel](n, user);
@@ -216,7 +231,8 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
       }
     } catch (err) {
       const attempts = (d.attempts ?? 0) + 1;
-      const gaveUp = attempts >= MAX_ATTEMPTS;
+      const permanent = isPermanentDeliveryError(err);
+      const gaveUp = permanent || attempts >= MAX_ATTEMPTS;
       await Notification.updateOne(where, {
         $set: {
           'deliveries.$.status': 'failed',
@@ -226,7 +242,9 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
         },
         $inc: { 'deliveries.$.attempts': 1 },
       });
-      console.error(`[notify] ${d.channel} attempt ${attempts}/${MAX_ATTEMPTS} failed for ${n._id}: ${err instanceof Error ? err.message : err}${gaveUp ? ' (giving up)' : ''}`);
+      console.error(
+        `[notify] ${d.channel} attempt ${attempts}/${MAX_ATTEMPTS} failed for ${n._id}: ${err instanceof Error ? err.message : err}${gaveUp ? (permanent ? ' (permanent error, giving up)' : ' (giving up)') : ''}`,
+      );
     }
   }
   const fresh = await Notification.findById(n._id).lean();
@@ -245,9 +263,18 @@ export async function processDueRetries(): Promise<number> {
   return due.length;
 }
 
-/** On server start: finish deliveries that were still pending when the process stopped. */
+/** On server start: finish deliveries that were still pending when the process stopped, in batches until none are left. */
 export async function resumePending(): Promise<number> {
-  const pending = await Notification.find({ 'deliveries.status': 'pending', createdAt: { $lt: STARTED_AT } }).select('_id').limit(500).lean();
-  for (const { _id } of pending) await dispatch(_id);
-  return pending.length;
+  let total = 0;
+  let lastId: Types.ObjectId | null = null;
+  for (;;) {
+    const filter: Record<string, unknown> = { 'deliveries.status': 'pending', createdAt: { $lt: STARTED_AT } };
+    if (lastId) filter._id = { $gt: lastId };
+    const batch = await Notification.find(filter).sort({ _id: 1 }).select('_id').limit(RESUME_BATCH).lean();
+    if (!batch.length) break;
+    for (const { _id } of batch) await dispatch(_id);
+    total += batch.length;
+    lastId = batch[batch.length - 1]._id;
+  }
+  return total;
 }

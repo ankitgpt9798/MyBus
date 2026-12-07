@@ -1,5 +1,5 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { TranslateService } from '@ngx-translate/core';
+import { InterpolatableTranslationObject, TranslateCompiler, TranslateService, TranslationObject } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { Lang } from './models';
 import { STORAGE_KEYS, readStorage, writeStorage } from './storage';
@@ -15,6 +15,32 @@ export const LANGUAGES: { code: Lang; label: string }[] = [
 ];
 
 export const isLang = (v: unknown): v is Lang => LANGUAGES.some((l) => l.code === v);
+
+/** Drops empty or blank string entries from loaded translation tables so they fall back to English as missing keys. */
+export function stripEmptyTranslations(translations: TranslationObject): InterpolatableTranslationObject {
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(translations)) {
+    if (typeof v === 'string' && v.trim() === '') continue;
+    if (v && typeof v === 'object' && !Array.isArray(v)) {
+      const nested = stripEmptyTranslations(v as TranslationObject);
+      if (Object.keys(nested).length) out[k] = nested;
+    } else {
+      out[k] = v;
+    }
+  }
+  return out as InterpolatableTranslationObject;
+}
+
+@Injectable()
+export class NonEmptyTranslateCompiler extends TranslateCompiler {
+  override compile(value: string): string {
+    return value;
+  }
+
+  override compileTranslations(translations: TranslationObject): InterpolatableTranslationObject {
+    return stripEmptyTranslations(translations);
+  }
+}
 
 /**
  * Applies the UI language locally: ngx-translate, <html lang> and localStorage (for guests and revisits).
@@ -40,16 +66,25 @@ export class LanguageService {
     return isLang(browser) ? browser : DEFAULT_LANG;
   }
 
-  /** Unknown codes fall back to English; missing keys fall back to English via ngx-translate's fallbackLang. */
-  async use(lang: string, persist = true): Promise<void> {
+  /**
+   * Unknown codes fall back to English; missing keys fall back to English via ngx-translate's fallbackLang.
+   * Returns true if the requested language loaded; if loading fails, keeps whatever language is actually showing.
+   */
+  async use(lang: string, persist = true): Promise<boolean> {
     const next = isLang(lang) ? lang : DEFAULT_LANG;
     try {
       await firstValueFrom(this.translate.use(next));
+      this.current.set(next);
+      if (persist) writeStorage(STORAGE_KEYS.lang, next);
+      document.documentElement.lang = next;
+      return true;
     } catch {
-      // Translation file failed to load: ngx-translate keeps serving the English fallback.
+      // Translation file failed to load: keep the language ngx-translate is actually showing (or English on first load).
+      const showing = this.translate.getCurrentLang();
+      const actual: Lang = isLang(showing) ? showing : DEFAULT_LANG;
+      this.current.set(actual);
+      document.documentElement.lang = actual;
+      return false;
     }
-    this.current.set(next);
-    if (persist) writeStorage(STORAGE_KEYS.lang, next);
-    document.documentElement.lang = next;
   }
 }

@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { Booking } from '../models/Booking';
+import { Notification } from '../models/Notification';
 import { Promotion, PromotionDoc } from '../models/Promotion';
 import { User } from '../models/User';
 import { dispatch, notify } from './notification.service';
@@ -37,29 +38,41 @@ export async function previewPromotion(target: PromotionTarget): Promise<{ recip
  * dedupe key, so resuming an interrupted campaign never sends twice.
  */
 export async function runPromotion(promotion: PromotionDoc): Promise<void> {
-  const target = promotion.target as PromotionTarget;
-  const { optedIn } = await recipientFilter(target);
-  const params = { title: promotion.title, body: promotion.body, translations: promotion.translations ?? {} };
-  let lastId: Types.ObjectId | null = null;
-  for (;;) {
-    const batch: { _id: Types.ObjectId }[] = await User.find({ ...optedIn, ...(lastId && { _id: { ...(optedIn as { _id?: object })._id, $gt: lastId } }) })
-      .sort({ _id: 1 })
-      .limit(BATCH_SIZE)
-      .select('_id')
-      .lean();
-    if (!batch.length) break;
-    let created = 0;
-    for (const { _id } of batch) {
-      const n = await notify(_id, 'promotion', params, { dedupeKey: `promo:${promotion._id}:${_id}`, deferDispatch: true });
-      if (!n) continue; // already sent before a restart
-      created++;
-      await dispatch(n._id).catch((err) => console.error('[promotion] dispatch failed', err));
+  const prefix = `promo:${promotion._id}:`;
+  const countSent = () => Notification.countDocuments({ dedupeKey: { $gte: prefix, $lt: `${prefix}\uffff` } });
+  try {
+    const target = promotion.target as PromotionTarget;
+    const { optedIn } = await recipientFilter(target);
+    const params = { title: promotion.title, body: promotion.body, translations: promotion.translations ?? {} };
+    let lastId: Types.ObjectId | null = null;
+    for (;;) {
+      const batch: { _id: Types.ObjectId }[] = await User.find({ ...optedIn, ...(lastId && { _id: { ...(optedIn as { _id?: object })._id, $gt: lastId } }) })
+        .sort({ _id: 1 })
+        .limit(BATCH_SIZE)
+        .select('_id')
+        .lean();
+      if (!batch.length) break;
+      let created = 0;
+      for (const { _id } of batch) {
+        const n = await notify(_id, 'promotion', params, { dedupeKey: `${prefix}${_id}`, deferDispatch: true });
+        if (!n) continue; // already sent before a restart
+        created++;
+        await dispatch(n._id).catch((err) => console.error('[promotion] dispatch failed', err));
+      }
+      await Promotion.updateOne({ _id: promotion._id }, { $inc: { sent: created } });
+      lastId = batch[batch.length - 1]._id;
+      await sleep(BATCH_PAUSE_MS);
     }
-    await Promotion.updateOne({ _id: promotion._id }, { $inc: { sent: created } });
-    lastId = batch[batch.length - 1]._id;
-    await sleep(BATCH_PAUSE_MS);
+    // Set the final count from actual notifications created for this offer so resumed runs never finish short.
+    const sent = await countSent();
+    await Promotion.updateOne({ _id: promotion._id }, { $set: { status: 'sent', sent, completedAt: new Date() } });
+  } catch (err) {
+    const sent = await countSent().catch(() => undefined);
+    await Promotion.updateOne({ _id: promotion._id }, { $set: { status: 'failed', ...(sent !== undefined && { sent }) } }).catch((e) =>
+      console.error('[promotion] failed to mark campaign as failed', e),
+    );
+    throw err;
   }
-  await Promotion.updateOne({ _id: promotion._id }, { $set: { status: 'sent', completedAt: new Date() } });
 }
 
 /** On server start: finish campaigns that were still sending. */

@@ -125,7 +125,7 @@ export async function update(req: Request, res: Response) {
   const updated = await Review.findOneAndUpdate(
     { _id: review._id, editableUntil: { $gt: new Date() }, status: 'visible' },
     { $set: { ...content, editedAt: new Date() } },
-    { new: true },
+    { returnDocument: 'after' },
   );
   if (!updated) {
     checkModeration((await Review.findById(review._id).select('status').lean())?.status ?? 'removed');
@@ -137,7 +137,7 @@ export async function update(req: Request, res: Response) {
 
 /** POST /reviews/:id/report { reason, note? }: once per user, not your own; hidden at the threshold. */
 export async function report(req: Request, res: Response) {
-  validate(req.body, { reason: { type: 'string', required: true, enum: REPORT_REASONS }, note: { type: 'string', max: 300 } });
+  validate(req.body, { reason: { type: 'string', required: true, enum: REPORT_REASONS }, note: { type: 'string', nullable: true, max: 300 } });
   const review = await loadVisible(req.params.id);
   const userId = req.user!._id;
   if (String(review.user) === String(userId)) throw forbidden('REVIEW_REPORT_OWN', 'You cannot report your own review');
@@ -162,8 +162,8 @@ export async function toggleHelpful(req: Request, res: Response) {
   // Same as likes: the vote and its activity record come from the updated review, one toggle at a time per user.
   const { helpful, helpfulCount } = await withKeyLock(`helpful:${userId}:${review._id}`, async () => {
     const updated =
-      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: { $ne: userId } }, { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } }, { new: true })) ??
-      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { new: true }));
+      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: { $ne: userId } }, { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } }, { returnDocument: 'after' })) ??
+      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { returnDocument: 'after' }));
     if (!updated) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
     const on = updated.helpfulBy.some((u) => String(u) === String(userId));
     await recordReaction(userId, 'review_helpful', review._id, on);
@@ -338,7 +338,7 @@ export async function adminList(req: Request, res: Response) {
 
 async function moderate(req: Request, set: Record<string, unknown>, unset: Record<string, 1> = {}) {
   if (!isObjectId(req.params.id)) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
-  const review = await Review.findByIdAndUpdate(req.params.id, { $set: set, ...(Object.keys(unset).length && { $unset: unset }) }, { new: true });
+  const review = await Review.findByIdAndUpdate(req.params.id, { $set: set, ...(Object.keys(unset).length && { $unset: unset }) }, { returnDocument: 'after' });
   if (!review) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
   const summary = await recomputeRouteRating(review.route);
   return { review: { id: String(review._id), status: review.status, reportCount: review.reportCount }, summary };
@@ -346,13 +346,13 @@ async function moderate(req: Request, set: Record<string, unknown>, unset: Recor
 
 /** POST /admin/reviews/:id/hide { note? } */
 export async function adminHide(req: Request, res: Response) {
-  validate(req.body ?? {}, { note: { type: 'string', max: 300 } });
+  validate(req.body ?? {}, { note: { type: 'string', nullable: true, max: 300 } });
   res.json(await moderate(req, { status: 'hidden', moderation: { reason: 'moderator', note: req.body?.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } }));
 }
 
 /** POST /admin/reviews/:id/remove { reason, note? }: guideline violation, reason required. */
 export async function adminRemove(req: Request, res: Response) {
-  validate(req.body ?? {}, { reason: { type: 'string', required: true, enum: REMOVE_REASONS }, note: { type: 'string', max: 300 } });
+  validate(req.body ?? {}, { reason: { type: 'string', required: true, enum: REMOVE_REASONS }, note: { type: 'string', nullable: true, max: 300 } });
   res.json(await moderate(req, { status: 'removed', moderation: { reason: req.body.reason, note: req.body.note?.trim() || undefined, by: req.user!._id, auto: false, at: new Date() } }));
 }
 

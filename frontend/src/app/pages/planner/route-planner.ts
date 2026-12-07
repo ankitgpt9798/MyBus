@@ -13,20 +13,25 @@ import { ToastService } from '../../core/toast.service';
 import { Dialog } from '../../shared/dialog';
 import { FieldError } from '../../shared/field-error';
 import { Icon } from '../../shared/icons';
-import { AppDatePipe, CityPipe, DurationPipe, NumPipe } from '../../shared/pipes';
+import { AppDatePipe, CityPipe, DurationPipe, NumPipe, canonicalCity } from '../../shared/pipes';
 import { PluralPipe } from '../../shared/plural.pipe';
 import { TranslateOrPipe } from '../../shared/translate-or.pipe';
 import { CompareTable } from './compare-table';
 import { PlaceInput } from './place-input';
 import { MapStop, PlannerMap } from './planner-map';
-import { CHANGE_THRESHOLD_S, DEFAULT_REFRESH_MS, IDLE_STOP_MS, fasterAlternative, matchRoute, trafficLevel, trafficPick } from './planner.traffic';
+import { CHANGE_THRESHOLD_S, DEFAULT_REFRESH_MS, IDLE_STOP_MS, fasterAlternative, isSameRoad, matchRoute, trafficLevel, trafficPick } from './planner.traffic';
 import { SAVED_NAME_MAX, SavedRoutesPanel } from './saved-routes';
 
 type Field = 'start' | 'end' | number; // a number is a waypoint key
 type City = { name: string; lat: number; lon: number };
 type PlanBody = { start: { lat: number; lon: number }; end: { lat: number; lon: number }; waypoints: { lat: number; lon: number }[]; departAt?: string };
 const MAX_WAYPOINTS = 5;
+const MAX_DEPART_AHEAD_MS = 14 * 24 * 60 * 60 * 1000;
 const COORD = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)(?:,(.*))?$/;
+const toLocalInput = (ms: number) => {
+  const d = new Date(ms);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 /** "lat,lon,label" in the URL so a plan can be bookmarked and shared. */
 const encodePlace = (p: PlannerPlace) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)},${p.label}`;
@@ -114,7 +119,9 @@ export class RoutePlannerPage {
   protected readonly change = signal<number | null>(null);
   /** Live traffic dropped out at the last refresh: the routes keep their last traffic figures until it is back. */
   protected readonly stale = signal(false);
-  private readonly dismissed = signal<{ routeId: string; savingS: number } | null>(null);
+  /** Dismissed suggestion remembered by road geometry (not list index), so refreshes don't forget it or hide a different road. */
+  private readonly dismissed = signal<{ route: PlannedRoute; savingS: number } | null>(null);
+  private readonly now = signal(Date.now());
 
   // Saving
   protected readonly saveOpen = signal(false);
@@ -153,7 +160,7 @@ export class RoutePlannerPage {
     if (!res?.liveTraffic) return null;
     const s = fasterAlternative(res.routes, this.selectedId());
     const d = this.dismissed();
-    if (!s || (d && d.routeId === s.route.id && s.savingS < d.savingS + CHANGE_THRESHOLD_S)) return null;
+    if (!s || (d && isSameRoad(d.route, s.route) && s.savingS < d.savingS + CHANGE_THRESHOLD_S)) return null;
     return s;
   });
   protected readonly stops = computed<MapStop[]>(() => {
@@ -165,10 +172,8 @@ export class RoutePlannerPage {
     if (e) list.push({ place: e, role: 'end', badge: 'B' });
     return list;
   });
-  protected readonly minDepart = computed(() => {
-    const d = new Date(Date.now() + 5 * 60_000);
-    return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
-  });
+  protected readonly minDepart = computed(() => toLocalInput(this.now() + 5 * 60_000));
+  protected readonly maxDepart = computed(() => toLocalInput(this.now() + MAX_DEPART_AHEAD_MS));
   protected readonly titleFor = (r: PlannedRoute) => {
     const t = this.routeTitle(r);
     return this.translate.instant(t.key, { n: t.n });
@@ -177,16 +182,18 @@ export class RoutePlannerPage {
   private nextKey = 1;
   private restored = false;
   private lastBody: PlanBody | null = null;
+  private baselineTimeS: number | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private lastActivity = Date.now();
   private destroyed = false;
+  private readonly citiesLoaded: Promise<City[]>;
 
   constructor() {
     void this.api
       .plannerStatus()
       .then((s) => this.status.set(s))
       .catch(() => this.status.set({ provider: 'osrm', liveTraffic: false, tiles: 'osm' }));
-    const citiesLoaded = this.api
+    this.citiesLoaded = this.api
       .plannerCities()
       .then((r) => {
         this.cities.set(r.cities);
@@ -198,7 +205,7 @@ export class RoutePlannerPage {
       const q = { start: this.startParam(), end: this.endParam(), via: this.viaParam(), from: this.fromCity(), to: this.toCity(), saved: this.savedParam() };
       if (this.restored) return;
       this.restored = true;
-      untracked(() => void this.restore(q, citiesLoaded));
+      untracked(() => void this.restore(q, this.citiesLoaded));
     });
 
     // Live updates pause while the tab is hidden or offline and resume when the user is back.
@@ -214,8 +221,10 @@ export class RoutePlannerPage {
     window.addEventListener('offline', onOffline);
     window.addEventListener('focus', onOnline);
     for (const type of ['pointerdown', 'keydown', 'wheel', 'touchstart']) document.addEventListener(type, onActivity, { passive: true });
+    const clock = setInterval(() => this.now.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => {
       this.destroyed = true;
+      clearInterval(clock);
       this.stopUpdates();
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('online', onOnline);
@@ -244,6 +253,19 @@ export class RoutePlannerPage {
     return { id: `city:${c.name}`, label: this.cityLabel(c.name), address: '', lat: c.lat, lon: c.lon, type: 'city' };
   }
 
+  /** Recognises the 10 MyBus cities in URL links or saved routes so their labels follow language switches. */
+  private resolvePlace(place: PlannerPlace | null, cities: City[]): PlannerPlace | null {
+    if (!place) return null;
+    const byName = canonicalCity(place.label);
+    const byCoords =
+      !byName && !/^-?\d/.test(place.label) && !place.label.includes(',')
+        ? cities.find((c) => Math.abs(c.lat - place.lat) < 0.001 && Math.abs(c.lon - place.lon) < 0.001)?.name
+        : undefined;
+    const city = byName ?? byCoords;
+    if (!city) return place;
+    return { ...place, id: `city:${city}`, label: this.cityLabel(city), type: 'city' };
+  }
+
   private async restore(
     q: { start?: string; end?: string; via?: string | string[]; from?: string; to?: string; saved?: string },
     citiesLoaded: Promise<City[]>,
@@ -252,15 +274,18 @@ export class RoutePlannerPage {
       const saved = (await this.api.savedRoutes().catch(() => ({ saved: [] as SavedRoute[] }))).saved.find((s) => s.id === q.saved);
       if (saved) return this.openSaved(saved);
     }
-    let start = decodePlace(q.start);
-    let end = decodePlace(q.end);
+    const list = await citiesLoaded;
+    let start = this.resolvePlace(decodePlace(q.start), list);
+    let end = this.resolvePlace(decodePlace(q.end), list);
     const via = (Array.isArray(q.via) ? q.via : q.via ? [q.via] : [])
-      .map((v) => decodePlace(v))
+      .map((v) => this.resolvePlace(decodePlace(v), list))
       .filter((p): p is PlannerPlace => !!p)
       .slice(0, MAX_WAYPOINTS);
     if ((!start && q.from) || (!end && q.to)) {
-      const list = await citiesLoaded;
-      const find = (name?: string) => list.find((c) => c.name === name);
+      const find = (name?: string) => {
+        const key = canonicalCity(name) ?? name;
+        return list.find((c) => c.name === key);
+      };
       if (!start && find(q.from)) start = this.cityPlace(find(q.from)!);
       if (!end && find(q.to)) end = this.cityPlace(find(q.to)!);
     }
@@ -274,10 +299,16 @@ export class RoutePlannerPage {
   private clearResult(): void {
     this.result.set(null);
     this.selectedId.set(null);
+    this.baselineTimeS = null;
     this.change.set(null);
     this.dismissed.set(null);
     this.stale.set(false);
     this.stopUpdates();
+  }
+
+  protected setDepartLater(later: boolean): void {
+    this.departLater.set(later);
+    if (later) this.now.set(Date.now());
   }
 
   protected setField(field: Field, place: PlannerPlace | null): void {
@@ -347,17 +378,28 @@ export class RoutePlannerPage {
     const via = this.waypoints()
       .map((w) => w.place)
       .filter((p): p is PlannerPlace => !!p);
+    const departRaw = this.departLater() && this.departAt() ? new Date(this.departAt()) : undefined;
+    if (departRaw) {
+      const t = departRaw.getTime();
+      const now = Date.now();
+      this.now.set(now);
+      if (Number.isNaN(t) || t < now - 60_000 || t > now + MAX_DEPART_AHEAD_MS) {
+        this.error.set('ERRORS.PLANNER_DEPART_RANGE');
+        return;
+      }
+    }
     this.planning.set(true);
     this.error.set(null);
     this.stopUpdates();
     try {
-      const departAt = this.departLater() && this.departAt() ? new Date(this.departAt()).toISOString() : undefined;
+      const departAt = departRaw?.toISOString();
       const body: PlanBody = { start: point(s), end: point(e), waypoints: via.map(point), departAt };
       const res = await this.api.planRoutes(body);
       if (this.destroyed) return;
       this.lastBody = body;
       this.result.set(res);
       this.selectedId.set(this.fastestId());
+      this.baselineTimeS = this.selectedRoute()?.summary.travelTimeS ?? null;
       this.change.set(null);
       this.dismissed.set(null);
       this.stale.set(false);
@@ -440,7 +482,7 @@ export class RoutePlannerPage {
     this.refreshing.set(true);
     const body = this.lastBody;
     try {
-      const next = await this.api.planRoutes(body);
+      const next = await this.api.planRoutes(manual ? { ...body, fresh: true } : body);
       if (this.destroyed || this.lastBody !== body || !this.result()) return; // left or plan changed meanwhile
       // Live traffic dropped out (the answer is the fallback without traffic): comparing it with the last traffic times
       // would report a false change. Keep the last figures, marked as out of date, and try again at the next interval.
@@ -452,12 +494,17 @@ export class RoutePlannerPage {
       this.selectedId.set(same?.id ?? next.routes[0]?.id ?? null);
       this.lastUpdated.set(next.fetchedAt);
       if (prev && same) {
-        const delta = same.summary.travelTimeS - prev.summary.travelTimeS;
+        // Compare against the last announced (or initial) time so gradual traffic drift still triggers an update.
+        const baseline = this.baselineTimeS ?? prev.summary.travelTimeS;
+        const delta = same.summary.travelTimeS - baseline;
         if (Math.abs(delta) >= CHANGE_THRESHOLD_S) {
           const minutes = Math.round(Math.abs(delta) / 60);
+          this.baselineTimeS = same.summary.travelTimeS;
           this.change.set(delta);
           this.toast.show(delta > 0 ? 'PLANNER.UPDATE_SLOWER' : 'PLANNER.UPDATE_FASTER', 'info', { count: minutes }, { count: minutes }, 6000);
         }
+      } else {
+        this.baselineTimeS = this.selectedRoute()?.summary.travelTimeS ?? null;
       }
       if (manual && this.updates() !== 'off') this.updates.set(document.visibilityState === 'visible' ? 'live' : 'paused');
     } catch (err) {
@@ -471,14 +518,21 @@ export class RoutePlannerPage {
 
   // ---------- Suggestions
 
-  protected switchTo(id: string): void {
+  protected selectRoute(id: string): void {
+    if (this.selectedId() === id) return;
     this.selectedId.set(id);
+    this.baselineTimeS = this.selectedRoute()?.summary.travelTimeS ?? null;
+    this.change.set(null);
+  }
+
+  protected switchTo(id: string): void {
+    this.selectRoute(id);
     this.dismissed.set(null);
   }
 
   protected dismissSuggestion(): void {
     const s = this.suggestion();
-    if (s) this.dismissed.set({ routeId: s.route.id, savingS: s.savingS });
+    if (s) this.dismissed.set({ route: s.route, savingS: s.savingS });
   }
 
   // ---------- Saved routes
@@ -523,9 +577,10 @@ export class RoutePlannerPage {
 
   /** One click on a saved route: fill the planner with it, count the use and plan. */
   protected async openSaved(saved: SavedRoute): Promise<void> {
-    this.start.set(fromSaved(saved.start));
-    this.end.set(fromSaved(saved.end));
-    this.waypoints.set(saved.waypoints.map((p) => ({ key: this.nextKey++, place: fromSaved(p) })));
+    const list = this.cities().length ? this.cities() : await this.citiesLoaded;
+    this.start.set(this.resolvePlace(fromSaved(saved.start), list));
+    this.end.set(this.resolvePlace(fromSaved(saved.end), list));
+    this.waypoints.set(saved.waypoints.map((p) => ({ key: this.nextKey++, place: this.resolvePlace(fromSaved(p), list) })));
     this.clearResult();
     void this.api
       .useSavedRoute(saved.id)
@@ -545,6 +600,10 @@ export class RoutePlannerPage {
 
   protected minutes(seconds: number): number {
     return Math.round(seconds / 60);
+  }
+
+  protected round(value: number): number {
+    return Math.round(value);
   }
 
   protected km(meters: number): number {

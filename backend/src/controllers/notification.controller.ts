@@ -51,7 +51,7 @@ export async function markRead(req: Request, res: Response) {
   const result = await Notification.updateOne({ _id: req.params.id, user: req.user!._id }, { $set: { read: true, readAt: new Date() } });
   if (!result.matchedCount) throw notFound('NOTIFICATION_NOT_FOUND', 'Notification not found');
   const unread = await countUnread(req.user!._id);
-  publish(String(req.user!._id), 'unread', { unread }); // keep the user's other tabs in sync
+  publish(String(req.user!._id), 'unread', { unread, readId: String(req.params.id) }); // keep the user's other tabs in sync
   res.json({ unread });
 }
 

@@ -68,14 +68,17 @@ export class NumPipe implements PipeTransform {
   }
 }
 
-/** Minutes -> "5h 30m" with translated units (COMMON.DURATION). */
+/** Minutes -> "5h 30m" or "54m" with translated units (COMMON.DURATION / COMMON.DURATION_MIN). */
 @Pipe({ name: 'duration', pure: false })
 export class DurationPipe implements PipeTransform {
   private readonly translate = inject(TranslateService);
 
   transform(minutes: number | null | undefined): string {
     if (minutes === null || minutes === undefined) return '';
-    return this.translate.instant('COMMON.DURATION', { h: Math.floor(minutes / 60), m: minutes % 60 });
+    const total = Math.max(0, Math.round(minutes));
+    const h = Math.floor(total / 60);
+    const m = total % 60;
+    return h > 0 ? this.translate.instant('COMMON.DURATION', { h, m }) : this.translate.instant('COMMON.DURATION_MIN', { m });
   }
 }
 
@@ -89,6 +92,32 @@ export class PersonPipe implements PipeTransform {
   }
 }
 
+/**
+ * Maps any of the 10 MyBus city names (in any supported language) back to its canonical English key.
+ * Lets saved routes, shared planner URLs and stops translate cleanly regardless of the language they were saved in.
+ */
+const CITY_ALIASES: Record<string, string[]> = {
+  Agra: ['Agra', 'आगरा', 'आग्रा', 'আগ্রা', 'ఆగ్రా'],
+  Ahmedabad: ['Ahmedabad', 'अहमदाबाद', 'আহমেদাবাদ', 'అహ్మదాబాద్'],
+  Bengaluru: ['Bengaluru', 'बेंगलुरु', 'बंगळुरू', 'বেঙ্গালুরু', 'బెంగళూరు'],
+  Chennai: ['Chennai', 'चेन्नई', 'চেন্নাই', 'చెన్నై'],
+  Delhi: ['Delhi', 'दिल्ली', 'দিল্লি', 'ఢిల్లీ'],
+  Goa: ['Goa', 'गोवा', 'গোয়া', 'గోవా'],
+  Hyderabad: ['Hyderabad', 'हैदराबाद', 'হায়দরাবাদ', 'హైదరాబాద్'],
+  Jaipur: ['Jaipur', 'जयपुर', 'जयपूर', 'জয়পুর', 'జైపూర్'],
+  Mumbai: ['Mumbai', 'मुंबई', 'মুম্বই', 'ముంబై'],
+  Pune: ['Pune', 'पुणे', 'পুনে', 'పుణె'],
+};
+const CANONICAL_CITY = new Map<string, string>(
+  Object.entries(CITY_ALIASES).flatMap(([canonical, names]) => names.map((n) => [n.toLowerCase(), canonical] as const)),
+);
+
+/** Returns the canonical MyBus city key (e.g. 'Mumbai') if `name` matches one of the 10 cities in any language, else null. */
+export function canonicalCity(name: string | null | undefined): string | null {
+  if (!name) return null;
+  return CANONICAL_CITY.get(name.trim().toLowerCase()) ?? null;
+}
+
 /** City names are translated via CITY.<name>; unknown cities are shown as stored. */
 @Pipe({ name: 'city', pure: false })
 export class CityPipe implements PipeTransform {
@@ -96,7 +125,8 @@ export class CityPipe implements PipeTransform {
 
   transform(name: string | null | undefined): string {
     if (!name) return '';
-    const key = `CITY.${name}`;
+    const canonical = canonicalCity(name) ?? name;
+    const key = `CITY.${canonical}`;
     const value = this.translate.instant(key);
     return value === key ? name : value;
   }
@@ -115,7 +145,8 @@ export class StopPipe implements PipeTransform {
     if (!name) return '';
     const at = name.lastIndexOf(', ');
     const city = at < 0 ? name : name.slice(at + 2);
-    const key = `CITY.${city}`;
+    const canonical = canonicalCity(city) ?? city;
+    const key = `CITY.${canonical}`;
     const value = this.translate.instant(key);
     if (value === key) return name;
     return at < 0 ? value : `${name.slice(0, at)}, ${value}`;

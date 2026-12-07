@@ -1,12 +1,12 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { TitleStrategy, provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateCompiler, provideTranslateService } from '@ngx-translate/core';
 import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { routes } from './app.routes';
 import { AuthService } from './core/auth.service';
 import { authInterceptor } from './core/interceptors';
-import { DEFAULT_LANG, LanguageService } from './core/language.service';
+import { DEFAULT_LANG, LanguageService, NonEmptyTranslateCompiler } from './core/language.service';
 import { ThemeService } from './core/theme.service';
 import { TranslatedTitleStrategy } from './core/title.strategy';
 
@@ -20,6 +20,7 @@ export const appConfig: ApplicationConfig = {
     provideTranslateService({
       fallbackLang: DEFAULT_LANG,
       loader: provideTranslateHttpLoader({ prefix: '/i18n/', suffix: '.json' }),
+      compiler: { provide: TranslateCompiler, useClass: NonEmptyTranslateCompiler },
     }),
     // Before the first route renders: apply the local theme and language (so nothing shows as raw keys),
     // then restore the session, which applies the profile's saved preferences.

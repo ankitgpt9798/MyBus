@@ -63,9 +63,11 @@ export async function routes(req: Request, res: Response) {
     departAt = new Date(String(body.departAt));
     const t = departAt.getTime();
     if (Number.isNaN(t)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'departAt', rule: 'date' }]);
-    if (t < Date.now() - 60_000 || t > Date.now() + MAX_DEPART_AHEAD_MS) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'departAt', rule: 'range' }]);
+    if (t < Date.now() - 60_000 || t > Date.now() + MAX_DEPART_AHEAD_MS) {
+      throw badRequest('PLANNER_DEPART_RANGE', 'Departure time must be within the next 14 days', [{ field: 'departAt', rule: 'range' }]);
+    }
   }
-  const result = await planRoutes({ start, end, waypoints, departAt });
+  const result = await planRoutes({ start, end, waypoints, departAt, fresh: body.fresh === true });
   res.json({ ...result, departAt: departAt?.toISOString() ?? null });
 }
 

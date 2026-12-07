@@ -37,7 +37,10 @@
   --seat-selected: #1f7a3a;
   --seat-booked: #d5d8dd;
   --seat-held: #f6d58a;
-  --seat-ladies: #c2186b;
+  /* Darker muted text on booked/held seats in light mode so seat numbers reach >= 4.5:1 (5.49 and 5.53). */
+  --seat-muted-text: #4b5260;
+  /* Darkened slightly so women's seat numbers on --seat-female (and .badge-ladies) reach >= 4.5:1 (4.96). */
+  --seat-ladies: #b01560;
   --seat-ladies-fill: #c2186b;
   --seat-female: #f9d3e6;
   --hero-gradient: linear-gradient(135deg, #cc444c 0%, #a32f37 100%);
@@ -85,6 +88,7 @@ html[data-theme='dark'] {
   /* A shade darker than before so the muted seat numbers on them reach 4.5:1 (4.62 and 4.60). */
   --seat-booked: #383d46;
   --seat-held: #4b3b11;
+  --seat-muted-text: var(--color-text-muted);
   --seat-ladies: #f06fa8;
   --seat-ladies-fill: #b0185f;
   --seat-female: #4a1f35;
@@ -226,7 +230,7 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.n
 
 /* Badges & alerts */
 .badge {
-  display: inline-flex; align-items: center; padding: 0.15rem 0.55rem; border-radius: 999px;
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.55rem; border-radius: 999px;
   background: var(--color-surface-2); border: 1px solid var(--color-border);
   color: var(--color-text-muted); font-size: 0.75rem; font-weight: 600; white-space: nowrap;
 }
@@ -305,6 +309,7 @@ input.ng-invalid.ng-touched, select.ng-invalid.ng-touched, textarea.ng-invalid.n
   button { padding: 0.2rem; border: 0; background: none; color: var(--color-text-muted); cursor: pointer; line-height: 0; }
 }
 .toast-link { flex: 1; min-width: 0; color: inherit; text-decoration: none; &:hover strong { text-decoration: underline; } }
+.toast-info app-icon { color: var(--color-info); }
 .toast-success { border-left-color: var(--color-success); app-icon { color: var(--color-success); } }
 .toast-error { border-left-color: var(--color-danger); app-icon { color: var(--color-danger); } }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

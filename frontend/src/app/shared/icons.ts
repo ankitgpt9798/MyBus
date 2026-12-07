@@ -23,6 +23,7 @@ import { Component, input } from '@angular/core';
         @case ('user') { <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/> }
         @case ('ticket') { <path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M13 6v12" stroke-dasharray="2 2"/> }
         @case ('check') { <path d="M20 6 9 17l-5-5"/> }
+        @case ('info') { <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/> }
         @case ('alert') { <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/> }
         @case ('clock') { <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/> }
         @case ('chevron-left') { <path d="m15 18-6-6 6-6"/> }
