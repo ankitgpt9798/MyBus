@@ -124,14 +124,15 @@ export class CompareTable {
   /** The column that carries the sort order (for aria-sort). */
   protected readonly sortColumn = computed<Column>(() => LEADING[this.by()][0]);
   protected readonly columns = computed<Column[]>(() => {
+    const trafficCols: Column[] = this.typical() ? ['delay', 'congestion'] : TRAFFIC_COLUMNS;
     const all: Column[] = [
       'distance',
       'time',
-      ...(this.live() ? (['noTraffic', ...TRAFFIC_COLUMNS] as Column[]) : []),
+      ...(this.live() ? (['noTraffic', ...trafficCols] as Column[]) : []),
       'arrival',
-      ...(this.live() ? (['incidents'] as Column[]) : []),
+      ...(this.live() && !this.typical() ? (['incidents'] as Column[]) : []),
     ];
-    const lead = LEADING[this.by()];
+    const lead = this.by() === 'traffic' ? trafficCols : LEADING[this.by()];
     return [...lead, ...all.filter((c) => !lead.includes(c))];
   });
   protected readonly rows = computed(() => {

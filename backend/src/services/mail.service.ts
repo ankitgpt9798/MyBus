@@ -152,7 +152,7 @@ export function renderEmail(
         .join('')}</table>`
     : '';
   const button = opts.action
-    ? `<p style="margin:24px 0"><a href="${opts.action.url}" style="background:#cc444c;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(opts.action.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${escapeHtml(opts.action.url)}" style="background:#cc444c;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(opts.action.label)}</a></p>`
     : '';
   const note = opts.note ? `<p style="color:#666;font-size:13px">${escapeHtml(opts.note)}</p>` : '';
   const html = `<div style="font-family:Arial,'Nirmala UI','Noto Sans',sans-serif;width:100%;max-width:560px;margin:auto;color:#222;line-height:1.5">

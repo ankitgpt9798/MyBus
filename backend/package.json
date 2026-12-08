@@ -15,7 +15,8 @@
     "photos:sync-visibility": "tsx src/scripts/sync-photo-visibility.ts",
     "community:remove-self-likes": "tsx src/scripts/remove-self-likes.ts",
     "trips:extend": "tsx src/scripts/extend-trips.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs"
   },
   "type": "commonjs",
   "dependencies": {

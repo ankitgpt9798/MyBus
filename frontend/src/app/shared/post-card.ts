@@ -57,6 +57,9 @@ export const BOARD_ICONS: Record<Board, string> = { stories: 'bus', tips: 'light
         <span class="cm-stat"><app-icon name="heart" [size]="15" /> {{ 'COMMUNITY.LIKES' | plural: post().likeCount : { count: (post().likeCount | num) } }}</span>
         <span class="cm-stat"><app-icon name="comment" [size]="15" /> {{ 'COMMUNITY.COMMENTS_COUNT' | plural: post().commentCount : { count: (post().commentCount | num) } }}</span>
         <span class="cm-stat"><app-icon name="share" [size]="15" /> {{ 'COMMUNITY.SHARES' | plural: post().shareCount : { count: (post().shareCount | num) } }}</span>
+        @if (post().visitCount !== undefined) {
+          <span class="cm-stat"><app-icon name="link" [size]="15" /> {{ 'COMMUNITY.VISITS' | plural: post().visitCount! : { count: (post().visitCount! | num) } }}</span>
+        }
         <a class="pc-read" [routerLink]="['/community/posts', post().id]" tabindex="-1" aria-hidden="true">{{ 'COMMUNITY.READ_MORE' | translate }} <app-icon name="arrow-right" [size]="14" /></a>
       </footer>
     </article>

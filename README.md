@@ -8,19 +8,45 @@ A full-stack bus ticket booking and travel platform inspired by RedBus, built on
 ![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_9-47A248?logo=mongodb&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.22.3%2B_%7C_24.15%2B-339933?logo=node.js&logoColor=white)
 
-[Features](#features) · [Quick Start](#quick-start) · [Demo Accounts](#demo-accounts) · [Configuration](#configuration) · [Integrations](#integrations) · [Deployment](#deployment) · [Scripts](#scripts)
+[Features](#features) · [Tech Stack](#tech-stack) · [Requirements Map](#requirements-map) · [Quick Start](#quick-start) · [Demo Accounts](#demo-accounts) · [Configuration](#configuration) · [Integrations](#integrations) · [Deployment](#deployment) · [Scripts](#scripts)
 
 ---
 
 ## Features
 
-- **Bus Search & Seat Booking** — Route search across 10 Indian cities, interactive seat layouts (including ladies-only seats and timed seat holds), PNR tickets, cancellations with tiered refunds, and an admin panel for trips and operators.
-- **Travel Community** — Traveller posts, route tips, likes, comments, bookmarks, moderation workflows, EXIF-stripped photo uploads (Cloudinary or local), and rich Open Graph link previews (`/share/*`).
-- **Multi-Channel Notifications** — Live in-app inbox (SSE), transactional emails (Brevo API / SMTP), Web Push with PWA manifest, automatic 24h & 2h journey reminders, retry backoff, promotional broadcasts, and admin delivery logs.
+- **Bus Search & Seat Booking** — Route search across 10 Indian cities, interactive seat layouts (including ladies-only seats and timed seat holds), PNR tickets, cancellations with tiered refunds, and an admin panel for trips and bookings.
+- **Travel Community** — Traveller stories, tips, route/destination boards, likes, comments, moderation workflows, EXIF-stripped photo uploads (Cloudinary or local), and rich Open Graph link previews (`/share/*`).
+- **Multi-Channel Notifications** — Live in-app inbox (SSE), transactional emails (Brevo API / SMTP), Web Push with PWA manifest, automatic 24h & 2h journey reminders (plus immediate reminders when booked under 2h before departure), retry backoff, promotional broadcasts, and admin delivery logs.
 - **Interactive Route Planner** — Live traffic routing, ETAs, multi-stop waypoints (up to 5), traffic flow map overlays, alternative route comparisons, and saved routes via TomTom (with automatic OSRM + OpenStreetMap fallback).
 - **Internationalization (i18n)** — Full UI, API error responses, and emails in **English, Hindi, Marathi, Bengali, and Telugu**.
 - **Light & Dark Mode** — Theme toggle synced to user preferences and applied consistently across pages (including shared post links), with WCAG AA contrast.
-- **Verified Route Reviews** — Multi-criteria ratings, one review per completed journey, helpful votes, and moderation tools.
+- **Verified Route Reviews** — 1–5 star ratings and text reviews, one review per completed journey, 24-hour edit window, helpful votes, trusted reviewer badges, and moderation tools.
+
+---
+
+## Tech Stack
+
+- **MongoDB** (Mongoose 9 ODM) — Database & schema/index management
+- **Express.js 5** — Backend REST API framework
+- **Angular 22** — Standalone Signals SPA frontend (`@ngx-translate/core`, Leaflet)
+- **Node.js 22.22.3+ / 24.15+** — Server runtime
+- **TypeScript 6** — Primary application language (backend & frontend)
+- **JavaScript** — Runtime config (`config.js`), Web Push service worker (`push-sw.js`), Netlify deploy script (`deploy-config.mjs`)
+- **REST API** — 88 `/api/*` endpoints + `/share/*` & `/uploads/*`
+- **Git & GitHub** — Version control & deployment source
+
+---
+
+## Requirements Map
+
+| # | Requirement | Key Pages | Key API Endpoints | Demo Account to Try |
+| --- | --- | --- | --- | --- |
+| 1 | **Community & UGC** | `/community`, `/community/new`, `/community/posts/:id`, `/users/:id`, `/admin/community` | `/api/community/*`, `/api/users/:id/*`, `/share/posts/:id` | `traveler@mybus.local` / `admin@mybus.local` |
+| 2 | **Advanced Notifications** | `/notifications`, `/profile`, `/admin/notifications`, `/admin/offers` | `/api/notifications/*`, `/api/admin/promotions*` | `traveler@mybus.local` / `admin@mybus.local` |
+| 3 | **Interactive Route Planner** | `/route-planner`, `/` (saved shortcuts) | `/api/planner/*` | Guest or `traveler@mybus.local` (saved routes) |
+| 4 | **Internationalization (i18n)** | Language selector in header, mobile menu & `/profile` | `PATCH /api/users/me`, `Accept-Language` error translation | Any user or guest (`en`, `hi`, `mr`, `bn`, `te`) |
+| 5 | **Dark Mode** | Theme toggle in header, mobile menu & `/profile`, `/share/*` | `PATCH /api/users/me` | Any user or guest |
+| 6 | **Ratings & Reviews** | `/routes/:id`, `/bookings?tab=completed`, `/reviews/new`, `/admin/reviews` | `/api/routes/:id/reviews`, `/api/reviews/*` | `traveler@mybus.local` / `admin@mybus.local` |
 
 ---
 
@@ -169,7 +195,7 @@ Enable **Search**, **Routing**, **Traffic**, and **Map Display** on your [TomTom
 | `GET /api/planner/search?q=&near=lat,lon` | Place typeahead suggestions (cached 10 min) |
 | `POST /api/planner/routes` | Routes with alternatives, ETAs, and traffic sections (`{ start, end, waypoints (<=5), departAt? }`) |
 | `GET /api/planner/tiles/{z}/{x}/{y}.png?style=main\|night` | Proxied map tiles |
-| `GET /api/planner/traffic-tiles/{z}/{x}/{y}.png?style=relative0\|relative0-dark\|absolute` | Live traffic flow tiles (cached 2 min) |
+| `GET /api/planner/traffic-tiles/{z}/{x}/{y}.png?style=relative0\|relative0-dark\|absolute` | Live traffic flow tiles (cached 1 min) |
 | `GET/POST /api/planner/saved`, `PATCH/DELETE /api/planner/saved/:id`, `POST /api/planner/saved/:id/use` | Signed-in user's saved routes (up to 20, deduped, `?sort=recent` or most used) |
 
 </details>
@@ -271,6 +297,7 @@ MyBus runs its API on [Render](https://render.com) (`render.yaml`) and its Angul
 | --- | --- | --- |
 | `backend` | `npm run dev` | Start API with hot reload (`tsx watch`) |
 | `backend` | `npm run typecheck` | Run TypeScript type checks without emitting |
+| `backend` | `npm test` | Run built-in `node:test` unit & API smoke tests |
 | `backend` | `npm run build` / `npm start` | Compile to `backend/dist` and run production server |
 | `backend` | `npm run seed` | Reset and seed dev database with sample data |
 | `backend` | `npm run trips:extend` | Extend scheduled trips forward in time |

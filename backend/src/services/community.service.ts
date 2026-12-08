@@ -32,6 +32,7 @@ export type PostLean = {
   commentCount: number;
   shareCount?: number | null;
   visitCount?: number | null;
+  visits?: Record<string, number> | null;
   status: 'visible' | 'hidden' | 'removed';
   moderation?: { reason?: string | null; auto?: boolean | null; at?: Date | null } | null;
   reports?: { user: Id }[];
@@ -59,7 +60,7 @@ export function viewPost(p: PostLean, viewer: string | null, full: boolean) {
     commentCount: p.commentCount,
     shareCount: p.shareCount ?? 0,
     // Visits that came back through a shared link: shown to the post's author (and in the admin list).
-    ...(!!viewer && String(p.author?._id) === viewer && { visitCount: p.visitCount ?? 0 }),
+    ...(!!viewer && String(p.author?._id) === viewer && { visitCount: p.visitCount ?? 0, visits: p.visits ?? {} }),
     popular: engagement(p) >= POPULAR_MIN_ENGAGEMENT,
     ...(p.score !== undefined && { score: Math.round(p.score * 1000) / 1000 }),
     reportedByMe: viewer ? (p.reports ?? []).some((r) => String(r.user) === viewer) : false,

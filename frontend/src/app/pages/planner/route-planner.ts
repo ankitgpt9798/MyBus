@@ -312,9 +312,10 @@ export class RoutePlannerPage {
   }
 
   protected setField(field: Field, place: PlannerPlace | null): void {
-    if (field === 'start') this.start.set(place);
-    else if (field === 'end') this.end.set(place);
-    else this.waypoints.update((list) => list.map((w) => (w.key === field ? { ...w, place } : w)));
+    const resolved = this.resolvePlace(place, this.cities());
+    if (field === 'start') this.start.set(resolved);
+    else if (field === 'end') this.end.set(resolved);
+    else this.waypoints.update((list) => list.map((w) => (w.key === field ? { ...w, place: resolved } : w)));
     // The suggested routes no longer match the places.
     this.clearResult();
     this.error.set(null);

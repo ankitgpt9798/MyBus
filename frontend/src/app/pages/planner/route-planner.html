@@ -230,7 +230,7 @@
       [selectedId]="selectedId()"
       [stops]="stops()"
       [tiles]="tiles()"
-      [liveTraffic]="!!result()?.liveTraffic"
+      [liveTraffic]="!!result()?.liveTraffic && !later()"
       [fitKey]="fitKey()"
       [refreshKey]="lastUpdated()"
       (routeSelected)="selectRoute($event)"

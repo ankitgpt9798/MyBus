@@ -380,7 +380,10 @@ export async function getBooking(req: Request, res: Response) {
   const email = confirmation?.deliveries.find((d) => d.channel === 'email');
   res.json({
     booking: publicBooking(fresh!),
-    confirmationEmail: confirmation && email ? { notificationId: String(confirmation._id), status: email.status, skipReason: email.skipReason ?? null } : null,
+    confirmationEmail:
+      confirmation && email
+        ? { notificationId: String(confirmation._id), status: email.status, skipReason: email.skipReason ?? null, gaveUp: !!email.gaveUp }
+        : null,
   });
 }
 

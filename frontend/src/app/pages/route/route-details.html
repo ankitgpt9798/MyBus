@@ -205,7 +205,10 @@
           </div>
         }
       }
-      <p class="small muted how-to">{{ 'REVIEWS.HOW_TO' | translate }}</p>
+      <p class="small muted how-to">
+        {{ 'REVIEWS.HOW_TO' | translate }}
+        <a class="rate-link" routerLink="/bookings" [queryParams]="{ tab: 'completed' }">{{ 'REVIEWS.EMPTY_RATE_LINK' | translate }}</a>
+      </p>
     </section>
 
     <section class="card route-head community-link">

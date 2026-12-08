@@ -19,6 +19,8 @@ import { TranslateOrPipe } from './translate-or.pipe';
             <span class="sr-only">{{ t.key | translate }}</span>
             @if (n.bookingId) {
               <a class="toast-link" [routerLink]="['/bookings', n.bookingId]" (click)="toast.dismiss(t.id)"><app-notification-text [n]="n" /></a>
+            } @else if (n.params?.['postId']) {
+              <a class="toast-link" [routerLink]="['/community/posts', n.params['postId']]" (click)="toast.dismiss(t.id)"><app-notification-text [n]="n" /></a>
             } @else {
               <span><app-notification-text [n]="n" /></span>
             }

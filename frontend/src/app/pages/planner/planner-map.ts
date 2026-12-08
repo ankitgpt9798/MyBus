@@ -59,7 +59,8 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
     .planner-map .leaflet-bar a.leaflet-disabled { background: var(--color-surface-2); color: var(--color-text-muted); opacity: 0.45; cursor: not-allowed; }
     .planner-map .leaflet-popup-content-wrapper, .planner-map .leaflet-popup-tip { background: var(--color-surface); color: var(--color-text); }
     .planner-map.leaflet-container a.leaflet-popup-close-button { color: var(--color-text-muted); }
-    .planner-map.leaflet-container a.leaflet-popup-close-button:hover { color: var(--color-text); }
+    .planner-map.leaflet-container a.leaflet-popup-close-button:hover,
+    .planner-map.leaflet-container a.leaflet-popup-close-button:focus { color: var(--color-text); }
     .map-control { position: absolute; z-index: 500; padding: 0.35rem 0.6rem; border-radius: 8px; background: color-mix(in srgb, var(--color-surface) 94%, transparent); color: var(--color-text);
       box-shadow: 0 1px 4px rgb(0 0 0 / 0.3); font-size: 0.8rem; }
     .traffic-toggle { top: 10px; right: 10px; display: flex; align-items: center; gap: 0.35rem; font-weight: 600; cursor: pointer; }

@@ -65,6 +65,14 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     res.status(400).json({ code: 'INVALID_JSON', message: localized('INVALID_JSON', 'Malformed JSON body') });
     return;
   }
+  if (typeof err === 'object' && err && 'type' in err && err.type === 'entity.too.large') {
+    res.status(413).json({ code: 'PAYLOAD_TOO_LARGE', message: localized('PAYLOAD_TOO_LARGE', 'Request body is too large') });
+    return;
+  }
+  if (err instanceof URIError) {
+    res.status(400).json({ code: 'INVALID_URL', message: localized('INVALID_URL', 'Malformed request URL') });
+    return;
+  }
   if (typeof err === 'object' && err && 'code' in err && err.code === 11000) {
     res.status(409).json({ code: 'DUPLICATE', message: localized('DUPLICATE', 'Duplicate value') });
     return;

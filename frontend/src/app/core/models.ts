@@ -217,6 +217,7 @@ export interface ConfirmationEmail {
   notificationId: string;
   status: DeliveryStatus;
   skipReason: string | null;
+  gaveUp?: boolean;
 }
 
 /** Raw values stored with a notification, so it can be rendered in the reader's current language. */
@@ -266,7 +267,7 @@ export interface AppNotification {
   bookingId: string | null;
   read: boolean;
   createdAt: string;
-  deliveries: { channel: NotificationChannel; status: DeliveryStatus; skipReason?: DeliveryLog['skipReason'] }[];
+  deliveries: { channel: NotificationChannel; status: DeliveryStatus; skipReason?: DeliveryLog['skipReason']; gaveUp?: boolean }[];
 }
 
 export type PromotionTarget = { kind: 'all' } | { kind: 'route'; from: string; to: string } | { kind: 'city'; city: string };
@@ -480,6 +481,7 @@ export interface CommunityPost {
   shareCount: number;
   /** Visits that came back through a shared link (only for the post's author). */
   visitCount?: number;
+  visits?: Partial<Record<ShareNetwork, number>>;
   /** Engagement (likes + 2 × comments + shares) at or above the Popular threshold. */
   popular: boolean;
   /** Trending score, only in trending lists. */
@@ -533,6 +535,7 @@ export interface AdminCommunityItem {
   commentCount?: number;
   shareCount?: number;
   visitCount?: number;
+  visits?: Partial<Record<ShareNetwork, number>>;
   reportCount: number;
   /** `counted`: false when the reporter's earlier reports were dismissed too often to hide content on their own. */
   reports: { user: string | null; reason: ContentReportReason; note: string | null; createdAt: string | null; counted?: boolean }[];

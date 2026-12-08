@@ -206,7 +206,9 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
     const where = { _id: n._id, 'deliveries.channel': d.channel };
     const prefs = (user.notificationPreferences ?? {}) as Record<string, boolean | undefined>;
     if (d.status === 'failed' && d.channel !== 'in_app') {
-      const skipReason = n.type === 'promotion' && !prefs.promotional ? 'promotions_opt_out' : prefs[d.channel] === false ? 'preference_off' : null;
+      const exemptEmailPref = n.type === 'email_verification' && d.channel === 'email';
+      const skipReason =
+        n.type === 'promotion' && !prefs.promotional ? 'promotions_opt_out' : !exemptEmailPref && prefs[d.channel] === false ? 'preference_off' : null;
       if (skipReason) {
         await Notification.updateOne(where, {
           $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': skipReason },

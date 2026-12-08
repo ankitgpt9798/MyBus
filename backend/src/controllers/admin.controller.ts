@@ -148,7 +148,8 @@ export async function createTrip(req: Request, res: Response) {
 }
 
 export async function updateTrip(req: Request, res: Response) {
-  validate(req.body, {
+  const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
+  validate(body, {
     departureTime: { type: 'date' },
     arrivalTime: { type: 'date' },
     fare: { type: 'number', min: 1, max: 20000 },
@@ -160,7 +161,7 @@ export async function updateTrip(req: Request, res: Response) {
   if (trip.status === 'cancelled') throw conflict('TRIP_ALREADY_CANCELLED', 'This trip has been cancelled');
   if (trip.departureTime <= new Date()) throw conflict('TRIP_DEPARTED', 'This trip has already departed');
 
-  if (req.body.status === 'cancelled') {
+  if (body.status === 'cancelled') {
     trip.status = 'cancelled';
     await trip.save();
     const affected = await cancelTripBookings(trip._id);
@@ -170,10 +171,10 @@ export async function updateTrip(req: Request, res: Response) {
 
   const oldDepartureTime = trip.departureTime;
   const oldArrivalTime = trip.arrivalTime;
-  const newDeparture = req.body.departureTime ? new Date(req.body.departureTime) : oldDepartureTime;
+  const newDeparture = body.departureTime ? new Date(body.departureTime) : oldDepartureTime;
   // Moving the departure shifts the arrival by the same amount unless an explicit arrival is given.
-  const newArrival = req.body.arrivalTime
-    ? new Date(req.body.arrivalTime)
+  const newArrival = body.arrivalTime
+    ? new Date(body.arrivalTime)
     : new Date(oldArrivalTime.getTime() + (newDeparture.getTime() - oldDepartureTime.getTime()));
   const scheduleChanged =
     newDeparture.getTime() !== oldDepartureTime.getTime() || newArrival.getTime() !== oldArrivalTime.getTime();
@@ -185,7 +186,7 @@ export async function updateTrip(req: Request, res: Response) {
     trip.arrivalTime = newArrival;
   }
   // A fare change applies to new bookings only.
-  if (req.body.fare !== undefined) trip.fare = Math.round(req.body.fare);
+  if (body.fare !== undefined) trip.fare = Math.round(body.fare);
   await trip.save();
 
   let affected = 0;

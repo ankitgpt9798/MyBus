@@ -32,7 +32,6 @@ const STARS: StarKey[] = ['5', '4', '3', '2', '1'];
 })
 export class RouteDetailsPage {
   readonly id = input.required<string>();
-  /** Shared links point straight at the route page (no preview card needed). */
   /** Shared through the API's preview page (route name, distance, time and rating in the card), which opens this page. */
   protected readonly routeUrl = computed(() => `${location.origin}/share/routes/${this.id()}`);
 

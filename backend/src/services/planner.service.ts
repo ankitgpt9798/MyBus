@@ -194,8 +194,37 @@ async function mybusPlaces(): Promise<LocalPlace[]> {
 
 const fold = (s: string) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
+/** Extra spellings / non-MyBus major Indian cities so Indian-script searches (e.g. "কলকাতা", "মুম্বাই") always find a match. */
+const EXTRA_CITY_ALIASES: Record<string, string[]> = {
+  Mumbai: ['মুম্বাই', 'बम्बई'],
+  Bengaluru: ['Bangalore', 'बैंगलोर', 'बेंगलोर', 'बंगलौर', 'బెంగళూరు'],
+  Delhi: ['New Delhi', 'नई दिल्ली', 'নয়াদিল্লি'],
+};
+const EXTRA_PLANNER_CITIES: { name: string; lat: number; lon: number; labels: Record<string, string>; aliases: string[] }[] = [
+  {
+    name: 'Kolkata',
+    lat: 22.5726,
+    lon: 88.3639,
+    labels: { en: 'Kolkata', hi: 'कोलकाता', mr: 'कोलकाता', bn: 'কলকাতা', te: 'కోల్‌కతా' },
+    aliases: ['Calcutta', 'कोलकता'],
+  },
+];
+
 /** A city's name in every app language, so "কলকাতা" or "मुंबई" finds it whatever language the page is in. */
-const allNames = (city: string) => [...new Set(SUPPORTED_LANGUAGES.map((l) => cityName(l, city)))];
+const allNames = (city: string) => [...new Set([...SUPPORTED_LANGUAGES.map((l) => cityName(l, city)), ...(EXTRA_CITY_ALIASES[city] ?? [])])];
+
+/** Localizes a TomTom city hit that matches a MyBus city so it displays in the user's language and follows language switches. */
+function localizeTomtomPlace(p: Place, lang: string): Place {
+  if (p.type !== 'city') return p;
+  const label = p.label.trim().toLowerCase();
+  for (const [city, [lat, lon]] of Object.entries(CITY_COORDS)) {
+    const names = [city.toLowerCase(), ...(EXTRA_CITY_ALIASES[city] ?? []).map((a) => a.toLowerCase())];
+    if (names.includes(label) && distanceM(p, { lat, lon }) <= 25_000) {
+      return { ...p, id: `city:${city}`, label: cityName(lang, city) };
+    }
+  }
+  return p;
+}
 
 async function localSearch(q: string, near: Point | null, lang: string): Promise<Place[]> {
   const query = fold(q.trim());
@@ -208,6 +237,13 @@ async function localSearch(q: string, near: Point | null, lang: string): Promise
     const address = p.type === 'stop' && p.city ? `${p.name}, ${cityName(lang, p.city)}` : label;
     scored.push({ place: { id: p.id, label, address, lat: p.lat, lon: p.lon, type: p.type }, score, dist: near ? distanceM(near, p) : 0 });
   }
+  for (const c of EXTRA_PLANNER_CITIES) {
+    const names = [c.name, ...Object.values(c.labels), ...c.aliases].map(fold);
+    const score = names.some((n) => n.startsWith(query)) ? 0 : names.some((n) => n.includes(query)) ? 2 : -1;
+    if (score < 0) continue;
+    const label = c.labels[lang] ?? c.name;
+    scored.push({ place: { id: `extra:${c.name}`, label, address: label, lat: c.lat, lon: c.lon, type: 'city' }, score, dist: near ? distanceM(near, c) : 0 });
+  }
   return scored
     .sort((a, b) => a.score - b.score || (a.place.type === 'city' ? 0 : 1) - (b.place.type === 'city' ? 0 : 1) || a.dist - b.dist || a.place.label.localeCompare(b.place.label))
     .slice(0, 8)
@@ -215,8 +251,8 @@ async function localSearch(q: string, near: Point | null, lang: string): Promise
 }
 
 /**
- * Typeahead search: TomTom when available (cached 10 min). The app's own places are used when TomTom is not available
- * or finds nothing (e.g. a city typed in Bengali or Devanagari script); they are labelled in the user's language.
+ * Typeahead search: TomTom when available (cached 10 min), with MyBus cities localized to the user's language.
+ * The app's own places are used when TomTom is not available or finds nothing (e.g. a city typed in Bengali or Devanagari script).
  */
 export async function searchPlaces(q: string, near: Point | null, lang: string): Promise<{ results: Place[]; provider: 'tomtom' | 'mybus' }> {
   if (tomtomUsable()) {
@@ -233,7 +269,7 @@ export async function searchPlaces(q: string, near: Point | null, lang: string):
         warn('search', err.reason);
       }
     }
-    if (results?.length) return { results, provider: 'tomtom' };
+    if (results?.length) return { results: results.map((p) => localizeTomtomPlace(p, lang)), provider: 'tomtom' };
   }
   return { results: await localSearch(q, near, lang), provider: 'mybus' };
 }
@@ -556,7 +592,7 @@ export const TRAFFIC_STYLES = ['relative0', 'relative0-dark', 'absolute'] as con
 const TRAFFIC_TILE_TTL_MS = 60 * 1000;
 const trafficTileCache = new Map<string, { at: number; png: Buffer }>();
 
-/** A TomTom Traffic Flow raster tile (transparent overlay), cached for two minutes because traffic changes. */
+/** A TomTom Traffic Flow raster tile (transparent overlay), cached for one minute because traffic changes. */
 export async function trafficTile(style: (typeof TRAFFIC_STYLES)[number], z: number, x: number, y: number): Promise<Buffer> {
   const key = `${style}/${z}/${x}/${y}`;
   const hit = trafficTileCache.get(key);

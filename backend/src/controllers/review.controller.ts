@@ -142,7 +142,7 @@ export async function report(req: Request, res: Response) {
   const userId = req.user!._id;
   if (String(review.user) === String(userId)) throw forbidden('REVIEW_REPORT_OWN', 'You cannot report your own review');
   const added = await Review.updateOne(
-    { _id: review._id, 'reports.user': { $ne: userId } },
+    { _id: review._id, status: 'visible', 'reports.user': { $ne: userId } },
     { $push: { reports: { user: userId, reason: req.body.reason, note: req.body.note?.trim() || undefined } }, $inc: { reportCount: 1 } },
   );
   if (!added.modifiedCount) throw conflict('REVIEW_ALREADY_REPORTED', 'You already reported this review');

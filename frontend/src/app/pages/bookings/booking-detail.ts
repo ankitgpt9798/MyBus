@@ -34,9 +34,10 @@ export class BookingDetailPage {
   /** The confirmation email's delivery: the banner only says the ticket was emailed once it really was. */
   protected readonly confirmationEmail = signal<ConfirmationEmail | null>(null);
   protected readonly bannerKey = computed(() => {
-    const status = this.confirmationEmail()?.status;
+    const email = this.confirmationEmail();
+    const status = email?.status;
     if (status === 'sent') return 'BOOKING.CONFIRMED_TEXT';
-    if (status === 'pending' || status === 'failed') return 'BOOKING.CONFIRMED_TEXT_PENDING'; // being sent, or retried
+    if (status === 'pending' || (status === 'failed' && !email?.gaveUp)) return 'BOOKING.CONFIRMED_TEXT_PENDING'; // being sent, or retried
     return 'BOOKING.CONFIRMED_TEXT_NO_EMAIL';
   });
   private recheck: ReturnType<typeof setTimeout> | undefined;
@@ -60,12 +61,24 @@ export class BookingDetailPage {
   });
 
   constructor() {
-    // A retry that succeeds later updates the banner live (the notification stream sends each delivery outcome).
+    // A new confirmation notification or a retry that finishes later updates the banner live.
     this.notifications.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+      if (e.kind === 'notification' && e.notification.type === 'booking_confirmed' && e.notification.bookingId === this.id()) {
+        const email = e.notification.deliveries.find((d) => d.channel === 'email');
+        if (email) {
+          this.confirmationEmail.set({
+            notificationId: e.notification.id,
+            status: email.status,
+            skipReason: email.skipReason ?? null,
+            gaveUp: !!email.gaveUp,
+          });
+        }
+        return;
+      }
       const current = this.confirmationEmail();
       if (e.kind !== 'delivery' || !current || e.id !== current.notificationId) return;
       const email = e.deliveries.find((d) => d.channel === 'email');
-      if (email) this.confirmationEmail.set({ ...current, status: email.status, skipReason: email.skipReason ?? null });
+      if (email) this.confirmationEmail.set({ ...current, status: email.status, skipReason: email.skipReason ?? null, gaveUp: !!email.gaveUp });
     });
     inject(DestroyRef).onDestroy(() => clearTimeout(this.recheck));
     effect(() => {
@@ -84,7 +97,7 @@ export class BookingDetailPage {
       this.recheckEmail(id, 0);
       if (b.status === 'completed') {
         void this.api
-          .eligibleReviews()
+          .eligibleReviews([b.id])
           .then((r) => this.canReview.set(r.eligible.some((e) => e.bookingId === b.id)))
           .catch(() => undefined);
       }
@@ -125,10 +138,12 @@ export class BookingDetailPage {
     }
   }
 
-  /** Without the live stream, look again a few times while the first attempt is still under way. */
+  /** Without the live stream (or if the notification wasn't created yet right after payment), look again briefly. */
   private recheckEmail(id: string, round: number): void {
     clearTimeout(this.recheck);
-    if (this.confirmationEmail()?.status !== 'pending' || round >= 3) return;
+    const email = this.confirmationEmail();
+    const waiting = email?.status === 'pending' || (!email && !!this.confirmed());
+    if (!waiting || round >= 3) return;
     this.recheck = setTimeout(async () => {
       const res = await this.api.booking(id).catch(() => null);
       if (res && this.id() === id) {

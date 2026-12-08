@@ -107,7 +107,8 @@ export class ReviewFormPage {
     this.loading.set(true);
     this.blocked.set(null);
     try {
-      const { eligible, reviews } = await this.api.eligibleReviews();
+      const ids = bookingId && /^[a-f0-9]{24}$/i.test(bookingId) ? [bookingId] : undefined;
+      const { eligible, reviews } = await this.api.eligibleReviews(ids);
       if (reviewId) {
         const r = reviews.find((x) => x.id === reviewId);
         if (!r) return this.blocked.set('ERRORS.REVIEW_NOT_FOUND');
@@ -169,7 +170,6 @@ export class ReviewFormPage {
         this.blocked.set(`ERRORS.${code}`);
         if (code !== 'REVIEW_EDIT_WINDOW_CLOSED') this.existing.update((r) => r && { ...r, status: code === 'REVIEW_HIDDEN' ? 'hidden' : 'removed' });
       } else if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
-      else if (!applyServerErrors(this.form, err)) this.error.set(errorKey(err));
     } finally {
       this.saving.set(false);
     }

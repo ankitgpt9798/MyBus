@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { env } from '../config/env';
-import { isLang } from '../i18n';
+import { requestLanguage } from '../i18n';
 import { MAX_WAYPOINTS, Point, inIndia, parseLatLon, readPoint } from '../services/planner.geo';
 import { ProviderError, TRAFFIC_STYLES, cityPlaces, mapTile, planRoutes, plannerStatus, searchPlaces, trafficTile } from '../services/planner.service';
 import { AppError, badRequest } from '../utils/AppError';
@@ -15,7 +15,7 @@ function limit(req: Request, kind: keyof typeof LIMITS) {
   if (!allow(`planner-${kind}:${req.ip ?? 'unknown'}`, LIMITS[kind], 60_000)) throw new AppError(429, 'RATE_LIMITED', 'Too many requests, please try again in a minute');
 }
 
-const languageOf = (req: Request) => (isLang(req.query.lang) ? req.query.lang : (req.user?.language ?? 'en'));
+const languageOf = (req: Request) => requestLanguage(req);
 
 /** GET /planner/status: provider in use, whether live traffic is available and which map tiles to use. */
 export async function status(_req: Request, res: Response) {

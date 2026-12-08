@@ -26,7 +26,8 @@ export function vapidKeys() {
       console.log(`[push] generated VAPID keys in ${KEY_FILE} (set VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY to use your own)`);
     }
   }
-  const subject = env.vapid.subject || `mailto:${env.admin.email}`;
+  const defaultSubject = /^https:\/\//i.test(env.frontendUrl) ? env.frontendUrl : `mailto:${env.admin.email}`;
+  const subject = env.vapid.subject || defaultSubject;
   webpush.setVapidDetails(subject, publicKey, privateKey);
   vapid = { publicKey, privateKey, subject };
   return vapid;

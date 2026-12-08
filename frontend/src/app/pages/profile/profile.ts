@@ -106,8 +106,19 @@ export class ProfilePage {
   }
 
   /** Preferences apply instantly and are saved to the profile (they follow the user to other devices). */
-  protected async setLanguage(lang: Lang): Promise<void> {
-    if ((await this.prefs.setLanguage(lang)) === 'saved') this.toast.success('PROFILE.PREFS_SAVED');
+  protected async setLanguage(lang: Lang, event?: Event): Promise<void> {
+    const result = await this.prefs.setLanguage(lang);
+    if (result === 'saved') {
+      this.toast.success('PROFILE.PREFS_SAVED');
+      return;
+    }
+    // If loading the translation file failed, reset the radio group back to the language actually shown.
+    const input = event?.target as HTMLInputElement | null;
+    if (input && this.language.current() !== lang) {
+      input.checked = false;
+      const active = input.closest('fieldset')?.querySelector<HTMLInputElement>(`input[name="pref-lang"][value="${this.language.current()}"]`);
+      if (active) active.checked = true;
+    }
   }
 
   protected async setTheme(theme: Theme): Promise<void> {

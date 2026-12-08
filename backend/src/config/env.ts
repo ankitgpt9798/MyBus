@@ -66,7 +66,7 @@ export const env = {
   trustProxy: trustProxy(),
   jwtSecret: required('JWT_SECRET'),
   // Uploaded files (community photos go into <dir>/community). Default: backend/uploads (git-ignored).
-  uploadsDir: path.resolve(str('UPLOADS_DIR', path.resolve(__dirname, '../../uploads'))),
+  uploadsDir: path.resolve(str('UPLOADS_DIR').trim() || path.resolve(__dirname, '../../uploads')),
   photos: {
     storage: photoStorage(),
     cloudinary: {
@@ -117,7 +117,7 @@ export const env = {
     routeCacheMs: num('PLANNER_ROUTE_CACHE_MS', 30_000),
     routesPerMinute: num('PLANNER_ROUTES_PER_MIN', 20),
   },
-  rateLimits: process.env.RATE_LIMITS !== 'off',
+  rateLimits: str('NODE_ENV') === 'production' || process.env.RATE_LIMITS !== 'off',
   // Web push (VAPID). If the keys are not set, they are generated once and kept in backend/.vapid-keys.json.
   vapid: {
     publicKey: str('VAPID_PUBLIC_KEY'),

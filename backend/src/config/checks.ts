@@ -34,7 +34,9 @@ export function startupWarnings(): string[] {
   if (!env.vapid.publicKey || !env.vapid.privateKey) {
     warnings.push('VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are not set: keys generated on the server are lost on the next deploy, which breaks existing push subscriptions');
   }
-  if (!env.vapid.subject) warnings.push('VAPID_SUBJECT is not set: push services get mailto:<ADMIN_EMAIL>; set it to the site URL or a real email address');
+  if (!env.vapid.subject && !/^https:\/\//i.test(env.frontendUrl)) {
+    warnings.push('VAPID_SUBJECT is not set: push services get mailto:<ADMIN_EMAIL>; set it to the site URL or a real email address');
+  }
   if (isLocal(env.frontendUrl)) warnings.push('FRONTEND_URL points to localhost: links in emails and shared posts will not open the deployed site');
   if (env.corsOrigins.some((o) => typeof o === 'string' && isLocal(o))) warnings.push('CORS_ORIGINS includes a localhost origin');
   if (!env.corsOrigins.some((o) => typeof o !== 'string' || !isLocal(o))) warnings.push('CORS_ORIGINS has no public origin: the deployed web app cannot call the API');

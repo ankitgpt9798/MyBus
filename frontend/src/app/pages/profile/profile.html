@@ -69,7 +69,7 @@
           <legend>{{ 'PROFILE.LANGUAGE' | translate }}</legend>
           @for (l of languages; track l.code) {
             <label class="check">
-              <input type="radio" name="pref-lang" [value]="l.code" [checked]="language.current() === l.code" (change)="setLanguage(l.code)" />
+              <input type="radio" name="pref-lang" [value]="l.code" [checked]="language.current() === l.code" (change)="setLanguage(l.code, $event)" />
               <span [attr.lang]="l.code">{{ l.label }}</span>
             </label>
           }

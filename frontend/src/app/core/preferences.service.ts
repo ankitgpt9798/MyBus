@@ -47,7 +47,9 @@ export class PreferencesService {
   resume(): void {
     const user = this.auth.user();
     if (!user) return;
-    if (this.pending?.user !== user.id) this.pending = { user: user.id, prefs: readPendingPrefs(user.id) };
+    const stored = readPendingPrefs(user.id);
+    if (this.pending?.user !== user.id) this.pending = { user: user.id, prefs: stored };
+    else this.pending.prefs = { ...stored, ...this.pending.prefs };
     if (!this.pending.prefs.language && !this.pending.prefs.theme) return;
     void this.flush();
   }
@@ -55,10 +57,13 @@ export class PreferencesService {
   private async save(patch: PendingPrefs): Promise<SaveResult> {
     const user = this.auth.user();
     if (!user) {
+      this.pending = null;
       noteVisitPrefs(patch); // carried over to the account at the next sign-in in this tab
       return 'local';
     }
-    if (this.pending?.user !== user.id) this.pending = { user: user.id, prefs: readPendingPrefs(user.id) };
+    const stored = readPendingPrefs(user.id);
+    if (this.pending?.user !== user.id) this.pending = { user: user.id, prefs: stored };
+    else this.pending.prefs = { ...stored, ...this.pending.prefs };
     Object.assign(this.pending.prefs, patch);
     writePendingPrefs(user.id, this.pending.prefs);
     const run = this.flush();
