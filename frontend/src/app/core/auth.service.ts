@@ -44,7 +44,13 @@ export class AuthService {
       const { user } = await firstValueFrom(this.http.get<{ user: User }>(apiUrl('/api/users/me')));
       if (this.token() !== token) return; // signed out or switched account while the request was in flight
       this.restoreDelayMs = 3_000;
+      const wasOnAuthPage = this.router.navigated && /^\/(login|register)(\?|$)/.test(this.router.url);
       await this.setSession(token, user);
+      if (wasOnAuthPage) {
+        const ret = this.router.parseUrl(this.router.url).queryParams['returnUrl'];
+        const target = typeof ret === 'string' && ret.startsWith('/') && !ret.startsWith('//') ? ret : '/';
+        void this.router.navigateByUrl(target);
+      }
     } catch (err) {
       if (this.token() !== token) return;
       if (err instanceof HttpErrorResponse && err.status === 401) {
@@ -101,7 +107,7 @@ export class AuthService {
       /* token may already be invalid — the local session is cleared either way */
     }
     this.clearSession();
-    await this.router.navigateByUrl('/');
+    await this.router.navigateByUrl('/login');
   }
 
   /** Consumes the emailed verification token. Updates the session if the verified account is the one logged in. */

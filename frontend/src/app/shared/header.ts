@@ -14,18 +14,20 @@ import { PreferenceControls } from './preference-controls';
   template: `
     <header class="site-header">
       <div class="container header-inner">
-        <a routerLink="/" class="brand" [attr.aria-label]="'APP.NAME' | translate">
+        <a [routerLink]="auth.isLoggedIn() ? '/' : '/login'" class="brand" [attr.aria-label]="'APP.NAME' | translate">
           <span class="brand-mark"><app-icon name="bus" [size]="22" /></span>
           <span class="brand-text">My<strong>Bus</strong></span>
         </a>
 
         <nav class="main-nav" [class.open]="menuOpen()" [attr.aria-label]="'HEADER.MAIN_NAV' | translate">
-          <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'NAV.BUS_TICKETS' | translate }}</a>
-          <a routerLink="/bookings" routerLinkActive="active">{{ 'NAV.MY_BOOKINGS' | translate }}</a>
-          <a routerLink="/community" routerLinkActive="active">{{ 'NAV.COMMUNITY' | translate }}</a>
-          <a routerLink="/route-planner" routerLinkActive="active">{{ 'NAV.ROUTE_PLANNER' | translate }}</a>
-          @if (auth.isAdmin()) {
-            <a routerLink="/admin" routerLinkActive="active">{{ 'NAV.ADMIN' | translate }}</a>
+          @if (auth.isLoggedIn()) {
+            <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">{{ 'NAV.BUS_TICKETS' | translate }}</a>
+            <a routerLink="/bookings" routerLinkActive="active">{{ 'NAV.MY_BOOKINGS' | translate }}</a>
+            <a routerLink="/community" routerLinkActive="active">{{ 'NAV.COMMUNITY' | translate }}</a>
+            <a routerLink="/route-planner" routerLinkActive="active">{{ 'NAV.ROUTE_PLANNER' | translate }}</a>
+            @if (auth.isAdmin()) {
+              <a routerLink="/admin" routerLinkActive="active">{{ 'NAV.ADMIN' | translate }}</a>
+            }
           }
           <app-preference-controls class="menu-prefs" place="menu" />
         </nav>

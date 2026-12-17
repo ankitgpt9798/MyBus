@@ -2,7 +2,8 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from './auth.service';
 
-const toLogin = (router: Router, returnUrl: string) => router.createUrlTree(['/login'], { queryParams: { returnUrl } });
+const toLogin = (router: Router, returnUrl: string) =>
+  returnUrl && returnUrl !== '/' ? router.createUrlTree(['/login'], { queryParams: { returnUrl } }) : router.createUrlTree(['/login']);
 
 export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);

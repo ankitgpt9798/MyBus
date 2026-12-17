@@ -3,8 +3,8 @@ import { adminGuard, authGuard, guestGuard } from './core/guards';
 
 
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./pages/home/home').then((m) => m.HomePage), title: 'TITLES.HOME' },
-  { path: 'search', loadComponent: () => import('./pages/search/search').then((m) => m.SearchPage), title: 'TITLES.SEARCH' },
+  { path: '', canActivate: [authGuard], loadComponent: () => import('./pages/home/home').then((m) => m.HomePage), title: 'TITLES.HOME' },
+  { path: 'search', canActivate: [authGuard], loadComponent: () => import('./pages/search/search').then((m) => m.SearchPage), title: 'TITLES.SEARCH' },
 
   // Accounts
   { path: 'login', canActivate: [guestGuard], loadComponent: () => import('./pages/auth/login').then((m) => m.LoginPage), title: 'TITLES.LOGIN' },
@@ -23,7 +23,7 @@ export const routes: Routes = [
   },
 
   // Booking flow: seats -> passengers -> payment -> ticket
-  { path: 'trip/:id', loadComponent: () => import('./pages/trip/trip').then((m) => m.TripPage), title: 'TITLES.TRIP' },
+  { path: 'trip/:id', canActivate: [authGuard], loadComponent: () => import('./pages/trip/trip').then((m) => m.TripPage), title: 'TITLES.TRIP' },
   {
     path: 'bookings',
     canActivate: [authGuard],
@@ -72,22 +72,22 @@ export const routes: Routes = [
       { path: 'community', loadComponent: () => import('./pages/admin/admin-community').then((m) => m.AdminCommunityPage), title: 'TITLES.ADMIN_COMMUNITY' },
     ],
   },
-  { path: 'community', loadComponent: () => import('./pages/community/community').then((m) => m.CommunityPage), title: 'TITLES.COMMUNITY' },
+  { path: 'community', canActivate: [authGuard], loadComponent: () => import('./pages/community/community').then((m) => m.CommunityPage), title: 'TITLES.COMMUNITY' },
   {
     path: 'community/new',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/community/post-editor').then((m) => m.PostEditorPage),
     title: 'TITLES.COMMUNITY_NEW',
   },
-  { path: 'community/posts/:id', loadComponent: () => import('./pages/community/post-detail').then((m) => m.PostDetailPage), title: 'TITLES.COMMUNITY_POST' },
-  { path: 'users/:id', loadComponent: () => import('./pages/users/user-profile').then((m) => m.UserProfilePage), title: 'TITLES.USER_PROFILE' },
+  { path: 'community/posts/:id', canActivate: [authGuard], loadComponent: () => import('./pages/community/post-detail').then((m) => m.PostDetailPage), title: 'TITLES.COMMUNITY_POST' },
+  { path: 'users/:id', canActivate: [authGuard], loadComponent: () => import('./pages/users/user-profile').then((m) => m.UserProfilePage), title: 'TITLES.USER_PROFILE' },
   {
     path: 'community/posts/:id/edit',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/community/post-editor').then((m) => m.PostEditorPage),
     title: 'TITLES.COMMUNITY_EDIT',
   },
-  { path: 'routes/:id', loadComponent: () => import('./pages/route/route-details').then((m) => m.RouteDetailsPage), title: 'TITLES.ROUTE' },
+  { path: 'routes/:id', canActivate: [authGuard], loadComponent: () => import('./pages/route/route-details').then((m) => m.RouteDetailsPage), title: 'TITLES.ROUTE' },
   {
     path: 'reviews/new',
     canActivate: [authGuard],
@@ -106,7 +106,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/notifications/notifications').then((m) => m.NotificationsPage),
     title: 'TITLES.NOTIFICATIONS',
   },
-  { path: 'forbidden', loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.ForbiddenPage), title: 'TITLES.FORBIDDEN' },
-  { path: 'route-planner', loadComponent: () => import('./pages/planner/route-planner').then((m) => m.RoutePlannerPage), title: 'TITLES.ROUTE_PLANNER' },
-  { path: '**', loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage), title: 'TITLES.NOT_FOUND' },
+  { path: 'forbidden', canActivate: [authGuard], loadComponent: () => import('./pages/forbidden/forbidden').then((m) => m.ForbiddenPage), title: 'TITLES.FORBIDDEN' },
+  { path: 'route-planner', canActivate: [authGuard], loadComponent: () => import('./pages/planner/route-planner').then((m) => m.RoutePlannerPage), title: 'TITLES.ROUTE_PLANNER' },
+  { path: '**', canActivate: [authGuard], loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFoundPage), title: 'TITLES.NOT_FOUND' },
 ];

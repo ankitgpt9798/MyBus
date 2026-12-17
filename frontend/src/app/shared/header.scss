@@ -112,7 +112,8 @@
 @media (max-width: 900px) {
   .menu-toggle { display: inline-grid; }
   .header-prefs { display: none !important; }
-  .menu-prefs { display: flex !important; padding-top: 0.75rem; margin-top: 0.5rem; border-top: 1px solid var(--color-border); }
+  .menu-prefs { display: flex !important; }
+  .main-nav a + .menu-prefs { padding-top: 0.75rem; margin-top: 0.5rem; border-top: 1px solid var(--color-border); }
   .user-name { display: none; }
   .main-nav {
     display: none;
