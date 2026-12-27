@@ -36,7 +36,9 @@ export function tp(lang: string | undefined, key: string, count: number, params:
   const language = isLang(lang) ? lang : DEFAULT_LANGUAGE;
   let rules = pluralRules.get(language);
   if (!rules) pluralRules.set(language, (rules = new Intl.PluralRules(localeOf(language))));
-  for (const variant of [`${key}.${rules.select(count)}`, `${key}.other`]) {
+  // Hindi/Bengali CLDR treat 0 as "one"; prefer an explicit .zero key or fall back to .other for count === 0.
+  const variants = count === 0 ? [`${key}.zero`, `${key}.other`] : [`${key}.${rules.select(count)}`, `${key}.other`];
+  for (const variant of variants) {
     const template = lookup(dictionaries[language], variant) ?? lookup(dictionaries[DEFAULT_LANGUAGE], variant);
     if (template !== undefined) return interpolate(template, params);
   }
@@ -117,12 +119,12 @@ export function parseAcceptLanguage(header: string | string[] | undefined): Lang
   return (candidates[0]?.primary as Lang | undefined) ?? null;
 }
 
-/** Resolves the language for an API response: ?lang=, Accept-Language header, signed-in user's preference, then English. */
+/** Resolves the language for an API response: ?lang=, signed-in user's preference, Accept-Language header, then English. */
 export function requestLanguage(req: { query?: Record<string, unknown>; headers?: Record<string, string | string[] | undefined>; user?: { language?: string } }): Lang {
   if (isLang(req.query?.lang)) return req.query.lang;
+  if (isLang(req.user?.language)) return req.user.language;
   const fromHeader = parseAcceptLanguage(req.headers?.['accept-language']);
   if (fromHeader) return fromHeader;
-  if (isLang(req.user?.language)) return req.user.language;
   return DEFAULT_LANGUAGE;
 }
 

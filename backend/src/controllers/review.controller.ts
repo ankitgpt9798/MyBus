@@ -20,8 +20,8 @@ import { withKeyLock } from '../utils/keyed-lock';
 import { isObjectId, validate } from '../utils/validate';
 
 const paging = (req: Request, max = 50) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(max, Math.max(1, Number(req.query.limit) || 10));
+  const page = Math.min(10_000, Math.max(1, Math.floor(Number(req.query.page) || 1)));
+  const limit = Math.min(max, Math.max(1, Math.floor(Number(req.query.limit) || 10)));
   return { page, limit, skip: (page - 1) * limit };
 };
 
@@ -67,7 +67,9 @@ async function loadVisible(id: unknown) {
 
 async function viewOne(id: Types.ObjectId, viewer: string | null) {
   const r = await Review.findById(id).populate('user', 'name').populate('booking', 'journey.departureTime').lean();
-  const stats = await reviewerStats([String((r!.user as unknown as { _id: Types.ObjectId })._id)]);
+  const rawUser = r?.user as unknown as { _id?: Types.ObjectId } | Types.ObjectId | null;
+  const userId = rawUser && typeof rawUser === 'object' && '_id' in rawUser && rawUser._id ? String(rawUser._id) : rawUser ? String(rawUser) : null;
+  const stats = await reviewerStats(userId ? [userId] : []);
   return publicReview(r as never, viewer, stats);
 }
 
@@ -162,8 +164,8 @@ export async function toggleHelpful(req: Request, res: Response) {
   // Same as likes: the vote and its activity record come from the updated review, one toggle at a time per user.
   const { helpful, helpfulCount } = await withKeyLock(`helpful:${userId}:${review._id}`, async () => {
     const updated =
-      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: { $ne: userId } }, { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } }, { returnDocument: 'after' })) ??
-      (await Review.findOneAndUpdate({ _id: review._id, helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { returnDocument: 'after' }));
+      (await Review.findOneAndUpdate({ _id: review._id, status: 'visible', helpfulBy: { $ne: userId } }, { $push: { helpfulBy: userId }, $inc: { helpfulCount: 1 } }, { returnDocument: 'after' })) ??
+      (await Review.findOneAndUpdate({ _id: review._id, status: 'visible', helpfulBy: userId }, { $pull: { helpfulBy: userId }, $inc: { helpfulCount: -1 } }, { returnDocument: 'after' }));
     if (!updated) throw notFound('REVIEW_NOT_FOUND', 'Review not found');
     const on = updated.helpfulBy.some((u) => String(u) === String(userId));
     await recordReaction(userId, 'review_helpful', review._id, on);
@@ -244,9 +246,9 @@ export async function eligible(req: Request, res: Response) {
 
 const SORT_SPECS: Record<(typeof REVIEW_SORTS)[number], Record<string, 1 | -1>> = {
   recent: { createdAt: -1, _id: -1 },
-  helpful: { helpfulCount: -1, createdAt: -1 },
-  highest: { rating: -1, createdAt: -1 },
-  lowest: { rating: 1, createdAt: -1 },
+  helpful: { helpfulCount: -1, createdAt: -1, _id: -1 },
+  highest: { rating: -1, createdAt: -1, _id: -1 },
+  lowest: { rating: 1, createdAt: -1, _id: -1 },
 };
 
 /** GET /routes/:id/reviews?sort=recent|helpful|highest|lowest&page: visible reviews + rating summary. */
@@ -262,7 +264,13 @@ export async function listForRoute(req: Request, res: Response) {
     Review.countDocuments(filter),
     trustedReviewersOfRoute(route._id),
   ]);
-  const stats = await reviewerStats(items.map((r) => String((r.user as unknown as { _id: Types.ObjectId })._id)));
+  const authorIds = items
+    .map((r) => {
+      const u = r.user as unknown as { _id?: Types.ObjectId } | Types.ObjectId | null;
+      return u && typeof u === 'object' && '_id' in u && u._id ? String(u._id) : u ? String(u) : null;
+    })
+    .filter((id): id is string => !!id);
+  const stats = await reviewerStats(authorIds);
   const viewer = viewerOf(req);
   res.json({
     summary: routeSummary(route),

@@ -100,24 +100,45 @@ async function sendViaBrevo(msg: MailMessage): Promise<MailResult> {
   return { delivered: true, messageId: body?.messageId, transport: 'brevo-api' };
 }
 
+function isTransientBrevoError(err: unknown): boolean {
+  if (!(err instanceof MailError)) return true;
+  if (err.status === undefined) return true; // timeout / network error
+  return err.status === 408 || err.status === 429 || err.status >= 500;
+}
+
+const sanitizeHeader = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
+
 /**
  * Sends with the configured transport (Brevo API, SMTP, or the console in development). Throws on a failed send.
+ * If Brevo fails transiently and SMTP_HOST is also configured, falls back to SMTP at runtime.
  * Reserved / non-routable recipients are never sent: the email is printed to the console instead.
  */
 export async function sendMail(msg: MailMessage): Promise<MailResult> {
+  const cleanMsg: MailMessage = { ...msg, subject: sanitizeHeader(msg.subject) };
   // The body (which can hold links such as email verification) is printed only outside production.
-  const body = env.nodeEnv === 'production' ? '' : `Subject: ${msg.subject}\n${msg.text}\n`;
-  if (isUndeliverableAddress(msg.to)) {
-    console.log(`\n[mail:suppressed] To: ${msg.to} (reserved address, not sent)\n${body}`);
+  const body = env.nodeEnv === 'production' ? '' : `Subject: ${cleanMsg.subject}\n${cleanMsg.text}\n`;
+  if (isUndeliverableAddress(cleanMsg.to)) {
+    console.log(`\n[mail:suppressed] To: ${cleanMsg.to} (reserved address, not sent)\n${body}`);
     return { delivered: false, transport: 'suppressed' };
   }
   const transport = mailTransport();
   if (transport === 'console') {
-    console.log(`\n[mail:console] To: ${msg.to}${body ? '' : ' (no email service configured, not sent)'}\n${body}`);
+    console.log(`\n[mail:console] To: ${cleanMsg.to}${body ? '' : ' (no email service configured, not sent)'}\n${body}`);
     return { delivered: false, transport: 'console' };
   }
-  if (transport === 'brevo-api') return sendViaBrevo(msg);
-  const info = await getTransporter().sendMail({ from: env.smtp.from, ...msg });
+  if (transport === 'brevo-api') {
+    try {
+      return await sendViaBrevo(cleanMsg);
+    } catch (err) {
+      if (env.smtp.host && isTransientBrevoError(err)) {
+        console.warn(`[mail] Brevo failed (${err instanceof Error ? err.message : err}); falling back to SMTP`);
+        const info = await getTransporter().sendMail({ from: env.smtp.from, ...cleanMsg });
+        return { delivered: true, messageId: info.messageId, transport: 'smtp' };
+      }
+      throw err;
+    }
+  }
+  const info = await getTransporter().sendMail({ from: env.smtp.from, ...cleanMsg });
   return { delivered: true, messageId: info.messageId, transport: 'smtp' };
 }
 
@@ -155,12 +176,13 @@ export function renderEmail(
     ? `<p style="margin:24px 0"><a href="${escapeHtml(opts.action.url)}" style="background:#cc444c;color:#fff;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600">${escapeHtml(opts.action.label)}</a></p>`
     : '';
   const note = opts.note ? `<p style="color:#666;font-size:13px">${escapeHtml(opts.note)}</p>` : '';
-  const html = `<div style="font-family:Arial,'Nirmala UI','Noto Sans',sans-serif;width:100%;max-width:560px;margin:auto;color:#222;line-height:1.5">
+  const safeSignature = escapeHtml(signature.replace(/<br\s*\/?>/gi, '\n')).replace(/\n/g, '<br>');
+  const html = `<!doctype html><html lang="${escapeHtml(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><style>@media (prefers-color-scheme:dark){body{background:#111317!important}.mb-card{background:#1b1f26!important;border-color:#2d333d!important;color:#e8eaed!important}.mb-note,.mb-lbl{color:#a3a9b4!important}.mb-row td{border-color:#2d333d!important}}</style></head><body style="margin:0;padding:16px 12px;background:#f4f5f7"><div style="font-family:Arial,'Nirmala UI','Noto Sans',sans-serif;width:100%;max-width:560px;margin:auto;color:#222;line-height:1.5">
 <div style="background:#cc444c;color:#fff;padding:16px 20px;font-size:20px;font-weight:700;border-radius:8px 8px 0 0">MyBus</div>
-<div style="border:1px solid #eee;border-top:0;padding:20px;border-radius:0 0 8px 8px">
+<div class="mb-card" style="background:#fff;border:1px solid #eee;border-top:0;padding:20px;border-radius:0 0 8px 8px">
 <p style="margin:0 0 14px">${escapeHtml(greeting)}</p>${body}${details}${button}${note}
-<p style="margin:20px 0 0">${signature}</p></div>
-<p style="color:#999;font-size:12px;text-align:center">${escapeHtml(footer)}</p></div>`;
+<p style="margin:20px 0 0">${safeSignature}</p></div>
+<p class="mb-note" style="color:#666;font-size:12px;text-align:center">${escapeHtml(footer)}</p></div></body></html>`;
   const text = [
     greeting,
     '',

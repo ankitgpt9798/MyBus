@@ -12,16 +12,30 @@ export interface PendingPrefs {
 /** The pending choice of this user, as remembered in the browser (another account's leftovers are ignored). */
 export function readPendingPrefs(userId: string): PendingPrefs {
   try {
-    const stored = JSON.parse(readStorage(STORAGE_KEYS.pendingPrefs) ?? 'null') as { user?: unknown; language?: unknown; theme?: unknown } | null;
-    if (!stored || stored.user !== userId) return {};
-    return { ...(isLang(stored.language) && { language: stored.language }), ...(isTheme(stored.theme) && { theme: stored.theme }) };
+    const raw = JSON.parse(readStorage(STORAGE_KEYS.pendingPrefs) ?? 'null') as Record<string, unknown> | null;
+    if (!raw || typeof raw !== 'object') return {};
+    // Support legacy single-slot format and new per-user map.
+    const entry =
+      raw['user'] === userId
+        ? raw
+        : (raw[userId] && typeof raw[userId] === 'object' ? (raw[userId] as Record<string, unknown>) : null);
+    if (!entry) return {};
+    return { ...(isLang(entry['language']) && { language: entry['language'] }), ...(isTheme(entry['theme']) && { theme: entry['theme'] }) };
   } catch {
     return {};
   }
 }
 
 export function writePendingPrefs(userId: string, prefs: PendingPrefs): void {
-  writeStorage(STORAGE_KEYS.pendingPrefs, prefs.language || prefs.theme ? JSON.stringify({ user: userId, ...prefs }) : null);
+  try {
+    const raw = JSON.parse(readStorage(STORAGE_KEYS.pendingPrefs) ?? 'null') as Record<string, unknown> | null;
+    const map: Record<string, PendingPrefs> = raw && typeof raw === 'object' && !('user' in raw) ? { ...(raw as Record<string, PendingPrefs>) } : {};
+    if (prefs.language || prefs.theme) map[userId] = prefs;
+    else delete map[userId];
+    writeStorage(STORAGE_KEYS.pendingPrefs, Object.keys(map).length ? JSON.stringify(map) : null);
+  } catch {
+    writeStorage(STORAGE_KEYS.pendingPrefs, prefs.language || prefs.theme ? JSON.stringify({ [userId]: prefs }) : null);
+  }
 }
 
 /**

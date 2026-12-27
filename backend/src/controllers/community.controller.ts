@@ -47,14 +47,19 @@ export const COMMENT_BODY = { min: 2, max: 1000 };
 const ALT_MAX = 150;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOP_CONTRIBUTORS = 5;
-const SORTS = { latest: { createdAt: -1 }, top: { likeCount: -1, createdAt: -1 }, discussed: { commentCount: -1, createdAt: -1 }, trending: null } as const;
+const SORTS = {
+  latest: { createdAt: -1, _id: -1 },
+  top: { likeCount: -1, createdAt: -1, _id: -1 },
+  discussed: { commentCount: -1, createdAt: -1, _id: -1 },
+  trending: null,
+} as const;
 
 type Id = Types.ObjectId;
 
 const viewerOf = (req: Request) => (req.user ? String(req.user._id) : null);
 const paging = (req: Request, max = 30) => {
-  const page = Math.max(1, Number(req.query.page) || 1);
-  const limit = Math.min(max, Math.max(1, Number(req.query.limit) || 10));
+  const page = Math.min(10_000, Math.max(1, Math.floor(Number(req.query.page) || 1)));
+  const limit = Math.min(max, Math.max(1, Math.floor(Number(req.query.limit) || 10)));
   return { page, limit, skip: (page - 1) * limit };
 };
 const withRefs = [
@@ -112,10 +117,13 @@ function checkBoardTags(board: string, route: unknown, city: unknown) {
 /** Optional alt texts sent as a JSON array of strings (one per new photo). */
 function readAlts(raw: unknown, count: number): string[] {
   let list: unknown = [];
-  try {
-    list = raw ? JSON.parse(String(raw)) : [];
-  } catch {
-    list = [];
+  if (raw !== undefined && raw !== null && raw !== '') {
+    try {
+      list = JSON.parse(String(raw));
+    } catch {
+      throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'alts', rule: 'type' }]);
+    }
+    if (!Array.isArray(list)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'alts', rule: 'type' }]);
   }
   const alts = Array.isArray(list) ? list.map((a) => String(a ?? '').trim()) : [];
   if (alts.some((a) => a.length > ALT_MAX)) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'alts', rule: 'maxlength', params: { max: ALT_MAX } }]);
@@ -246,18 +254,17 @@ export async function contributors(_req: Request, res: Response) {
     totals = await tally();
     window = 'all';
   }
-  const ranked = [...totals.entries()]
+  const allRanked = [...totals.entries()]
     .map(([id, t]) => ({ id, ...t, points: CONTRIBUTOR_WEIGHTS.post * t.posts + CONTRIBUTOR_WEIGHTS.comment * t.comments + CONTRIBUTOR_WEIGHTS.likeReceived * t.likesReceived }))
-    .sort((a, b) => b.points - a.points || b.posts - a.posts)
-    .slice(0, TOP_CONTRIBUTORS);
-  const users = await User.find({ _id: { $in: ranked.map((r) => r.id) } }).select('name').lean();
+    .sort((a, b) => b.points - a.points || b.posts - a.posts);
+  const existingUsers = await User.find({ _id: { $in: allRanked.map((r) => r.id) } }).select('name').lean();
+  const userMap = new Map(existingUsers.map((u) => [String(u._id), u.name]));
+  const activeRanked = allRanked.filter((r) => userMap.has(r.id));
   res.json({
-    contributors: ranked
-      .map((r) => ({ ...r, name: displayName(users.find((u) => String(u._id) === r.id)?.name) }))
-      .filter((r) => users.some((u) => String(u._id) === r.id)),
+    contributors: activeRanked.slice(0, TOP_CONTRIBUTORS).map((r) => ({ ...r, name: displayName(userMap.get(r.id)) })),
     days: CONTRIBUTOR_WINDOW_DAYS,
     window,
-    active: totals.size,
+    active: activeRanked.length,
   });
 }
 
@@ -356,8 +363,10 @@ export async function updatePost(req: Request, res: Response) {
     kept = kept
       .filter((p) => wanted.some((w) => w.file === photoKey(p)))
       .map((p) => {
-        const alt = wanted.find((w) => w.file === photoKey(p))?.alt;
-        return { ...p, alt: String(typeof alt === 'string' ? alt : p.alt).trim().slice(0, ALT_MAX) };
+        const rawAlt = wanted.find((w) => w.file === photoKey(p))?.alt;
+        const alt = String(typeof rawAlt === 'string' ? rawAlt : p.alt).trim();
+        if (alt.length > ALT_MAX) throw badRequest('VALIDATION_ERROR', 'Invalid input', [{ field: 'keep', rule: 'maxlength', params: { max: ALT_MAX } }]);
+        return { ...p, alt };
       });
     kept.forEach((p, i) => checkGuidelines({ [`keep.${i}.alt`]: p.alt }));
   }
@@ -368,9 +377,10 @@ export async function updatePost(req: Request, res: Response) {
   const alts = readAlts(req.body?.alts, files.length);
   const dropped = current.filter((p) => !kept.some((k) => photoKey(k) === photoKey(p)));
   const saved = await storeImages(images);
+  let updated;
   try {
-    await Post.updateOne(
-      { _id: post._id },
+    updated = await Post.findOneAndUpdate(
+      { _id: post._id, author: req.user!._id, status: { $ne: 'removed' } },
       {
         $set: {
           board,
@@ -383,14 +393,19 @@ export async function updatePost(req: Request, res: Response) {
         },
         ...((!route || !city) && { $unset: { ...(!route && { route: 1 }), ...(!city && { city: 1 }) } }),
       },
+      { returnDocument: 'after' },
     );
+    if (!updated) {
+      await removePhotos(saved);
+      throw conflict('COMMUNITY_POST_REMOVED', 'This post was removed by a moderator');
+    }
   } catch (err) {
-    await removePhotos(saved);
+    if (!(err instanceof AppError && err.code === 'COMMUNITY_POST_REMOVED')) await removePhotos(saved);
     throw err;
   }
   await removePhotos(dropped);
-  // New photos added to a hidden post are made private straight away, like the others.
-  if (saved.length && post.status !== 'visible') await syncPhotoAccessSoon(post._id);
+  // Check the fresh post status: new photos added to a hidden post (even hidden during upload) are made private straight away.
+  if (saved.length && updated.status !== 'visible') await syncPhotoAccessSoon(post._id);
   res.json({ post: await postView(post._id, viewerOf(req)) });
 }
 
@@ -403,15 +418,21 @@ const moderatedDelete = () => forbidden('COMMUNITY_DELETE_MODERATED', 'Hidden or
  */
 export async function deletePost(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
-  const post = await Post.findById(req.params.id);
-  if (!post) throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
-  if (String(post.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this post');
-  if (post.status !== 'visible') throw moderatedDelete();
-  const commentIds = (await Comment.distinct('_id', { post: post._id })) as Id[];
-  await Comment.deleteMany({ post: post._id });
-  await Post.deleteOne({ _id: post._id });
-  await forgetReactions([post._id, ...commentIds]);
-  await removePhotos((post.toObject().photos ?? []) as StoredPhoto[]);
+  const existing = await Post.findById(req.params.id).select('author status').lean();
+  if (!existing) throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
+  if (String(existing.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this post');
+  if (existing.status !== 'visible') throw moderatedDelete();
+  // Atomically delete only while still visible, so a concurrent moderation action cannot be erased.
+  const deleted = await Post.findOneAndDelete({ _id: existing._id, author: req.user!._id, status: 'visible' });
+  if (!deleted) {
+    const fresh = await Post.findById(existing._id).select('status').lean();
+    if (fresh) throw moderatedDelete();
+    throw notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
+  }
+  const commentIds = (await Comment.distinct('_id', { post: deleted._id })) as Id[];
+  await Comment.deleteMany({ post: deleted._id });
+  await forgetReactions([deleted._id, ...commentIds]);
+  await removePhotos((deleted.toObject().photos ?? []) as StoredPhoto[]);
   res.json({ deleted: true });
 }
 
@@ -424,8 +445,8 @@ async function toggleLike(model: typeof Post | typeof Comment, id: Id, userId: I
   return withKeyLock(`like:${userId}:${id}`, async () => {
     const M = model as typeof Post;
     const doc =
-      (await M.findOneAndUpdate({ _id: id, likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { returnDocument: 'after' })) ??
-      (await M.findOneAndUpdate({ _id: id, likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { returnDocument: 'after' }));
+      (await M.findOneAndUpdate({ _id: id, status: 'visible', likedBy: { $ne: userId } }, { $push: { likedBy: userId }, $inc: { likeCount: 1 } }, { returnDocument: 'after' })) ??
+      (await M.findOneAndUpdate({ _id: id, status: 'visible', likedBy: userId }, { $pull: { likedBy: userId }, $inc: { likeCount: -1 } }, { returnDocument: 'after' }));
     if (!doc) throw model === Comment ? notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found') : notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found');
     const liked = doc.likedBy.some((u) => String(u) === String(userId));
     await recordReaction(userId, kind, id, liked, post);
@@ -478,14 +499,20 @@ export async function addComment(req: Request, res: Response) {
 /** DELETE /community/comments/:id: the author deletes their comment (and the replies under it); not while it is hidden or removed. */
 export async function deleteComment(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
-  const comment = await Comment.findById(req.params.id);
-  if (!comment) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
-  if (String(comment.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this comment');
-  if (comment.status !== 'visible') throw moderatedDelete();
-  const ids = (await Comment.distinct('_id', { $or: [{ _id: comment._id }, { parent: comment._id }] })) as Id[];
-  await Comment.deleteMany({ _id: { $in: ids } });
-  await forgetReactions(ids);
-  res.json({ deleted: true, commentCount: await syncCommentCount(comment.post) });
+  const existing = await Comment.findById(req.params.id).select('author status post').lean();
+  if (!existing) throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
+  if (String(existing.author) !== String(req.user!._id)) throw forbidden('COMMUNITY_NOT_AUTHOR', 'Only the author can delete this comment');
+  if (existing.status !== 'visible') throw moderatedDelete();
+  const deleted = await Comment.findOneAndDelete({ _id: existing._id, author: req.user!._id, status: 'visible' });
+  if (!deleted) {
+    const fresh = await Comment.findById(existing._id).select('status').lean();
+    if (fresh) throw moderatedDelete();
+    throw notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found');
+  }
+  const replyIds = (await Comment.distinct('_id', { parent: deleted._id })) as Id[];
+  if (replyIds.length) await Comment.deleteMany({ _id: { $in: replyIds } });
+  await forgetReactions([deleted._id, ...replyIds]);
+  res.json({ deleted: true, commentCount: await syncCommentCount(deleted.post) });
 }
 
 /** POST /community/comments/:id/like */
@@ -735,15 +762,23 @@ async function notifyModerated(kind: 'post' | 'comment', id: Id | string, action
 export async function adminRestore(req: Request, res: Response) {
   validate(req.body ?? {}, { clearReports: { type: 'boolean' } });
   const clear = req.body?.clearReports !== false;
-  const reporters = clear ? await reportersOf(req) : [];
-  const result = await moderate(req, { status: 'visible', ...(clear && { reports: [], reportCount: 0 }) }, { moderation: 1 });
+  const type = CONTENT_TYPES.find((t) => t === req.params.type);
+  const missing = () => (type === 'comment' ? notFound('COMMUNITY_COMMENT_NOT_FOUND', 'Comment not found') : notFound('COMMUNITY_POST_NOT_FOUND', 'Post not found'));
+  if (!type || !isObjectId(req.params.id)) throw missing();
+  const update = {
+    $set: { status: 'visible', ...(clear && { reports: [], reportCount: 0 }) },
+    $unset: { moderation: 1 as const },
+  };
+  // Read the pre-update document atomically so concurrent restores cannot double-penalize reporters.
+  const before =
+    type === 'post'
+      ? await Post.findByIdAndUpdate(req.params.id, update, { returnDocument: 'before' })
+      : await Comment.findByIdAndUpdate(req.params.id, update, { returnDocument: 'before' });
+  if (!before) throw missing();
+  const postId = type === 'post' ? before._id : (before as unknown as { post: Id }).post;
+  if (type === 'post') await syncPhotoAccessSoon(before._id);
+  const commentCount = await syncCommentCount(postId);
+  const reporters = clear ? (before.reports ?? []).map((r) => r.user as Id) : [];
   if (reporters.length) await User.updateMany({ _id: { $in: reporters } }, { $inc: { reportsDismissed: 1 } });
-  res.json(result);
-}
-
-/** Users who reported the post or comment in the request. */
-async function reportersOf(req: Request): Promise<Id[]> {
-  if (!isObjectId(req.params.id)) return [];
-  const doc = req.params.type === 'comment' ? await Comment.findById(req.params.id).select('reports.user').lean() : await Post.findById(req.params.id).select('reports.user').lean();
-  return (doc?.reports ?? []).map((r) => r.user as Id);
+  res.json({ item: { type, id: String(before._id), status: 'visible', reportCount: clear ? 0 : before.reportCount }, commentCount });
 }

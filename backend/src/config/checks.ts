@@ -1,4 +1,5 @@
 import { env } from './env';
+import { isUndeliverableAddress, parseSender } from '../services/mail.service';
 
 const EXAMPLE_SECRETS = new Set(['change-me-to-a-long-random-string', 'changeme', 'secret', 'mybus', 'jwt-secret']);
 const MIN_SECRET_LENGTH = 32;
@@ -31,6 +32,9 @@ export function startupWarnings(): string[] {
     warnings.push("email goes out over SMTP only: SMTP ports are blocked on Render's free plan; set BREVO_API_KEY to send through Brevo's HTTPS API");
   }
   if (!env.brevo.apiKey && !env.smtp.host) warnings.push('no email transport is configured (BREVO_API_KEY or SMTP_HOST): no emails are sent');
+  if ((env.brevo.apiKey || env.smtp.host) && isUndeliverableAddress(parseSender(env.smtp.from).email)) {
+    warnings.push('MAIL_FROM uses a reserved or invalid domain: email providers will reject outgoing messages; set a verified sender address');
+  }
   if (!env.vapid.publicKey || !env.vapid.privateKey) {
     warnings.push('VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY are not set: keys generated on the server are lost on the next deploy, which breaks existing push subscriptions');
   }

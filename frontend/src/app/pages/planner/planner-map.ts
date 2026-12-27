@@ -35,6 +35,9 @@ const TILE_ERRORS_BEFORE_FALLBACK = 4;
           {{ 'PLANNER.TRAFFIC_LAYER' | translate }}
         </label>
       }
+      @if (trafficFailed()) {
+        <div class="map-control small" role="status">{{ 'PLANNER.LIVE_UPDATES_UNAVAILABLE' | translate }}</div>
+      }
       @if (legend()) {
         <div class="map-control map-legend" role="group" [attr.aria-label]="'PLANNER.LEGEND' | translate">
           @for (level of levels; track level) {
@@ -105,6 +108,7 @@ export class PlannerMap implements OnDestroy {
   private readonly themeWatch = new MutationObserver(() => this.dark.set(document.documentElement.getAttribute('data-theme') === 'dark'));
   protected readonly activeTiles = signal<'tomtom' | 'osm' | null>(null);
   protected readonly showTraffic = signal(false);
+  protected readonly trafficFailed = signal(false);
   protected readonly legend = signal(false);
   private readonly ready = signal(false);
   private map?: L.Map;
@@ -115,6 +119,7 @@ export class PlannerMap implements OnDestroy {
   private readonly markerLayer = L.layerGroup();
   private resize?: ResizeObserver;
   private tileErrors = 0;
+  private trafficTileErrors = 0;
   private lastFit = -1;
 
   constructor() {
@@ -186,6 +191,7 @@ export class PlannerMap implements OnDestroy {
     this.tileLayer?.remove();
     this.activeTiles.set(source);
     if (source === 'tomtom') {
+      this.tileErrors = 0;
       this.tileLayer = L.tileLayer(apiUrl(`/api/planner/tiles/{z}/{x}/{y}.png?style=${dark ? 'night' : 'main'}`), { maxZoom: 19, attribution: TOMTOM_ATTRIBUTION });
       this.tileLayer.on('tileerror', () => {
         if (++this.tileErrors >= TILE_ERRORS_BEFORE_FALLBACK && this.activeTiles() === 'tomtom') {
@@ -205,19 +211,32 @@ export class PlannerMap implements OnDestroy {
     if (!show || !this.map) {
       this.trafficLayer?.remove();
       this.trafficLayer = undefined;
+      this.trafficTileErrors = 0;
+      this.trafficFailed.set(false);
       return;
     }
     const qs = `style=${dark ? 'relative0-dark' : 'relative0'}${version ? `&v=${encodeURIComponent(version)}` : ''}`;
     const url = apiUrl(`/api/planner/traffic-tiles/{z}/{x}/{y}.png?${qs}`);
     if (this.trafficLayer) {
+      this.trafficTileErrors = 0;
+      this.trafficFailed.set(false);
       this.trafficLayer.setUrl(url);
       return;
     }
+    this.trafficTileErrors = 0;
+    this.trafficFailed.set(false);
     this.trafficLayer = L.tileLayer(url, {
       maxZoom: 19,
       opacity: 0.8,
       zIndex: 5,
       className: 'traffic-flow-tiles',
+    });
+    this.trafficLayer.on('tileerror', () => {
+      if (++this.trafficTileErrors >= TILE_ERRORS_BEFORE_FALLBACK) this.trafficFailed.set(true);
+    });
+    this.trafficLayer.on('tileload', () => {
+      this.trafficTileErrors = 0;
+      this.trafficFailed.set(false);
     });
     this.trafficLayer.addTo(this.map);
   }
@@ -280,7 +299,7 @@ export class PlannerMap implements OnDestroy {
           interactive: false,
         }).addTo(this.routeLayer);
         const mid = part[Math.floor(part.length / 2)];
-        L.circleMarker(mid, { radius: 7, color: '#ffffff', weight: 2, fillColor: TRAFFIC_COLORS[level], fillOpacity: 1, className: `delay-marker delay-${level}` })
+        L.circleMarker(mid, { radius: 7, color: dark ? '#1f2329' : '#ffffff', weight: 2, fillColor: TRAFFIC_COLORS[level], fillOpacity: 1, className: `delay-marker delay-${level}` })
           .bindPopup(this.popup(s), { closeButton: true, autoPan: true })
           .addTo(this.routeLayer);
       }

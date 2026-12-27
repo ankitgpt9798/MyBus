@@ -74,13 +74,19 @@ export default {
       body_arrival: '{{from}} → {{to}} अब {{arrival}} पर पहुँचेगी',
     },
     journey_reminder: {
-      subject: 'आपकी बस जल्द रवाना होगी · PNR {{pnr}}',
+      subject: 'आने वाली यात्रा · PNR {{pnr}}',
+      subject_soon: 'आपकी बस जल्द रवाना होगी · PNR {{pnr}}',
       title: 'आने वाली यात्रा',
+      title_soon: 'आपकी बस जल्द रवाना होगी',
       intro: 'याद दिलाना: {{from}} से {{to}} तक आपकी बस {{date}} को रवाना होगी। कृपया बोर्डिंग पॉइंट पर 15 मिनट पहले पहुँचें।',
       intro_soon: '{{from}} से {{to}} तक आपकी बस जल्द ही, {{date}} को रवाना होगी। कृपया बोर्डिंग ({{boardingTime}}) से 15 मिनट पहले, {{arriveBy}} तक {{boarding}} पहुँचें।',
       body: {
         one: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · सीट {{seats}} · बोर्डिंग {{boarding}}, {{boardingTime}}',
         other: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · सीटें {{seats}} · बोर्डिंग {{boarding}}, {{boardingTime}}',
+      },
+      body_soon: {
+        one: 'जल्द रवाना: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · सीट {{seats}} · {{arriveBy}} तक {{boarding}} पहुँचें',
+        other: 'जल्द रवाना: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · सीटें {{seats}} · {{arriveBy}} तक {{boarding}} पहुँचें',
       },
     },
     content_moderated: {

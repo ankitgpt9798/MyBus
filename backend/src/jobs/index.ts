@@ -16,6 +16,19 @@ let reminderTimer: NodeJS.Timeout | null = null;
 let reminding = false;
 let tripTimer: NodeJS.Timeout | null = null;
 let toppingUp = false;
+const activeJobs = new Set<Promise<unknown>>();
+
+function track<T>(promise: Promise<T>): Promise<T> {
+  activeJobs.add(promise);
+  promise.finally(() => activeJobs.delete(promise));
+  return promise;
+}
+
+export async function waitForJobs(): Promise<void> {
+  while (activeJobs.size) {
+    await Promise.allSettled([...activeJobs]);
+  }
+}
 
 async function tripTick() {
   if (toppingUp) return;
@@ -74,23 +87,29 @@ async function tick() {
 
 /** Background maintenance: releases expired seat holds and completes bookings after arrival. */
 export function startJobs() {
-  void tick();
-  timer = setInterval(tick, INTERVAL_MS);
+  void track(tick());
+  timer = setInterval(() => void track(tick()), INTERVAL_MS);
   // Deliveries interrupted by a restart are resumed, missing recent booking notices are recreated, then failed ones retry.
-  resumePending()
-    .then((n) => n && console.log(`[jobs] resumed ${n} pending notification(s)`))
-    .catch((err) => console.error('[jobs] resuming notifications failed', err));
-  reconcileBookingNotifications()
-    .then((n) => n && console.log(`[jobs] recovered ${n} missing booking notification(s)`))
-    .catch((err) => console.error('[jobs] reconciling booking notifications failed', err));
-  retryTimer = setInterval(retryTick, env.notifications.retryIntervalMs);
-  void reminderTick();
-  reminderTimer = setInterval(reminderTick, env.reminders.intervalMs);
-  resumePromotions()
-    .then((n) => n && console.log(`[jobs] resumed ${n} offer campaign(s)`))
-    .catch((err) => console.error('[jobs] resuming offers failed', err));
-  void tripTick();
-  tripTimer = setInterval(tripTick, TRIP_TOPUP_MS);
+  void track(
+    resumePending()
+      .then((n) => n && console.log(`[jobs] resumed ${n} pending notification(s)`))
+      .catch((err) => console.error('[jobs] resuming notifications failed', err)),
+  );
+  void track(
+    reconcileBookingNotifications()
+      .then((n) => n && console.log(`[jobs] recovered ${n} missing booking notification(s)`))
+      .catch((err) => console.error('[jobs] reconciling booking notifications failed', err)),
+  );
+  retryTimer = setInterval(() => void track(retryTick()), env.notifications.retryIntervalMs);
+  void track(reminderTick());
+  reminderTimer = setInterval(() => void track(reminderTick()), env.reminders.intervalMs);
+  void track(
+    resumePromotions()
+      .then((n) => n && console.log(`[jobs] resumed ${n} offer campaign(s)`))
+      .catch((err) => console.error('[jobs] resuming offers failed', err)),
+  );
+  void track(tripTick());
+  tripTimer = setInterval(() => void track(tripTick()), TRIP_TOPUP_MS);
 }
 
 export function stopJobs() {

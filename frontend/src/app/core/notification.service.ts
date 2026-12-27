@@ -158,8 +158,16 @@ export class NotificationService {
         this.clearWatchdog();
         this.watchdog = setTimeout(drop, Math.max(5_000, this.heartbeatMs * 2.5));
       };
+      const safeParse = <T>(ev: Event): T | null => {
+        try {
+          return JSON.parse((ev as MessageEvent<string>).data) as T;
+        } catch {
+          return null;
+        }
+      };
       es.addEventListener('ready', (e) => {
-        const data = JSON.parse((e as MessageEvent<string>).data) as { unread: number; heartbeatMs?: number };
+        const data = safeParse<{ unread: number; heartbeatMs?: number }>(e);
+        if (!data) return;
         if (data.heartbeatMs) this.heartbeatMs = data.heartbeatMs;
         const reconnected = this.hasConnected || this.disconnectedOnce;
         this.hasConnected = true;
@@ -176,11 +184,14 @@ export class NotificationService {
       es.addEventListener('ping', alive);
       es.addEventListener('notification', (e) => {
         alive();
-        this.onNotification(JSON.parse((e as MessageEvent<string>).data));
+        const data = safeParse<{ notification: AppNotification; unread: number }>(e);
+        if (data) this.onNotification(data);
       });
       es.addEventListener('unread', (e) => {
         alive();
-        const { unread, readId } = JSON.parse((e as MessageEvent<string>).data) as { unread: number; readId?: string };
+        const data = safeParse<{ unread: number; readId?: string }>(e);
+        if (!data) return;
+        const { unread, readId } = data;
         this.unread.set(unread);
         if (readId) this.markOneLocal(readId);
         if (unread === 0) this.markAllLocal();
@@ -188,14 +199,16 @@ export class NotificationService {
       });
       es.addEventListener('delivery', (e) => {
         alive();
-        const { id, deliveries } = JSON.parse((e as MessageEvent<string>).data) as { id: string; deliveries: AppNotification['deliveries'] };
+        const data = safeParse<{ id: string; deliveries: AppNotification['deliveries'] }>(e);
+        if (!data) return;
+        const { id, deliveries } = data;
         this.events.next({ kind: 'delivery', id, deliveries });
       });
       // The server ended the stream on purpose: after a password change ("session") connect again with a fresh token;
       // after logout or when too many tabs are open ("limit") stay closed (this tab keeps polling the count instead).
       es.addEventListener('closed', (e) => {
-        const { reason } = JSON.parse((e as MessageEvent<string>).data) as { reason: string };
-        if (reason === 'session') return drop();
+        const data = safeParse<{ reason: string }>(e);
+        if (data?.reason === 'session') return drop();
         if (this.source !== es) return;
         es.close();
         this.source = null;

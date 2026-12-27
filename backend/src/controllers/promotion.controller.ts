@@ -29,13 +29,15 @@ async function parseTarget(raw: unknown): Promise<PromotionTarget> {
   return { kind: 'route', from: String(t.from), to: String(t.to) };
 }
 
+const cleanLine = (s: string) => s.replace(/[\r\n]+/g, ' ').trim();
+
 /** English title/body are required; another language is used only when both its title and body are given. */
 function parseContent(body: Record<string, unknown>) {
   validate(body, { title: { type: 'string', required: true, min: 3, max: TITLE_MAX }, body: { type: 'string', required: true, min: 3, max: BODY_MAX } });
   const raw = (body.translations && typeof body.translations === 'object' ? body.translations : {}) as Record<string, { title?: unknown; body?: unknown }>;
   const translations: Record<string, { title: string; body: string }> = {};
   for (const lang of OTHER_LANGUAGES) {
-    const title = typeof raw[lang]?.title === 'string' ? String(raw[lang]!.title).trim() : '';
+    const title = typeof raw[lang]?.title === 'string' ? cleanLine(String(raw[lang]!.title)) : '';
     const text = typeof raw[lang]?.body === 'string' ? String(raw[lang]!.body).trim() : '';
     if (!title && !text) continue;
     validate({ [`translations.${lang}.title`]: title, [`translations.${lang}.body`]: text }, {
@@ -44,7 +46,7 @@ function parseContent(body: Record<string, unknown>) {
     });
     translations[lang] = { title, body: text };
   }
-  return { title: String(body.title).trim(), body: String(body.body).trim(), translations };
+  return { title: cleanLine(String(body.title)), body: String(body.body).trim(), translations };
 }
 
 /** POST /admin/promotions/preview: recipient count for a target before sending. */

@@ -77,7 +77,7 @@ export class PushService {
         if (permission !== 'denied') this.message.set('NOTIFY.PUSH.DISMISSED');
         return false;
       }
-      const reg = await navigator.serviceWorker.register(SW_URL, { scope: '/' });
+      const reg = await withTimeout(navigator.serviceWorker.register(SW_URL, { scope: '/' }), SUBSCRIBE_TIMEOUT_MS);
       await withTimeout(navigator.serviceWorker.ready, SUBSCRIBE_TIMEOUT_MS);
       const { publicKey } = await this.api.pushPublicKey();
       const key = urlBase64ToUint8Array(publicKey);

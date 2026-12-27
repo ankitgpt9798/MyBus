@@ -43,7 +43,11 @@ export async function register(req: Request, res: Response) {
     language: language ?? 'en',
     theme: theme ?? 'light',
   });
-  await sendVerificationEmail(user);
+  try {
+    await sendVerificationEmail(user);
+  } catch (err) {
+    console.error('[auth] initial verification email failed', err);
+  }
   appEvents.emit('user.registered', { userId: String(user._id) });
   res.status(201).json(authResponse(user));
 }

@@ -74,13 +74,19 @@ export default {
       body_arrival: '{{from}} → {{to}} এখন {{arrival}}-এ পৌঁছাবে',
     },
     journey_reminder: {
-      subject: 'আপনার বাস শিগগিরই ছাড়বে · PNR {{pnr}}',
+      subject: 'আসন্ন যাত্রা · PNR {{pnr}}',
+      subject_soon: 'আপনার বাস শিগগিরই ছাড়বে · PNR {{pnr}}',
       title: 'আসন্ন যাত্রা',
+      title_soon: 'আপনার বাস শিগগিরই ছাড়বে',
       intro: 'মনে করিয়ে দিচ্ছি: {{from}} থেকে {{to}} পর্যন্ত আপনার বাস {{date}}-এ ছাড়বে। অনুগ্রহ করে ওঠার জায়গায় 15 মিনিট আগে পৌঁছান।',
       intro_soon: '{{from}} থেকে {{to}} পর্যন্ত আপনার বাস শীঘ্রই, {{date}}-এ ছাড়বে। অনুগ্রহ করে বোর্ডিংয়ের ({{boardingTime}}) 15 মিনিট আগে, {{arriveBy}}-এর মধ্যে {{boarding}}-এ পৌঁছান।',
       body: {
         one: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · সিট {{seats}} · ওঠার জায়গা {{boarding}}, {{boardingTime}}',
         other: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · সিট {{seats}} · ওঠার জায়গা {{boarding}}, {{boardingTime}}',
+      },
+      body_soon: {
+        one: 'শীঘ্রই ছাড়ছে: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · সিট {{seats}} · {{arriveBy}}-এর মধ্যে {{boarding}}-এ পৌঁছান',
+        other: 'শীঘ্রই ছাড়ছে: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · সিট {{seats}} · {{arriveBy}}-এর মধ্যে {{boarding}}-এ পৌঁছান',
       },
     },
     content_moderated: {

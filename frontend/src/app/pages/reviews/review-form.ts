@@ -125,7 +125,16 @@ export class ReviewFormPage {
         else if (done) {
           this.existing.set(done);
           this.blocked.set('ERRORS.REVIEW_ALREADY_EXISTS');
-        } else this.blocked.set('REVIEWS.NOT_ELIGIBLE');
+        } else {
+          // Check whether this booking shares a trip with an already-reviewed booking.
+          const sameTrip = bookingId && /^[a-f0-9]{24}$/i.test(bookingId)
+            ? await this.api.booking(bookingId).then((res) => reviews.find((x) => x.tripId === res.booking.tripId)).catch(() => undefined)
+            : undefined;
+          if (sameTrip) {
+            this.existing.set(sameTrip);
+            this.blocked.set('ERRORS.REVIEW_ALREADY_EXISTS');
+          } else this.blocked.set('REVIEWS.NOT_ELIGIBLE');
+        }
       }
     } catch (err) {
       this.error.set(errorKey(err));

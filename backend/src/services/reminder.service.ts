@@ -38,7 +38,10 @@ export function retimedReminders(existing: Reminder[] | undefined, departure: Da
     const prev = existing?.find((r) => r.kind === kind);
     if (prev?.status === 'sent') return prev;
     const dueAt = new Date(departure.getTime() - LEAD_MS[kind]);
-    return { kind, dueAt, status: dueAt > now ? 'pending' : 'skipped' };
+    if (dueAt > now) return { kind, dueAt, status: 'pending' };
+    // Rescheduled into the <2h window before departure: send the "departing soon" reminder immediately.
+    const late = kind === '2h' && departure > now;
+    return late ? { kind, dueAt: now, status: 'pending' } : { kind, dueAt, status: 'skipped' };
   });
 }
 
@@ -71,36 +74,54 @@ export async function retimeTripReminders(tripId: Types.ObjectId | string, depar
  *  - the notification carries a dedupe key (booking + kind + due time), so a crash between sending and marking,
  *    a restart or an overlapping run never produces a duplicate
  */
-export async function processReminders(now = new Date()): Promise<number> {
-  // Bookings confirmed before reminders existed (or whose confirm event was missed) get a schedule first.
-  const unscheduled = await Booking.find({ status: 'confirmed', 'journey.departureTime': { $gt: now }, reminders: { $exists: false } })
-    .select('_id')
-    .limit(200)
-    .lean();
-  for (const { _id } of unscheduled) await scheduleReminders(_id);
+let processingReminders = false;
 
-  const due = await Booking.find({ status: 'confirmed', reminders: { $elemMatch: { status: 'pending', dueAt: { $lte: now } } } })
-    .limit(100)
-    .lean<BookingLean[]>();
-  let sent = 0;
-  for (const b of due) {
-    const reminders = (b.reminders ?? []) as Reminder[];
-    const pending = reminders.filter((r) => r.status === 'pending' && r.dueAt <= now).sort((a, z) => z.dueAt.getTime() - a.dueAt.getTime());
-    const departed = new Date(b.journey.departureTime) <= now;
-    // After departure nothing is sent; otherwise only the most recent due reminder is.
-    const latest = departed ? undefined : pending[0];
-    for (const r of pending) if (r !== latest) await markReminder(b._id, r, 'skipped');
-    if (!latest) continue;
-    await notify(
-      b.user,
-      'journey_reminder',
-      { ...bookingParams(b), reminderKind: latest.kind },
-      { bookingId: b._id, pnr: b.pnr, dedupeKey: `reminder:${b._id}:${latest.kind}:${latest.dueAt.toISOString()}` },
-    );
-    await markReminder(b._id, latest, 'sent');
-    sent++;
+export async function processReminders(now = new Date()): Promise<number> {
+  if (processingReminders) return 0;
+  processingReminders = true;
+  try {
+    // Bookings confirmed before reminders existed (or whose confirm event was missed) get a schedule first.
+    const unscheduled = await Booking.find({ status: 'confirmed', 'journey.departureTime': { $gt: now }, reminders: { $exists: false } })
+      .select('_id')
+      .limit(200)
+      .lean();
+    for (const { _id } of unscheduled) {
+      try {
+        await scheduleReminders(_id);
+      } catch (err) {
+        console.error('[reminder] scheduling failed for booking', _id, err);
+      }
+    }
+
+    const due = await Booking.find({ status: 'confirmed', reminders: { $elemMatch: { status: 'pending', dueAt: { $lte: now } } } })
+      .limit(100)
+      .lean<BookingLean[]>();
+    let sent = 0;
+    for (const b of due) {
+      try {
+        const reminders = (b.reminders ?? []) as Reminder[];
+        const pending = reminders.filter((r) => r.status === 'pending' && r.dueAt <= now).sort((a, z) => z.dueAt.getTime() - a.dueAt.getTime());
+        const departed = new Date(b.journey.departureTime) <= now;
+        // After departure nothing is sent; otherwise only the most recent due reminder is.
+        const latest = departed ? undefined : pending[0];
+        for (const r of pending) if (r !== latest) await markReminder(b._id, r, 'skipped');
+        if (!latest) continue;
+        const created = await notify(
+          b.user,
+          'journey_reminder',
+          { ...bookingParams(b), reminderKind: latest.kind },
+          { bookingId: b._id, pnr: b.pnr, dedupeKey: `reminder:${b._id}:${latest.kind}:${latest.dueAt.toISOString()}` },
+        );
+        await markReminder(b._id, latest, 'sent');
+        if (created) sent++;
+      } catch (err) {
+        console.error('[reminder] failed processing booking', b._id, err);
+      }
+    }
+    return sent;
+  } finally {
+    processingReminders = false;
   }
-  return sent;
 }
 
 function markReminder(bookingId: Types.ObjectId, r: Reminder, status: 'sent' | 'skipped') {

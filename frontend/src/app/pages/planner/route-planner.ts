@@ -28,9 +28,12 @@ type PlanBody = { start: { lat: number; lon: number }; end: { lat: number; lon: 
 const MAX_WAYPOINTS = 5;
 const MAX_DEPART_AHEAD_MS = 14 * 24 * 60 * 60 * 1000;
 const COORD = /^(-?\d{1,2}(?:\.\d+)?),(-?\d{1,3}(?:\.\d+)?)(?:,(.*))?$/;
-const toLocalInput = (ms: number) => {
-  const d = new Date(ms);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+const toLocalInput = (ms: number) => new Date(ms + IST_OFFSET_MS).toISOString().slice(0, 16);
+const parseIstInput = (val: string): Date | undefined => {
+  if (!val) return undefined;
+  if (/[zZ]|[+-]\d{2}:?\d{2}$/.test(val)) return new Date(val);
+  return new Date(val.length === 16 ? `${val}:00+05:30` : `${val}+05:30`);
 };
 
 /** "lat,lon,label" in the URL so a plan can be bookmarked and shared. */
@@ -256,6 +259,7 @@ export class RoutePlannerPage {
   /** Recognises the 10 MyBus cities in URL links or saved routes so their labels follow language switches. */
   private resolvePlace(place: PlannerPlace | null, cities: City[]): PlannerPlace | null {
     if (!place) return null;
+    if (place.type !== 'city' && place.type !== 'pin') return place;
     const byName = canonicalCity(place.label);
     const byCoords =
       !byName && !/^-?\d/.test(place.label) && !place.label.includes(',')
@@ -267,7 +271,7 @@ export class RoutePlannerPage {
   }
 
   private async restore(
-    q: { start?: string; end?: string; via?: string | string[]; from?: string; to?: string; saved?: string },
+    q: { start?: string; end?: string; via?: string | string[]; from?: string; to?: string; saved?: string; departAt?: string },
     citiesLoaded: Promise<City[]>,
   ): Promise<void> {
     if (q.saved && this.auth.isLoggedIn()) {
@@ -289,6 +293,13 @@ export class RoutePlannerPage {
       if (!start && find(q.from)) start = this.cityPlace(find(q.from)!);
       if (!end && find(q.to)) end = this.cityPlace(find(q.to)!);
     }
+    if (q.departAt) {
+      const d = parseIstInput(q.departAt);
+      if (d && !Number.isNaN(d.getTime())) {
+        this.departLater.set(true);
+        this.departAt.set(toLocalInput(d.getTime()));
+      }
+    }
     this.start.set(start);
     this.end.set(end);
     this.waypoints.set(via.map((place) => ({ key: this.nextKey++, place })));
@@ -308,7 +319,22 @@ export class RoutePlannerPage {
 
   protected setDepartLater(later: boolean): void {
     this.departLater.set(later);
-    if (later) this.now.set(Date.now());
+    if (later) {
+      const now = Date.now();
+      this.now.set(now);
+      if (!this.departAt()) this.departAt.set(toLocalInput(now + 60 * 60_000));
+    }
+    this.clearResult();
+  }
+
+  protected setDepartAt(value: string): void {
+    this.departAt.set(value);
+    this.clearResult();
+  }
+
+  protected departAtIso(): string | null {
+    const d = parseIstInput(this.departAt());
+    return d && !Number.isNaN(d.getTime()) ? d.toISOString() : null;
   }
 
   protected setField(field: Field, place: PlannerPlace | null): void {
@@ -369,7 +395,14 @@ export class RoutePlannerPage {
     [list[i], list[j]] = [list[j], list[i]];
     this.waypoints.set(list);
     this.clearResult();
-    setTimeout(() => document.querySelector<HTMLElement>(`[data-key="${key}"] .${step < 0 ? 'via-up' : 'via-down'}:not([disabled])`)?.focus());
+    setTimeout(() => {
+      const row = document.querySelector<HTMLElement>(`[data-key="${key}"]`);
+      const target =
+        row?.querySelector<HTMLElement>(`.${step < 0 ? 'via-up' : 'via-down'}:not([disabled])`) ??
+        row?.querySelector<HTMLElement>(`.${step < 0 ? 'via-down' : 'via-up'}:not([disabled])`) ??
+        row?.querySelector<HTMLElement>('.via-remove');
+      target?.focus();
+    });
   }
 
   protected async plan(): Promise<void> {
@@ -379,7 +412,7 @@ export class RoutePlannerPage {
     const via = this.waypoints()
       .map((w) => w.place)
       .filter((p): p is PlannerPlace => !!p);
-    const departRaw = this.departLater() && this.departAt() ? new Date(this.departAt()) : undefined;
+    const departRaw = this.departLater() && this.departAt() ? parseIstInput(this.departAt()) : undefined;
     if (departRaw) {
       const t = departRaw.getTime();
       const now = Date.now();
@@ -411,7 +444,15 @@ export class RoutePlannerPage {
       // The URL update is a navigation, which resets the page title; the plan's title is set after it.
       void this.router
         .navigate([], {
-          queryParams: { start: encodePlace(s), end: encodePlace(e), via: via.length ? via.map(encodePlace) : null, from: null, to: null, saved: null },
+          queryParams: {
+            start: encodePlace(s),
+            end: encodePlace(e),
+            via: via.length ? via.map(encodePlace) : null,
+            departAt: departAt ?? null,
+            from: null,
+            to: null,
+            saved: null,
+          },
           replaceUrl: true,
         })
         .then(() => {
@@ -509,7 +550,8 @@ export class RoutePlannerPage {
       }
       if (manual && this.updates() !== 'off') this.updates.set(document.visibilityState === 'visible' ? 'live' : 'paused');
     } catch (err) {
-      // Keep showing the last routes; a refused or failed refresh is tried again at the next interval.
+      // Keep showing the last routes, marked stale so the UI doesn't look live after a failed refresh.
+      this.stale.set(true);
       if (manual) this.toast.error(errorKey(err));
     } finally {
       this.refreshing.set(false);

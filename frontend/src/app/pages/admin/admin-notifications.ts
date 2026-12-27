@@ -213,9 +213,11 @@ export class AdminNotificationsPage implements OnInit {
       const { notification } = await this.api.adminRetryNotification(n.id);
       this.items.update((list) => list.map((x) => (x.id === n.id ? notification : x)));
       const stillFailed = notification.deliveries.some((d) => d.status === 'failed');
-      const recovered = failedBefore.some((ch) => notification.deliveries.find((d) => d.channel === ch)?.status === 'sent');
-      if (!stillFailed) this.toast.success('ADMIN.RETRY_SENT');
-      else if (recovered) this.toast.show('ADMIN.RETRY_PARTIAL', 'info');
+      const sentAny = failedBefore.some((ch) => notification.deliveries.find((d) => d.channel === ch)?.status === 'sent');
+      const skippedAll = !stillFailed && !sentAny && failedBefore.every((ch) => notification.deliveries.find((d) => d.channel === ch)?.status === 'skipped');
+      if (skippedAll) this.toast.show('ADMIN.RETRY_SKIPPED', 'info');
+      else if (!stillFailed) this.toast.success('ADMIN.RETRY_SENT');
+      else if (sentAny) this.toast.show('ADMIN.RETRY_PARTIAL', 'info');
       else this.toast.error('ADMIN.RETRY_FAILED');
     } catch (err) {
       this.toast.error(errorKey(err));

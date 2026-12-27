@@ -108,6 +108,7 @@ function perpendicular(p: [number, number], a: [number, number], b: [number, num
 }
 
 export function bbox(points: [number, number][]): [[number, number], [number, number]] {
+  if (!points.length) return [[0, 0], [0, 0]];
   let [minLat, minLon, maxLat, maxLon] = [90, 180, -90, -180];
   for (const [lat, lon] of points) {
     minLat = Math.min(minLat, lat);

@@ -2,7 +2,7 @@ import { createApp } from './app';
 import { connectDb, disconnectDb } from './config/db';
 import { productionErrors, startupWarnings } from './config/checks';
 import { env } from './config/env';
-import { startJobs, stopJobs } from './jobs';
+import { startJobs, stopJobs, waitForJobs } from './jobs';
 import { registerNotificationListeners } from './services/notification.listeners';
 import { mailTransport } from './services/mail.service';
 
@@ -25,9 +25,14 @@ async function main() {
   });
   startJobs();
 
+  let shuttingDown = false;
   const shutdown = async () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     stopJobs();
-    server.close();
+    const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+    const drainTimeout = new Promise<void>((resolve) => setTimeout(resolve, 10_000).unref());
+    await Promise.race([Promise.all([closed, waitForJobs()]), drainTimeout]);
     await disconnectDb();
     process.exit(0);
   };

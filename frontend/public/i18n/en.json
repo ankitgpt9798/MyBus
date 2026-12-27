@@ -292,7 +292,7 @@
     "AGE": "Age",
     "GENDER": "Gender",
     "CONTACT": "Contact details",
-    "CONTACT_HINT": "Your ticket and trip updates will be sent to this email and phone number.",
+    "CONTACT_HINT": "Shown on your ticket. Booking and trip updates are sent to your verified account email.",
     "CONTINUE_TO_PAY": "Continue to payment",
     "CHANGE_SEATS": "Change seats",
     "SUMMARY": "Booking summary"
@@ -605,7 +605,8 @@
       "DISMISS_NOTE": "Clearing the reports counts as a dismissed report for each person who reported it. Reports from someone with 2 or more dismissed reports are still listed but no longer hide content on their own.",
       "SHOW_MORE": "Show more",
       "SHOW_LESS": "Show less"
-    }
+    },
+    "RETRY_SKIPPED": "Skipped on retry (recipient preference or eligibility changed)."
   },
   "AUTH": {
     "LOGIN_TITLE": "Welcome back",
@@ -776,7 +777,8 @@
     "PLANNER_SAVED_LIMIT": "You can save up to 20 routes. Delete one to save another.",
     "PLANNER_SAVED_DUPLICATE": "This route is already saved.",
     "PLANNER_SAVED_NOT_FOUND": "This saved route could not be found.",
-    "COMMUNITY_PHOTO_UPLOAD_FAILED": "The photos could not be uploaded. Please try again."
+    "COMMUNITY_PHOTO_UPLOAD_FAILED": "The photos could not be uploaded. Please try again.",
+    "PUSH_ENDPOINT_IN_USE": "This push subscription belongs to another account."
   },
   "FORBIDDEN": {
     "TITLE": "Access denied",
@@ -846,7 +848,11 @@
       "content_moderated_comment_removed": "A moderator removed your comment on “{{title}}” for {{reason}}.",
       "email_verification": "We sent a verification link to {{email}}.",
       "booking_cancelled_trip": "The operator cancelled {{route}} · PNR {{pnr}} · full refund {{refund}}",
-      "booking_cancelled_trip_hold": "The operator cancelled {{route}} · seat hold released, nothing was charged"
+      "booking_cancelled_trip_hold": "The operator cancelled {{route}} · seat hold released, nothing was charged",
+      "journey_reminder_soon": {
+        "one": "Leaving soon: {{route}}, {{date}} · PNR {{pnr}} · Seat {{seats}} · Board at {{boarding}}, {{boardingTime}}",
+        "other": "Leaving soon: {{route}}, {{date}} · PNR {{pnr}} · Seats {{seats}} · Board at {{boarding}}, {{boardingTime}}"
+      }
     },
     "CHANNEL": {
       "in_app": "In-app",

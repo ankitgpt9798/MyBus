@@ -173,17 +173,18 @@ export function renderNotification(type: NotificationType, lang: string, params:
     return { title, body: intro, email: { subject: title, html, text } };
   }
   const hold = type === 'booking_cancelled' && !params.paid;
+  const soon = type === 'journey_reminder' && params.reminderKind === '2h';
   let body: string;
-  if (type === 'journey_reminder') body = tp(lang, `notify.${type}.body`, seatCount, vars);
+  if (type === 'journey_reminder') body = tp(lang, soon ? `notify.${type}.body_soon` : `notify.${type}.body`, seatCount, vars);
   else if (type === 'schedule_changed' && !params.oldDepartureTime) body = k('body_arrival');
   // Cancelled by the operator: say so in the app and in push too (with the full refund, or that nothing was charged).
   else if (type === 'booking_cancelled' && params.tripCancelled) {
-    body = hold ? k('body_trip_hold') : k('body_trip', { refund: params.refundAmount ? formatMoney(lang, params.refundAmount) : '' });
+    body = hold ? k('body_trip_hold') : k('body_trip', { refund: params.refundAmount ? formatMoney(lang, params.refundAmount) : '' }).trim();
   } else if (hold) {
     body = k('body_hold');
   } else body = k('body');
-  const title = hold ? k('title_hold') : k('title');
-  const subject = hold || (type === 'booking_cancelled' && !params.pnr) ? k('subject_hold') : k('subject');
+  const title = hold ? k('title_hold') : soon ? k('title_soon') : k('title');
+  const subject = hold || (type === 'booking_cancelled' && !params.pnr) ? k('subject_hold') : soon ? k('subject_soon') : k('subject');
   return { title, body, email: { subject, html, text } };
 }
 

@@ -74,13 +74,19 @@ export default {
       body_arrival: '{{from}} → {{to}} ఇప్పుడు {{arrival}} కి చేరుతుంది',
     },
     journey_reminder: {
-      subject: 'మీ బస్సు త్వరలో బయలుదేరుతుంది · PNR {{pnr}}',
+      subject: 'రాబోయే ప్రయాణం · PNR {{pnr}}',
+      subject_soon: 'మీ బస్సు త్వరలో బయలుదేరుతుంది · PNR {{pnr}}',
       title: 'రాబోయే ప్రయాణం',
+      title_soon: 'మీ బస్సు త్వరలో బయలుదేరుతుంది',
       intro: 'గుర్తు: {{from}} నుండి {{to}} కి మీ బస్సు {{date}} కి బయలుదేరుతుంది. దయచేసి ఎక్కే స్థలానికి 15 నిమిషాల ముందే చేరుకోండి.',
       intro_soon: '{{from}} నుండి {{to}} కి మీ బస్సు త్వరలో, {{date}} కి బయలుదేరుతుంది. దయచేసి బోర్డింగ్ ({{boardingTime}}) కంటే 15 నిమిషాల ముందుగా, {{arriveBy}} లోపు {{boarding}} చేరుకోండి.',
       body: {
         one: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · సీటు {{seats}} · ఎక్కే స్థలం {{boarding}}, {{boardingTime}}',
         other: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · సీట్లు {{seats}} · ఎక్కే స్థలం {{boarding}}, {{boardingTime}}',
+      },
+      body_soon: {
+        one: 'త్వరలో బయలుదేరుతుంది: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · సీటు {{seats}} · {{arriveBy}} లోపు {{boarding}} చేరుకోండి',
+        other: 'త్వరలో బయలుదేరుతుంది: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · సీట్లు {{seats}} · {{arriveBy}} లోపు {{boarding}} చేరుకోండి',
       },
     },
     content_moderated: {

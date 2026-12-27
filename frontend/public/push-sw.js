@@ -17,8 +17,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || 'MyBus', {
       body: data.body || '',
-      icon: '/favicon.ico',
-      badge: '/favicon.ico',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
       tag: data.tag,
       lang: data.lang,
       data: { url: data.url || '/' },
@@ -29,12 +29,25 @@ self.addEventListener('push', (event) => {
 // Focus an open MyBus tab (navigating it to the booking) or open a new one.
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  let targetUrl;
+  try {
+    targetUrl = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin);
+    if (targetUrl.origin !== self.location.origin) targetUrl = new URL('/', self.location.origin);
+  } catch (e) {
+    targetUrl = new URL('/', self.location.origin);
+  }
+  const url = targetUrl.href;
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const client of windows) {
-        if (client.url.startsWith(self.location.origin) && 'focus' in client) {
+        let sameOrigin = false;
+        try {
+          sameOrigin = new URL(client.url).origin === self.location.origin;
+        } catch (e) {
+          sameOrigin = false;
+        }
+        if (sameOrigin && 'focus' in client) {
           await client.focus();
           if ('navigate' in client) return client.navigate(url);
           return undefined;

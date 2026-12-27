@@ -83,9 +83,12 @@ export function isSameRoad(a: PlannedRoute, b: PlannedRoute): boolean {
 /** The route in a refreshed answer that is the same road as `prev` (closest geometry, preferring same id on near ties). */
 export function matchRoute(prev: PlannedRoute, next: PlannedRoute[]): PlannedRoute | null {
   if (!next.length) return null;
+  if (!prev.points.length) return next.find((r) => r.id === prev.id) ?? next[0];
+  const validNext = next.filter((r) => r.points.length > 0);
+  if (!validNext.length) return next[0];
   const a = samplePoints(prev);
   const gap = (r: PlannedRoute) => routeGap(a, samplePoints(r));
-  const closest = next.reduce((best, r) => (gap(r) < gap(best) ? r : best));
-  const sameId = next.find((r) => r.id === prev.id && Math.abs(r.summary.distanceM - prev.summary.distanceM) <= Math.max(500, prev.summary.distanceM * 0.02));
+  const closest = validNext.reduce((best, r) => (gap(r) < gap(best) ? r : best));
+  const sameId = validNext.find((r) => r.id === prev.id && Math.abs(r.summary.distanceM - prev.summary.distanceM) <= Math.max(500, prev.summary.distanceM * 0.02));
   return sameId && gap(sameId) <= gap(closest) * 1.05 ? sameId : closest;
 }

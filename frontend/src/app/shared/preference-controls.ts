@@ -14,7 +14,7 @@ import { Icon } from './icons';
     <label class="lang-picker" [title]="'HEADER.LANGUAGE' | translate">
       <app-icon name="globe" [size]="18" />
       <span class="sr-only">{{ 'HEADER.LANGUAGE' | translate }}</span>
-      <select class="lang-select" [attr.data-place]="place()" (change)="setLanguage($event)">
+      <select class="lang-select" [attr.data-place]="place()" [value]="language.current()" (change)="setLanguage($event)">
         @for (l of languages; track l.code) {
           <option [value]="l.code" [selected]="l.code === language.current()" [attr.lang]="l.code">{{ l.label }}</option>
         }

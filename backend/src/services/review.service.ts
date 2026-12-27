@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { Review, ReviewAttrs } from '../models/Review';
 import { Route } from '../models/Route';
 import { User } from '../models/User';
+import { withKeyLock } from '../utils/keyed-lock';
 import { TRUSTED_MIN_HELPFUL, TRUSTED_MIN_REVIEWS, TRUSTED_MIN_VOTED_REVIEWS } from './review.rules';
 
 export type Distribution = Record<'1' | '2' | '3' | '4' | '5', number>;
@@ -19,21 +20,23 @@ const emptyDistribution = (): Distribution => ({ 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 })
  * Uses an aggregation over the current data instead of increments, so concurrent changes can't drift it.
  */
 export async function recomputeRouteRating(routeId: Id): Promise<RatingSummary> {
-  const rows: { _id: number; n: number }[] = await Review.aggregate([
-    { $match: { route: new Types.ObjectId(String(routeId)), status: 'visible' } },
-    { $group: { _id: '$rating', n: { $sum: 1 } } },
-  ]);
-  const distribution = emptyDistribution();
-  let count = 0;
-  let total = 0;
-  for (const r of rows) {
-    distribution[String(r._id) as keyof Distribution] = r.n;
-    count += r.n;
-    total += r._id * r.n;
-  }
-  const avg = count ? Math.round((total / count) * 10) / 10 : 0;
-  await Route.updateOne({ _id: routeId }, { $set: { ratingAvg: avg, ratingCount: count, ratingDistribution: distribution } });
-  return { avg, count, distribution };
+  return withKeyLock(`route-rating:${String(routeId)}`, async () => {
+    const rows: { _id: number; n: number }[] = await Review.aggregate([
+      { $match: { route: new Types.ObjectId(String(routeId)), status: 'visible' } },
+      { $group: { _id: '$rating', n: { $sum: 1 } } },
+    ]);
+    const distribution = emptyDistribution();
+    let count = 0;
+    let total = 0;
+    for (const r of rows) {
+      distribution[String(r._id) as keyof Distribution] = r.n;
+      count += r.n;
+      total += r._id * r.n;
+    }
+    const avg = count ? Math.round((total / count) * 10) / 10 : 0;
+    await Route.updateOne({ _id: routeId }, { $set: { ratingAvg: avg, ratingCount: count, ratingDistribution: distribution } });
+    return { avg, count, distribution };
+  });
 }
 
 export function routeSummary(route: { ratingAvg?: number | null; ratingCount?: number | null; ratingDistribution?: unknown }): RatingSummary {
@@ -80,13 +83,14 @@ export function displayName(name: string | undefined | null): string {
   return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1].charAt(0).toUpperCase()}.` : parts[0];
 }
 
-type ReviewLean = ReviewAttrs & { _id: Types.ObjectId; createdAt: Date; user: Types.ObjectId | { _id: Types.ObjectId; name: string } };
+type ReviewLean = ReviewAttrs & { _id: Types.ObjectId; createdAt: Date; user: Types.ObjectId | { _id: Types.ObjectId; name: string } | null };
 
 /** Review as shown on the route page (no emails, no reporter identities). */
 export function publicReview(r: ReviewLean, viewerId: string | null, stats: Map<string, ReviewerStats>, now = new Date()) {
-  const authorId = String(typeof r.user === 'object' && 'name' in r.user ? r.user._id : r.user);
-  const authorName = typeof r.user === 'object' && 'name' in r.user ? r.user.name : '';
-  const mine = viewerId === authorId;
+  const populated = !!r.user && typeof r.user === 'object' && 'name' in r.user;
+  const authorId = populated ? String((r.user as { _id: Types.ObjectId })._id) : r.user ? String(r.user) : null;
+  const authorName = populated ? (r.user as { name: string }).name : '';
+  const mine = !!authorId && viewerId === authorId;
   return {
     id: String(r._id),
     routeId: String(r.route),
@@ -94,7 +98,7 @@ export function publicReview(r: ReviewLean, viewerId: string | null, stats: Map<
     text: r.text,
     createdAt: r.createdAt,
     editedAt: r.editedAt ?? null,
-    author: { id: authorId, name: displayName(authorName), isTrustedReviewer: stats.get(authorId)?.trusted ?? false },
+    author: { id: authorId, name: displayName(authorName), isTrustedReviewer: authorId ? (stats.get(authorId)?.trusted ?? false) : false },
     // When the reviewed journey departed (the booking is populated with journey.departureTime only).
     travelledAt: (r.booking as unknown as { journey?: { departureTime?: Date } } | null)?.journey?.departureTime ?? null,
     helpfulCount: r.helpfulCount,

@@ -9,14 +9,31 @@ export type PromotionTarget = { kind: 'all' } | { kind: 'route'; from: string; t
 
 const BATCH_SIZE = 50;
 const BATCH_PAUSE_MS = 250;
+const PROMO_CONCURRENCY = 5;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Travellers matched by a target (confirmed or completed bookings), or null for "everyone". */
+async function runWithConcurrency<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+  if (!items.length) return;
+  let idx = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const current = idx++;
+      if (current >= items.length) break;
+      await worker(items[current]);
+    }
+  });
+  await Promise.all(runners);
+}
+
+/** Travellers matched by a target (confirmed or completed bookings), or null for "everyone". Uses aggregation to avoid 16 MB distinct limit. */
 async function travellers(target: PromotionTarget): Promise<Types.ObjectId[] | null> {
   const travelled = { status: { $in: ['confirmed', 'completed'] as ('confirmed' | 'completed')[] } };
-  if (target.kind === 'route') return Booking.distinct('user', { ...travelled, 'journey.from': target.from, 'journey.to': target.to });
-  if (target.kind === 'city') return Booking.distinct('user', { ...travelled, $or: [{ 'journey.from': target.city }, { 'journey.to': target.city }] });
-  return null;
+  let match: Record<string, unknown> | null = null;
+  if (target.kind === 'route') match = { ...travelled, 'journey.from': target.from, 'journey.to': target.to };
+  if (target.kind === 'city') match = { ...travelled, $or: [{ 'journey.from': target.city }, { 'journey.to': target.city }] };
+  if (!match) return null;
+  const rows = await Booking.aggregate<{ _id: Types.ObjectId }>([{ $match: match }, { $group: { _id: '$user' } }]);
+  return rows.map((r) => r._id);
 }
 
 /** Recipients = users matched by the target who opted in to offers. */
@@ -53,12 +70,12 @@ export async function runPromotion(promotion: PromotionDoc): Promise<void> {
         .lean();
       if (!batch.length) break;
       let created = 0;
-      for (const { _id } of batch) {
+      await runWithConcurrency(batch, PROMO_CONCURRENCY, async ({ _id }) => {
         const n = await notify(_id, 'promotion', params, { dedupeKey: `${prefix}${_id}`, deferDispatch: true });
-        if (!n) continue; // already sent before a restart
+        if (!n) return; // already sent before a restart
         created++;
         await dispatch(n._id).catch((err) => console.error('[promotion] dispatch failed', err));
-      }
+      });
       await Promotion.updateOne({ _id: promotion._id }, { $inc: { sent: created } });
       lastId = batch[batch.length - 1]._id;
       await sleep(BATCH_PAUSE_MS);

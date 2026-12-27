@@ -68,7 +68,7 @@ export function registerNotificationListeners(): void {
           ...(depMoved && { oldDepartureTime: new Date(oldDepartureTime).toISOString() }),
           oldArrivalTime: new Date(oldArrivalTime).toISOString(),
         },
-        { bookingId: String(b._id), pnr: b.pnr },
+        { bookingId: String(b._id), pnr: b.pnr, dedupeKey: `reschedule:${b._id}:${new Date(newDepartureTime).getTime()}:${new Date(newArrivalTime).getTime()}` },
       );
     }
   });

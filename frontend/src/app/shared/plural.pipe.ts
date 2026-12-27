@@ -17,9 +17,13 @@ function category(lang: string, count: number): Intl.LDMLPluralRule {
 /** Translation of the variant of `key` that fits `count` in the current language. */
 export function translatePlural(translate: TranslateService, key: string, count: number, params: Record<string, unknown> = {}): string {
   const lang = translate.currentLang() ?? 'en';
-  const variant = `${key}.${category(lang, count)}`;
-  const text = translate.instant(variant, params) as string;
-  return !text || text === variant ? (translate.instant(`${key}.other`, params) as string) : text;
+  // Hindi/Bengali CLDR treat 0 as "one"; prefer an explicit .zero key or fall back to .other for count === 0.
+  const variants = count === 0 ? [`${key}.zero`, `${key}.other`] : [`${key}.${category(lang, count)}`, `${key}.other`];
+  for (const variant of variants) {
+    const text = translate.instant(variant, params) as string;
+    if (text && text !== variant) return text;
+  }
+  return translate.instant(`${key}.other`, params) as string;
 }
 
 /** {{ 'SEARCH.RESULTS_COUNT' | plural: trips.length : { count: (trips.length | num) } }} */

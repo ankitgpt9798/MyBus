@@ -83,9 +83,13 @@ describe('Input validation & security guards', () => {
     assert.equal(isWeakJwtSecret('short-secret'), true);
     assert.equal(isWeakJwtSecret('a'.repeat(32)), false);
     assert.equal(isPermanentDeliveryError({ status: 400 }), true);
+    assert.equal(isPermanentDeliveryError({ status: 401 }), false);
+    assert.equal(isPermanentDeliveryError({ status: 402 }), false);
+    assert.equal(isPermanentDeliveryError({ status: 403 }), false);
     assert.equal(isPermanentDeliveryError({ status: 429 }), false);
     assert.equal(isPermanentDeliveryError({ status: 503 }), false);
     assert.equal(isPermanentDeliveryError({ responseCode: 550 }), true);
+    assert.equal(isPermanentDeliveryError({ responseCode: 535 }), false);
     assert.equal(pushTopic('mybus-promotion-1').length, 32);
     assert.notEqual(pushTopic('mybus-promotion-65f000000000000000000001'), pushTopic('mybus-promotion-65f000000000000000000002'));
   });
@@ -94,8 +98,14 @@ describe('Input validation & security guards', () => {
 describe('Domain rules & i18n parity (R1, R4, R6)', () => {
   it('enforces anti-filler, content guidelines, trusted-reviewer thresholds, and share weight = 1', () => {
     assert.equal(isRepetitive('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'), true);
+    assert.equal(isRepetitive('abababababababababababababababab'), true);
+    assert.equal(isRepetitive('good good good good good good good good'), true);
     assert.equal(isRepetitive('Great comfortable bus journey on time.'), false);
     assert.equal(guidelineViolation('Contact me at test@example.com for details'), 'email');
+    assert.equal(guidelineViolation('Visit spam.Com for cheap tickets'), 'link');
+    assert.equal(guidelineViolation('Open bit.Ly/abc right now'), 'link');
+    assert.equal(guidelineViolation('Book on scam.In/deals today'), 'link');
+    assert.equal(guidelineViolation('The bus was late.In the morning it cleared up.'), null);
     assert.equal(guidelineViolation('Smooth ride and clean seats throughout.'), null);
     assert.equal(TRUSTED_MIN_HELPFUL, 10);
     assert.equal(TRUSTED_MIN_REVIEWS, 3);
@@ -168,5 +178,52 @@ describe('Express HTTP middleware & error handling', () => {
     const body = await res.json();
     assert.equal(res.status, 400);
     assert.equal(body.code, 'INVALID_JSON');
+  });
+
+  it('prefers user language over browser Accept-Language and handles zero-plurals & deleted authors', () => {
+    const { requestLanguage, tp } = require(path.join(DIST_DIR, 'i18n/index.js'));
+    const { publicReview } = require(path.join(DIST_DIR, 'services/review.service.js'));
+    const { renderEmail } = require(path.join(DIST_DIR, 'services/mail.service.js'));
+    assert.equal(requestLanguage({ headers: { 'accept-language': 'en-US,en;q=0.9' }, user: { language: 'hi' } }), 'hi');
+    assert.equal(requestLanguage({ query: { lang: 'bn' }, headers: { 'accept-language': 'en-US' }, user: { language: 'hi' } }), 'bn');
+    assert.equal(tp('hi', 'share.routeRating', 0, { count: 0, rating: '0.0' }).includes('यात्रियों'), true);
+    const rv = publicReview(
+      { _id: '65f000000000000000000001', route: '65f000000000000000000002', rating: 5, text: 'Great', createdAt: new Date(), user: null, helpfulCount: 0, helpfulBy: [], reports: [], status: 'visible', editableUntil: new Date(0) },
+      null,
+      new Map(),
+    );
+    assert.equal(rv.author.id, null);
+    assert.equal(rv.author.name, '');
+    const mail = renderEmail('hi', { name: 'Asha', paragraphs: ['Hello'] });
+    assert.equal(mail.html.startsWith('<!doctype html><html lang="hi">'), true);
+    assert.equal(mail.html.includes('prefers-color-scheme:dark'), true);
+  });
+
+  it('handles malformed TomTom 200 JSON safely without throwing unhandled TypeError', async () => {
+    const http = require('node:http');
+    const { env } = require(path.join(DIST_DIR, 'config/env.js'));
+    const { planRoutes } = require(path.join(DIST_DIR, 'services/planner.service.js'));
+    const mock = http.createServer((_req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ routes: [{}] }));
+    });
+    await new Promise((resolve) => mock.listen(0, '127.0.0.1', resolve));
+    const prev = { key: env.planner.tomtomKey, tt: env.planner.tomtomBaseUrl, osrm: env.planner.osrmBaseUrl, cache: env.planner.routeCacheMs };
+    try {
+      env.planner.tomtomKey = 'test-key';
+      env.planner.tomtomBaseUrl = `http://127.0.0.1:${mock.address().port}`;
+      env.planner.osrmBaseUrl = `http://127.0.0.1:${mock.address().port}`;
+      env.planner.routeCacheMs = 0;
+      await assert.rejects(
+        () => planRoutes({ start: { lat: 19.076, lon: 72.8777 }, end: { lat: 18.5204, lon: 73.8567 }, waypoints: [] }),
+        (err) => err.status === 503 && err.code === 'PLANNER_UNAVAILABLE',
+      );
+    } finally {
+      env.planner.tomtomKey = prev.key;
+      env.planner.tomtomBaseUrl = prev.tt;
+      env.planner.osrmBaseUrl = prev.osrm;
+      env.planner.routeCacheMs = prev.cache;
+      await new Promise((resolve) => mock.close(resolve));
+    }
   });
 });

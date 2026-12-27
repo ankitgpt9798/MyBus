@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { env } from '../config/env';
 import { Post } from '../models/Post';
 import { AppError } from '../utils/AppError';
+import { withKeyLock } from '../utils/keyed-lock';
 import { CloudinaryError, DeliveryType, changeDeliveryType, deliveryUrl, destroyImage, signedDeliveryUrl, uploadImage } from './cloudinary.service';
 import { ImageType, imageSize } from './image-info';
 import { UncleanImageError, deletePhotos, photoUrl, savePhotos, stripMetadata, uncleanPhotoError } from './upload.service';
@@ -82,7 +83,9 @@ export function photoView(p: StoredPhoto, hidden = false) {
 
 /** Absolute image URL for link previews (og:image); on Cloudinary a JPEG of at most 1200 px that any crawler can fetch. */
 export function shareImageUrl(p: StoredPhoto): string {
-  return isCloudinary(p) ? deliveryUrl(p.url!, SHARE_WIDTH, 'jpg') : `${env.frontendUrl}${photoUrl(p.file ?? '')}`;
+  if (!isCloudinary(p)) return `${env.frontendUrl}${photoUrl(p.file ?? '')}`;
+  const cleanUrl = p.url!.replace(/\/image\/(?:upload|authenticated)\/(?:s--[A-Za-z0-9_-]+--\/)?/, '/image/upload/');
+  return deliveryUrl(cleanUrl, SHARE_WIDTH, 'jpg');
 }
 
 export interface NewImage {
@@ -173,26 +176,28 @@ export async function removePhotos(photos: StoredPhoto[]): Promise<void> {
  * deleted. Local photos need nothing here: they are checked against their post whenever they are served.
  */
 export async function syncPhotoAccess(postId: Types.ObjectId | string): Promise<{ changed: number; failed: number }> {
-  const post = await Post.findById(postId).select('status photos').lean();
-  const result = { changed: 0, failed: 0 };
-  if (!post) return result;
-  const want = post.status === 'visible' ? 'public' : 'private';
-  // A post has at most 4 photos; each change takes Cloudinary a few seconds, so they run side by side.
-  await Promise.all(
-    (post.photos as StoredPhoto[])
-      .filter((p) => isCloudinary(p) && (p.access ?? 'public') !== want)
-      .map(async (p) => {
-        try {
-          const url = await moveImage(p, want);
-          await Post.updateOne({ _id: post._id, 'photos.publicId': p.publicId }, { $set: { 'photos.$.access': want, 'photos.$.url': url } });
-          result.changed++;
-        } catch (err) {
-          result.failed++;
-          console.warn(`[photos] could not make a photo of post ${String(post._id)} ${want} (${err instanceof Error ? err.message : 'error'})`);
-        }
-      }),
-  );
-  return result;
+  return withKeyLock(`photo-access:${String(postId)}`, async () => {
+    const post = await Post.findById(postId).select('status photos').lean();
+    const result = { changed: 0, failed: 0 };
+    if (!post) return result;
+    const want = post.status === 'visible' ? 'public' : 'private';
+    // A post has at most 4 photos; each change takes Cloudinary a few seconds, so they run side by side.
+    await Promise.all(
+      (post.photos as StoredPhoto[])
+        .filter((p) => isCloudinary(p) && (p.access ?? 'public') !== want)
+        .map(async (p) => {
+          try {
+            const url = await moveImage(p, want);
+            await Post.updateOne({ _id: post._id, 'photos.publicId': p.publicId }, { $set: { 'photos.$.access': want, 'photos.$.url': url } });
+            result.changed++;
+          } catch (err) {
+            result.failed++;
+            console.warn(`[photos] could not make a photo of post ${String(post._id)} ${want} (${err instanceof Error ? err.message : 'error'})`);
+          }
+        }),
+    );
+    return result;
+  });
 }
 
 /**

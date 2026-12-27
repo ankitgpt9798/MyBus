@@ -42,7 +42,7 @@ export async function updateMe(req: Request, res: Response) {
 }
 
 export async function changePassword(req: Request, res: Response) {
-  validate(req.body, { currentPassword: { type: 'string', required: true }, newPassword: PASSWORD_RULE });
+  validate(req.body, { currentPassword: { type: 'string', required: true, max: 128 }, newPassword: PASSWORD_RULE });
   const user = await User.findById(req.user!._id).select('+passwordHash');
   if (!user || !(await bcrypt.compare(req.body.currentPassword, user.passwordHash))) {
     throw badRequest('AUTH_WRONG_PASSWORD', 'Current password is incorrect');

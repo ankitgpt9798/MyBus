@@ -15,17 +15,34 @@ import { issueVerificationLink } from './verification.service';
 export const RETRY_DELAYS_MS = env.notifications.retryDelaysMs;
 export const MAX_ATTEMPTS = RETRY_DELAYS_MS.length + 1;
 const RESUME_BATCH = 200;
+const STALE_LOCK_MS = 2 * 60 * 1000;
+const DISPATCH_CONCURRENCY = 5;
 /** Notifications created after this are dispatched by notify() itself, so startup resume leaves them alone. */
 const STARTED_AT = new Date();
 
-/** True for errors that retrying cannot fix (e.g. HTTP 4xx other than 408/429, SMTP 5xx permanent rejects). */
+async function runWithConcurrency<T>(items: T[], limit: number, worker: (item: T) => Promise<void>): Promise<void> {
+  if (!items.length) return;
+  let idx = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const current = idx++;
+      if (current >= items.length) break;
+      await worker(items[current]);
+    }
+  });
+  await Promise.all(runners);
+}
+
+/** True for errors that retrying cannot fix (e.g. recipient-level 4xx or permanent SMTP 5xx excluding auth/provider 535). */
 export function isPermanentDeliveryError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
   if ('permanent' in err && (err as { permanent?: boolean }).permanent === true) return true;
   const status = (err as { status?: number; statusCode?: number }).status ?? (err as { statusCode?: number }).statusCode;
-  if (typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429) return true;
+  if (typeof status === 'number' && status >= 400 && status < 500 && status !== 401 && status !== 402 && status !== 403 && status !== 408 && status !== 429) {
+    return true;
+  }
   const smtpCode = (err as { responseCode?: number }).responseCode;
-  if (typeof smtpCode === 'number' && smtpCode >= 500 && smtpCode < 600) return true;
+  if (typeof smtpCode === 'number' && smtpCode >= 500 && smtpCode < 600 && smtpCode !== 535) return true;
   return false;
 }
 
@@ -188,31 +205,34 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
   const now = new Date();
 
   for (const d of n.deliveries) {
-    const dueRetry = mode.retry && d.status === 'failed' && !d.gaveUp && (!d.nextAttemptAt || d.nextAttemptAt <= now);
-    const forced = mode.force && d.status === 'failed';
-    // 'pending' means "being sent" once a dispatch has started; retry/force runs only pick up failed deliveries.
-    const fresh = !mode.retry && !mode.force && d.status === 'pending';
+    const stalePending = d.status === 'pending' && !!d.lockedAt && d.lockedAt.getTime() <= now.getTime() - STALE_LOCK_MS;
+    const dueRetry = mode.retry && ((d.status === 'failed' && !d.gaveUp && (!d.nextAttemptAt || d.nextAttemptAt <= now)) || stalePending);
+    const forced = mode.force && (d.status === 'failed' || stalePending);
+    const fresh = !mode.retry && !mode.force && d.status === 'pending' && (!d.lockedAt || stalePending);
     if (!fresh && !dueRetry && !forced) continue;
 
-    if (d.status === 'failed') {
-      // Claim the delivery so overlapping workers never send it twice.
-      const claimed = await Notification.updateOne(
-        { _id: n._id, deliveries: { $elemMatch: { channel: d.channel, status: 'failed' } } },
-        { $set: { 'deliveries.$.status': 'pending' } },
-      );
-      if (!claimed.modifiedCount) continue;
-    }
+    // Atomically claim the delivery so overlapping workers/instances never send it twice.
+    const staleCutoff = new Date(now.getTime() - STALE_LOCK_MS);
+    const claimMatch =
+      d.status === 'failed'
+        ? { channel: d.channel, status: 'failed' }
+        : { channel: d.channel, status: 'pending', $or: [{ lockedAt: { $exists: false } }, { lockedAt: null }, { lockedAt: { $lte: staleCutoff } }] };
+    const claimed = await Notification.updateOne(
+      { _id: n._id, deliveries: { $elemMatch: claimMatch } },
+      { $set: { 'deliveries.$.status': 'pending', 'deliveries.$.lockedAt': new Date() } },
+    );
+    if (!claimed.modifiedCount) continue;
 
     const where = { _id: n._id, 'deliveries.channel': d.channel };
     const prefs = (user.notificationPreferences ?? {}) as Record<string, boolean | undefined>;
-    if (d.status === 'failed' && d.channel !== 'in_app') {
+    if (d.channel !== 'in_app') {
       const exemptEmailPref = n.type === 'email_verification' && d.channel === 'email';
       const skipReason =
         n.type === 'promotion' && !prefs.promotional ? 'promotions_opt_out' : !exemptEmailPref && prefs[d.channel] === false ? 'preference_off' : null;
       if (skipReason) {
         await Notification.updateOne(where, {
-          $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': skipReason },
-          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
+          $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': skipReason, 'deliveries.$.gaveUp': false },
+          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1, 'deliveries.$.lockedAt': 1 },
         });
         continue;
       }
@@ -223,12 +243,12 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
         await Notification.updateOne(where, {
           $set: { 'deliveries.$.status': 'sent', 'deliveries.$.sentAt': new Date(), 'deliveries.$.transport': result.transport, 'deliveries.$.gaveUp': false },
           $inc: { 'deliveries.$.attempts': 1 },
-          $unset: { 'deliveries.$.lastError': 1, 'deliveries.$.nextAttemptAt': 1 },
+          $unset: { 'deliveries.$.lastError': 1, 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lockedAt': 1 },
         });
       } else {
         await Notification.updateOne(where, {
-          $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': result.skipReason },
-          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1 },
+          $set: { 'deliveries.$.status': 'skipped', 'deliveries.$.skipReason': result.skipReason, 'deliveries.$.gaveUp': false },
+          $unset: { 'deliveries.$.nextAttemptAt': 1, 'deliveries.$.lastError': 1, 'deliveries.$.lockedAt': 1 },
         });
       }
     } catch (err) {
@@ -243,6 +263,7 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
           'deliveries.$.nextAttemptAt': gaveUp ? null : new Date(Date.now() + RETRY_DELAYS_MS[attempts - 1]),
         },
         $inc: { 'deliveries.$.attempts': 1 },
+        $unset: { 'deliveries.$.lockedAt': 1 },
       });
       console.error(
         `[notify] ${d.channel} attempt ${attempts}/${MAX_ATTEMPTS} failed for ${n._id}: ${err instanceof Error ? err.message : err}${gaveUp ? (permanent ? ' (permanent error, giving up)' : ' (giving up)') : ''}`,
@@ -250,18 +271,24 @@ export async function dispatch(notificationId: Types.ObjectId | string, mode: { 
     }
   }
   const fresh = await Notification.findById(n._id).lean();
-  if (fresh?.inbox) publish(String(n.user), 'delivery', { id: String(n._id), deliveries: publicNotification(fresh as NotificationLean).deliveries });
+  if (fresh) publish(String(n.user), 'delivery', { id: String(n._id), deliveries: publicNotification(fresh as NotificationLean).deliveries });
 }
 
-/** Retry worker: re-dispatches failed email/push deliveries whose next attempt is due. */
+/** Retry worker: re-dispatches failed email/push deliveries whose next attempt is due and recovers stale pending locks. */
 export async function processDueRetries(): Promise<number> {
+  const now = new Date();
+  const staleCutoff = new Date(now.getTime() - STALE_LOCK_MS);
   const due = await Notification.find({
-    deliveries: { $elemMatch: { status: 'failed', gaveUp: { $ne: true }, nextAttemptAt: { $lte: new Date() } } },
+    $or: [
+      { deliveries: { $elemMatch: { status: 'failed', gaveUp: { $ne: true }, nextAttemptAt: { $lte: now } } } },
+      { deliveries: { $elemMatch: { status: 'pending', lockedAt: { $lte: staleCutoff } } } },
+    ],
   })
+    .sort({ 'deliveries.nextAttemptAt': 1, _id: 1 })
     .select('_id')
     .limit(100)
     .lean();
-  for (const { _id } of due) await dispatch(_id, { retry: true });
+  await runWithConcurrency(due, DISPATCH_CONCURRENCY, ({ _id }) => dispatch(_id, { retry: true }));
   return due.length;
 }
 
@@ -274,7 +301,7 @@ export async function resumePending(): Promise<number> {
     if (lastId) filter._id = { $gt: lastId };
     const batch = await Notification.find(filter).sort({ _id: 1 }).select('_id').limit(RESUME_BATCH).lean();
     if (!batch.length) break;
-    for (const { _id } of batch) await dispatch(_id);
+    await runWithConcurrency(batch, DISPATCH_CONCURRENCY, ({ _id }) => dispatch(_id));
     total += batch.length;
     lastId = batch[batch.length - 1]._id;
   }

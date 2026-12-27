@@ -83,8 +83,12 @@ export const visibleCommentFilter = (h: { posts: Id[]; comments: Id[] }) => ({ s
 
 /** Visible comment count of a post (replies under a hidden comment are not shown, so they don't count). */
 export async function syncCommentCount(postId: Id): Promise<number> {
-  const hiddenParents = (await Comment.distinct('_id', { post: postId, status: { $ne: 'visible' } })) as Id[];
-  const commentCount = await Comment.countDocuments({ post: postId, status: 'visible', parent: { $nin: hiddenParents } });
+  const visibleParents = (await Comment.distinct('_id', { post: postId, parent: null, status: 'visible' })) as Id[];
+  const commentCount = await Comment.countDocuments({
+    post: postId,
+    status: 'visible',
+    $or: [{ parent: null }, { parent: { $in: visibleParents } }],
+  });
   await Post.updateOne({ _id: postId }, { $set: { commentCount } });
   return commentCount;
 }

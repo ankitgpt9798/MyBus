@@ -17,6 +17,9 @@ let vapid: { publicKey: string; privateKey: string; subject: string } | null = n
 export function vapidKeys() {
   if (vapid) return vapid;
   let { publicKey, privateKey } = env.vapid;
+  if ((publicKey && !privateKey) || (!publicKey && privateKey)) {
+    throw new Error('Both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY must be set together');
+  }
   if (!publicKey || !privateKey) {
     try {
       ({ publicKey, privateKey } = JSON.parse(fs.readFileSync(KEY_FILE, 'utf8')));
@@ -87,7 +90,10 @@ export async function sendPushToUser(userId: Types.ObjectId | string, payload: P
       }
     }
   }
-  if (delivered) return { outcome: 'sent', delivered };
+  if (delivered) {
+    if (errors.length) console.warn(`[push] delivered to ${delivered} device(s) for ${userId}, but ${errors.length} failed: ${errors.join('; ')}`);
+    return { outcome: 'sent', delivered };
+  }
   if (errors.length) {
     const error = new Error(errors.join('; ')) as Error & { permanent?: boolean };
     if (!transient) error.permanent = true;

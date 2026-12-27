@@ -100,7 +100,7 @@ api.post('/bookings/:id/cancel', requireAuth, limits.booking, bookings.cancelBoo
 // Notifications (in-app inbox)
 api.get('/notifications', requireAuth, notifications.listMine);
 api.get('/notifications/unread-count', requireAuth, notifications.unreadCount);
-api.get('/notifications/push/public-key', notifications.pushPublicKey);
+api.get('/notifications/push/public-key', limits.stream, notifications.pushPublicKey);
 api.post('/notifications/push/subscribe', requireAuth, limits.push, notifications.pushSubscribe);
 api.post('/notifications/push/unsubscribe', requireAuth, limits.push, notifications.pushUnsubscribe);
 api.post('/notifications/stream-token', requireAuth, limits.streamToken, notifications.streamToken);
@@ -130,5 +130,5 @@ adminRouter.post('/community/:type/:id/remove', community.adminRemove);
 adminRouter.post('/community/:type/:id/restore', community.adminRestore);
 adminRouter.get('/promotions', promotions.list);
 adminRouter.post('/promotions/preview', promotions.preview);
-adminRouter.post('/promotions', promotions.send);
+adminRouter.post('/promotions', limits.push, promotions.send);
 api.use('/admin', adminRouter);

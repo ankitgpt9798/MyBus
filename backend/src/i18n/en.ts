@@ -74,13 +74,19 @@ export default {
       body_arrival: '{{from}} → {{to}} now arrives {{arrival}}',
     },
     journey_reminder: {
-      subject: 'Your bus leaves soon · PNR {{pnr}}',
+      subject: 'Upcoming journey · PNR {{pnr}}',
+      subject_soon: 'Your bus leaves soon · PNR {{pnr}}',
       title: 'Upcoming journey',
+      title_soon: 'Your bus leaves soon',
       intro: 'Reminder: your bus from {{from}} to {{to}} departs on {{date}}. Please reach the boarding point 15 minutes early.',
       intro_soon: 'Your bus from {{from}} to {{to}} leaves soon, at {{date}}. Please reach {{boarding}} by {{arriveBy}}, 15 minutes before boarding ({{boardingTime}}).',
       body: {
         one: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · Seat {{seats}} · Board at {{boarding}}, {{boardingTime}}',
         other: '{{from}} → {{to}}, {{date}} · PNR {{pnr}} · Seats {{seats}} · Board at {{boarding}}, {{boardingTime}}',
+      },
+      body_soon: {
+        one: 'Leaving soon: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · Seat {{seats}} · Reach {{boarding}} by {{arriveBy}}',
+        other: 'Leaving soon: {{from}} → {{to}}, {{date}} · PNR {{pnr}} · Seats {{seats}} · Reach {{boarding}} by {{arriveBy}}',
       },
     },
     content_moderated: {

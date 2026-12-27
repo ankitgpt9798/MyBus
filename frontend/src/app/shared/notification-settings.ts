@@ -142,8 +142,8 @@ export class NotificationSettings {
     const value = input.checked;
     this.saving.set('push');
     try {
-      if (!value && this.push.state() === 'on') await this.push.disable(true);
       await this.auth.updateProfile({ notificationPreferences: { push: value } });
+      if (!value && this.push.state() === 'on') await this.push.disable(false).catch(() => undefined);
       this.toast.show(value ? 'NOTIFY.SETTINGS.PUSH_ACCOUNT_ON' : 'NOTIFY.SETTINGS.PUSH_ACCOUNT_OFF');
     } catch {
       input.checked = !value;

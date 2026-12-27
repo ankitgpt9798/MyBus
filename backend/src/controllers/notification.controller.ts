@@ -48,8 +48,10 @@ export async function unreadCount(req: Request, res: Response) {
 
 export async function markRead(req: Request, res: Response) {
   if (!isObjectId(req.params.id)) throw notFound('NOTIFICATION_NOT_FOUND', 'Notification not found');
-  const result = await Notification.updateOne({ _id: req.params.id, user: req.user!._id }, { $set: { read: true, readAt: new Date() } });
-  if (!result.matchedCount) throw notFound('NOTIFICATION_NOT_FOUND', 'Notification not found');
+  const result = await Notification.updateOne({ _id: req.params.id, user: req.user!._id, read: false }, { $set: { read: true, readAt: new Date() } });
+  if (!result.matchedCount && !(await Notification.exists({ _id: req.params.id, user: req.user!._id }))) {
+    throw notFound('NOTIFICATION_NOT_FOUND', 'Notification not found');
+  }
   const unread = await countUnread(req.user!._id);
   publish(String(req.user!._id), 'unread', { unread, readId: String(req.params.id) }); // keep the user's other tabs in sync
   res.json({ unread });
@@ -73,7 +75,15 @@ export async function pushSubscribe(req: Request, res: Response) {
   if (!isAllowedPushEndpoint(req.body.endpoint)) {
     throw badRequest('PUSH_ENDPOINT_NOT_ALLOWED', 'This push service is not supported', [{ field: 'endpoint', rule: 'pushService' }]);
   }
-  // An endpoint belongs to one browser; re-subscribing (e.g. another account on the same browser) moves it.
+  // An endpoint belongs to one browser. If bound to another user, require matching subscription keys to prove possession.
+  const existing = await PushSubscription.findOne({ endpoint: req.body.endpoint }).select('user keys').lean();
+  if (
+    existing &&
+    String(existing.user) !== String(req.user!._id) &&
+    (existing.keys?.p256dh !== req.body.keys.p256dh || existing.keys?.auth !== req.body.keys.auth)
+  ) {
+    throw badRequest('PUSH_ENDPOINT_IN_USE', 'This push subscription belongs to another account');
+  }
   await PushSubscription.updateOne(
     { endpoint: req.body.endpoint },
     {
@@ -181,7 +191,7 @@ export async function adminList(req: Request, res: Response) {
 
   const [items, total] = await Promise.all([
     Notification.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(limit)
       .populate<{ user: { _id: Types.ObjectId; name: string; email: string } }>('user', 'name email')

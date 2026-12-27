@@ -16,11 +16,20 @@ export class ThemeService {
 
   private initialTheme(): Theme {
     const stored = readStorage(STORAGE_KEYS.theme);
-    return isTheme(stored) ? stored : DEFAULT_THEME;
+    if (isTheme(stored)) return stored;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+    return DEFAULT_THEME;
   }
 
   init(): void {
     this.apply(this.current(), false);
+    // Follow OS theme changes while the user has not chosen a theme explicitly.
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      mq.addEventListener?.('change', (e) => {
+        if (!isTheme(readStorage(STORAGE_KEYS.theme))) this.apply(e.matches ? 'dark' : 'light', false);
+      });
+    }
     // Another open tab switched the theme (the storage event fires only in the other tabs): follow it without a reload.
     window.addEventListener('storage', (e) => {
       if (e.key === STORAGE_KEYS.theme && isTheme(e.newValue) && e.newValue !== this.current()) this.apply(e.newValue, false);

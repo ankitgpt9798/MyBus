@@ -4,11 +4,12 @@ import { LanguageService } from '../core/language.service';
 import { AppNotification } from '../core/models';
 import { AppDatePipe, CityPipe, InrPipe, StopPipe } from './pipes';
 import { PluralPipe } from './plural.pipe';
+import { TranslateOrPipe } from './translate-or.pipe';
 
 /** Title + one-line summary of a notification, rendered from its stored params in the current UI language. */
 @Component({
   selector: 'app-notification-text',
-  imports: [TranslatePipe, AppDatePipe, CityPipe, StopPipe, InrPipe, PluralPipe],
+  imports: [TranslatePipe, AppDatePipe, CityPipe, StopPipe, InrPipe, PluralPipe, TranslateOrPipe],
   template: `
     @if (offer(); as o) {
       <strong [attr.lang]="o.fallback ? 'en' : null">{{ o.title }}</strong>
@@ -28,7 +29,7 @@ import { PluralPipe } from './plural.pipe';
           pnr: n().pnr,
           refund: (n().params.refundAmount | inr),
           title: n().params.postTitle ?? '',
-          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate),
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translateOr: ('COMMUNITY.REMOVE_REASONS.other' | translate)),
           email: n().params.email ?? ''
         } }}
         } @else {
@@ -43,7 +44,7 @@ import { PluralPipe } from './plural.pipe';
           pnr: n().pnr,
           refund: (n().params.refundAmount | inr),
           title: n().params.postTitle ?? '',
-          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translate),
+          reason: ('COMMUNITY.REMOVE_REASONS.' + (n().params.reason ?? 'other') | translateOr: ('COMMUNITY.REMOVE_REASONS.other' | translate)),
           email: n().params.email ?? ''
         } }}
         }
@@ -84,6 +85,7 @@ export class NotificationText {
       return n.params.paid && n.params.refundAmount ? 'NOTIFY.BODY.booking_cancelled' : 'NOTIFY.BODY.booking_cancelled_plain';
     }
     if (n.type === 'schedule_changed' && !n.params.oldDepartureTime) return 'NOTIFY.BODY.schedule_changed_arrival';
+    if (n.type === 'journey_reminder' && n.params.reminderKind === '2h') return 'NOTIFY.BODY.journey_reminder_soon';
     return `NOTIFY.BODY.${n.type}`;
   });
 }

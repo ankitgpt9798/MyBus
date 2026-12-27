@@ -27,7 +27,8 @@ const AUTH_RETRY_MS = 5 * 60 * 1000;
 const PROBE_RETRY_MS = 60 * 1000;
 const OK_TTL_MS = 5 * 60 * 1000;
 
-const state = { authDownUntil: 0, lastOkAt: 0, probeFailedUntil: 0, probeReason: 'unreachable' as FallbackReason };
+const MAX_TILE_BYTES = 512 * 1024;
+const state = { authDownUntil: 0, lastOkAt: 0, lastRoutingOkAt: 0, probeFailedUntil: 0, probeReason: 'unreachable' as FallbackReason };
 let probing: Promise<void> | null = null;
 
 const hasKey = () => !!env.planner.tomtomKey;
@@ -64,10 +65,27 @@ async function tomtomGet(path: string, params: Record<string, string | number | 
     throw new ProviderError(res.status === 429 ? 'rate_limited' : res.status === 400 ? 'bad_request' : 'unreachable');
   }
   try {
-    const body = as === 'json' ? await res.json() : Buffer.from(await res.arrayBuffer());
+    if (as === 'buffer') {
+      const ct = (res.headers.get('content-type') ?? '').toLowerCase();
+      if (!ct.startsWith('image/')) {
+        void res.body?.cancel();
+        throw new ProviderError('unreachable');
+      }
+      const len = Number(res.headers.get('content-length') ?? 0);
+      if (len > MAX_TILE_BYTES) {
+        void res.body?.cancel();
+        throw new ProviderError('unreachable');
+      }
+      const buf = Buffer.from(await res.arrayBuffer());
+      if (buf.byteLength === 0 || buf.byteLength > MAX_TILE_BYTES) throw new ProviderError('unreachable');
+      state.lastOkAt = Date.now();
+      return buf;
+    }
+    const body = await res.json();
     state.lastOkAt = Date.now();
     return body;
   } catch (err) {
+    if (err instanceof ProviderError) throw err;
     throw new ProviderError((err as Error).name === 'TimeoutError' ? 'timeout' : 'unreachable');
   }
 }
@@ -361,26 +379,42 @@ function timing(s: Record<string, number | string | undefined>): { travel: numbe
   return { travel, noTraffic, delay: Math.max(0, travel - noTraffic) };
 }
 
-function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
+function normaliseTomtom(r: TomtomRoute, i: number, departAt?: Date): PlannedRoute {
+  if (!r || typeof r !== 'object' || !r.summary || !Array.isArray(r.legs) || !r.legs.length) {
+    throw new ProviderError('unreachable');
+  }
   const raw: [number, number][] = [];
   const legStarts: number[] = [];
   for (const leg of r.legs) {
+    if (!leg || !leg.summary || !Array.isArray(leg.points) || !leg.points.length) throw new ProviderError('unreachable');
     legStarts.push(raw.length);
-    for (const p of leg.points) raw.push([p.latitude, p.longitude]);
+    for (const p of leg.points) {
+      if (!p || !Number.isFinite(p.latitude) || !Number.isFinite(p.longitude)) throw new ProviderError('unreachable');
+      raw.push([p.latitude, p.longitude]);
+    }
   }
-  const sections = (r.sections ?? []).filter((s) => s.sectionType === 'TRAFFIC');
-  const keep = new Set([...legStarts, ...legStarts.map((s) => s - 1), ...sections.flatMap((s) => [s.startPointIndex, s.endPointIndex])]);
+  if (!raw.length) throw new ProviderError('unreachable');
+  const sections = (Array.isArray(r.sections) ? r.sections : []).filter(
+    (s) => s && s.sectionType === 'TRAFFIC' && Number.isInteger(s.startPointIndex) && Number.isInteger(s.endPointIndex),
+  );
+  const clampRaw = (idx: number) => Math.max(0, Math.min(raw.length - 1, idx));
+  const keep = new Set([...legStarts, ...legStarts.map((s) => s - 1), ...sections.flatMap((s) => [clampRaw(s.startPointIndex), clampRaw(s.endPointIndex)])]);
   const { points, index } = simplify(raw, keep, MAX_ROUTE_POINTS);
   const s = r.summary;
-  const trafficSections = sections.map((sec) => ({
-    startIndex: index(sec.startPointIndex),
-    endIndex: index(sec.endPointIndex),
-    delayS: n(sec.delayInSeconds),
-    magnitude: Math.max(0, Math.min(4, n(sec.magnitudeOfDelay))),
-    simpleCategory: sec.simpleCategory ?? 'OTHER',
-    effectiveSpeedKmh: typeof sec.effectiveSpeedInKmh === 'number' ? sec.effectiveSpeedInKmh : null,
-  }));
+  const trafficSections = sections.map((sec) => {
+    const si = index(clampRaw(sec.startPointIndex));
+    const ei = Math.max(si, index(clampRaw(sec.endPointIndex)));
+    return {
+      startIndex: si,
+      endIndex: ei,
+      delayS: n(sec.delayInSeconds),
+      magnitude: Math.max(0, Math.min(4, n(sec.magnitudeOfDelay))),
+      simpleCategory: sec.simpleCategory ?? 'OTHER',
+      effectiveSpeedKmh: typeof sec.effectiveSpeedInKmh === 'number' ? sec.effectiveSpeedInKmh : null,
+    };
+  });
   const { travel, noTraffic, delay } = timing(s);
+  const depDate = departAt ?? new Date();
   return {
     id: `tomtom-${i}`,
     kind: 'alternative', // set once the routes are ordered (byTravelTime)
@@ -392,8 +426,8 @@ function normaliseTomtom(r: TomtomRoute, i: number): PlannedRoute {
       liveIncidentsTimeS: typeof s.liveTrafficIncidentsTravelTimeInSeconds === 'number' ? s.liveTrafficIncidentsTravelTimeInSeconds : null,
       trafficDelayS: delay,
       trafficLengthM: n(s.trafficLengthInMeters),
-      departureTime: String(s.departureTime ?? new Date().toISOString()),
-      arrivalTime: String(s.arrivalTime ?? new Date(Date.now() + travel * 1000).toISOString()),
+      departureTime: String(s.departureTime ?? depDate.toISOString()),
+      arrivalTime: String(s.arrivalTime ?? new Date(depDate.getTime() + travel * 1000).toISOString()),
       congestion: congestionLevel(delay, noTraffic, trafficSections),
       congestedPct: n(s.lengthInMeters) > 0 ? Math.round((n(s.trafficLengthInMeters) / n(s.lengthInMeters)) * 1000) / 10 : 0,
       incidents: trafficSections.length,
@@ -431,8 +465,10 @@ async function tomtomRoutes(input: PlanInput): Promise<PlannedRoute[]> {
     if (err instanceof ProviderError && err.reason === 'bad_request') data = await tomtomGet(path, params(0), 'json');
     else throw err;
   }
-  if (!data.routes?.length) throw new ProviderError('bad_request');
-  return data.routes.slice(0, 3).map(normaliseTomtom);
+  if (!Array.isArray(data?.routes) || !data.routes.length) throw new ProviderError('unreachable');
+  const routes = data.routes.slice(0, 3).map((r, i) => normaliseTomtom(r, i, input.departAt));
+  state.lastRoutingOkAt = Date.now();
+  return routes;
 }
 
 interface OsrmRoute {
@@ -478,7 +514,13 @@ async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
   }
   const departure = input.departAt ?? new Date();
   return data.routes.slice(0, 3).map((r, i) => {
-    const raw = r.geometry.coordinates.map(([lon, lat]) => [lat, lon] as [number, number]);
+    if (!r || !Number.isFinite(r.distance) || !Number.isFinite(r.duration) || !Array.isArray(r.geometry?.coordinates) || !r.geometry.coordinates.length) {
+      throw new ProviderError('unreachable');
+    }
+    const raw = r.geometry.coordinates
+      .filter((c): c is [number, number] => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]))
+      .map(([lon, lat]) => [lat, lon] as [number, number]);
+    if (!raw.length) throw new ProviderError('unreachable');
     const first = raw[0];
     const last = raw[raw.length - 1];
     if (
@@ -488,9 +530,11 @@ async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
     ) {
       throw new AppError(404, 'PLANNER_NO_ROUTE', 'No road route was found between these places');
     }
-    // Leg boundaries: the point nearest to each waypoint.
-    const legStarts = [0, ...input.waypoints.map((w) => nearestIndex(raw, w))];
+    // Leg boundaries: monotonic nearest point starting from the previous leg index (handles looping routes).
+    let prevIdx = 0;
+    const legStarts = [0, ...input.waypoints.map((w) => (prevIdx = nearestIndex(raw, w, prevIdx)))];
     const { points, index } = simplify(raw, new Set(legStarts), MAX_ROUTE_POINTS);
+    const legs = Array.isArray(r.legs) ? r.legs : [];
     return {
       id: `osrm-${i}`,
       kind: 'alternative', // set once the routes are ordered (byTravelTime)
@@ -510,22 +554,23 @@ async function osrmRoutes(input: PlanInput): Promise<PlannedRoute[]> {
       },
       points,
       bbox: bbox(points),
-      legs: r.legs.map((leg, li) => ({ distanceM: Math.round(leg.distance), travelTimeS: Math.round(leg.duration), trafficDelayS: 0, startIndex: index(legStarts[li] ?? 0) })),
+      legs: legs.map((leg, li) => ({ distanceM: Math.round(n(leg?.distance)), travelTimeS: Math.round(n(leg?.duration)), trafficDelayS: 0, startIndex: index(legStarts[li] ?? 0) })),
       trafficSections: [],
     } satisfies PlannedRoute;
   });
 }
 
-function nearestIndex(points: [number, number][], p: Point): number {
-  let best = 0;
+function nearestIndex(points: [number, number][], p: Point, fromIndex = 0): number {
+  let best = fromIndex;
   let bestD = Infinity;
-  points.forEach(([lat, lon], i) => {
+  for (let i = fromIndex; i < points.length; i++) {
+    const [lat, lon] = points[i];
     const d = (lat - p.lat) ** 2 + (lon - p.lon) ** 2;
     if (d < bestD) {
       bestD = d;
       best = i;
     }
-  });
+  }
   return best;
 }
 
@@ -535,12 +580,13 @@ function byTravelTime(routes: PlannedRoute[]): PlannedRoute[] {
 }
 
 const routeCache = new Map<string, { at: number; result: PlanResult }>();
+const osrmCache = new Map<string, { at: number; result: PlanResult }>();
 const routeKey = (input: PlanInput) =>
   [input.start, ...input.waypoints, input.end].map((p) => `${p.lat.toFixed(5)},${p.lon.toFixed(5)}`).join(';') + `|${input.departAt?.toISOString() ?? 'now'}`;
 
 /**
  * Suggested routes with live traffic from TomTom, or OSRM routes without traffic when TomTom is not available.
- * Identical requests within PLANNER_ROUTE_CACHE_MS share one TomTom answer (several tabs refreshing the same plan).
+ * Identical requests within PLANNER_ROUTE_CACHE_MS share one provider answer.
  */
 export async function planRoutes(input: PlanInput): Promise<PlanResult> {
   const key = routeKey(input);
@@ -559,8 +605,15 @@ export async function planRoutes(input: PlanInput): Promise<PlanResult> {
     reason = err.reason;
     if (reason !== 'no_key') warn('routing', reason);
   }
+  const osrmHit = input.fresh ? undefined : osrmCache.get(key);
+  if (osrmHit && Date.now() - osrmHit.at < env.planner.routeCacheMs) return { ...osrmHit.result, fallbackReason: reason };
   try {
-    return { routes: byTravelTime(await osrmRoutes(input)), provider: 'osrm', liveTraffic: false, fallbackReason: reason, fetchedAt: new Date().toISOString() };
+    const result: PlanResult = { routes: byTravelTime(await osrmRoutes(input)), provider: 'osrm', liveTraffic: false, fallbackReason: reason, fetchedAt: new Date().toISOString() };
+    if (env.planner.routeCacheMs > 0) {
+      if (osrmCache.size > 200) osrmCache.delete(osrmCache.keys().next().value!);
+      osrmCache.set(key, { at: Date.now(), result });
+    }
+    return result;
   } catch (err) {
     if (err instanceof ProviderError) {
       console.warn(`[planner] OSRM routing unavailable (${err.reason})`);

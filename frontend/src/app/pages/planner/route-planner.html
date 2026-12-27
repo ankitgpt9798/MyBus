@@ -68,9 +68,9 @@
         <label class="check"><input type="radio" name="depart" class="depart-later" [checked]="departLater()" (change)="setDepartLater(true)" /> {{ 'PLANNER.DEPART_LATER' | translate }}</label>
         @if (departLater()) {
           <label class="sr-only" for="pl-depart">{{ 'PLANNER.DEPART_AT' | translate }}</label>
-          <input id="pl-depart" type="datetime-local" [min]="minDepart()" [max]="maxDepart()" [value]="departAt()" (change)="departAt.set($any($event.target).value)" />
-          @if (departAt()) {
-            <span class="small muted" aria-live="polite">{{ departAt() | appDate: 'datetime' }}</span>
+          <input id="pl-depart" type="datetime-local" [min]="minDepart()" [max]="maxDepart()" [value]="departAt()" (change)="setDepartAt($any($event.target).value)" />
+          @if (departAtIso(); as iso) {
+            <span class="small muted" aria-live="polite">{{ iso | appDate: 'datetime' }} IST</span>
           }
         }
       </fieldset>
@@ -190,7 +190,7 @@
                     </span>
                   }
                 </button>
-                @if (r.liveTraffic && rt.id === selectedId() && rt.trafficSections.length) {
+                @if (r.liveTraffic && !later() && rt.id === selectedId() && rt.trafficSections.length) {
                   <ul class="incidents small" [attr.aria-label]="'PLANNER.INCIDENTS_LABEL' | translate">
                     @for (s of rt.trafficSections; track $index) {
                       @let secDelay = minutes(s.delayS);

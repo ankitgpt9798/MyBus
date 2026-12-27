@@ -57,8 +57,8 @@ const DEBOUNCE_MS = 250;
             </li>
           } @empty {
             <li class="s-empty">
-              {{ (loading() ? 'PLANNER.SEARCHING' : 'PLANNER.NO_SUGGESTIONS') | translate }}
-              @if (!loading()) {
+              {{ (loading() ? 'PLANNER.SEARCHING' : searchError() ? 'ERRORS.NETWORK' : 'PLANNER.NO_SUGGESTIONS') | translate }}
+              @if (!loading() && !searchError()) {
                 <span class="s-hint">{{ 'PLANNER.NO_SUGGESTIONS_MAP' | translate }}</span>
               }
             </li>
@@ -112,6 +112,7 @@ export class PlaceInput {
   protected readonly open = signal(false);
   protected readonly active = signal(-1);
   protected readonly loading = signal(false);
+  protected readonly searchError = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
   private seq = 0;
   private clearedByTyping = false;
@@ -148,6 +149,7 @@ export class PlaceInput {
   private async search(q: string): Promise<void> {
     const seq = ++this.seq;
     this.loading.set(true);
+    this.searchError.set(false);
     this.open.set(true);
     try {
       const res = await this.api.plannerSearch(q, this.translate.currentLang() ?? 'en', this.near());
@@ -155,7 +157,10 @@ export class PlaceInput {
       this.suggestions.set(res.results);
       this.active.set(res.results.length ? 0 : -1);
     } catch {
-      if (seq === this.seq) this.suggestions.set([]);
+      if (seq === this.seq) {
+        this.suggestions.set([]);
+        this.searchError.set(true);
+      }
     } finally {
       if (seq === this.seq) this.loading.set(false);
     }

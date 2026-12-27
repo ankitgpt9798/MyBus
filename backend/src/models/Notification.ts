@@ -33,6 +33,7 @@ const deliverySchema = new Schema(
     transport: String, // e.g. 'smtp' or 'console' for email
     sentAt: Date,
     nextAttemptAt: Date,
+    lockedAt: Date,
   },
   { _id: false },
 );
